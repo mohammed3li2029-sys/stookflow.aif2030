@@ -5524,6 +5524,9 @@ let projPlanStatus = 'all';
    reopening the page so no projects disappear unexpectedly for a user. */
 let projPlanPeriod = 'all';
 let projPlanType = 'all';
+let projListStatus = 'all';
+let projListPeriod = 'all';
+let projListType = 'all';
 let currentProjectIdx = -1;
 
 function getPhaseLabel(id){
@@ -5584,10 +5587,11 @@ function calcDaysRemaining(endDate){
 function renderProjects(){
   const L = STR[lang].projects;
   const page = currentProjectTab === 'dashboard' ? renderProjectsDashboard() : currentProjectTab === 'plan' ? renderProjectsPlan() : renderProjectsList();
-  return `<div data-page="proj">${liquidSortHTMLDefs()}<div class="project-page-tabs" id="projectPageTabs" role="tablist">${[
+  return `<div data-page="proj">${liquidSortHTMLDefs()}<div class="project-page-header"><div class="project-page-tabs" id="projectPageTabs" role="tablist">${[
     {key:'dashboard',label:L.dashboard},{key:'list',label:L.list},{key:'plan',label:L.plan}
-  ].map(t => `<button type="button" class="project-page-tab${currentProjectTab===t.key?' active':''}" role="tab" aria-selected="${currentProjectTab===t.key}" data-ptab="${t.key}">${t.label}</button>`).join('')}<span class="project-page-tab-glide" aria-hidden="true"></span></div><div id="projectTabContent" class="project-tab-content">${page}</div></div>`;
+  ].map(t => `<button type="button" class="project-page-tab${currentProjectTab===t.key?' active':''}" role="tab" aria-selected="${currentProjectTab===t.key}" data-ptab="${t.key}">${t.label}</button>`).join('')}<span class="project-page-tab-glide" aria-hidden="true"></span></div><div id="projectHeaderSearch">${currentProjectTab==='list'?projectHeaderSearchHTML():''}</div></div><div id="projectTabContent" class="project-tab-content">${page}</div></div>`;
 }
+function projectHeaderSearchHTML(){return `<div class="project-header-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="projSearch" value="${escapeHtml(projSearchValue)}" placeholder="${lang==='en'?'Search projects':'بحث'}"></div>`;}
 function placeProjectPageTabGlide(animate=false){
   const group=document.getElementById('projectPageTabs'),active=group?.querySelector('.project-page-tab.active'),glide=group?.querySelector('.project-page-tab-glide');
   if(!group||!active||!glide)return;
@@ -5605,6 +5609,8 @@ function switchProjectTab(tab){
   currentProjectTab=tab;
   document.querySelectorAll('[data-ptab]').forEach(button=>{const active=button.dataset.ptab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
   placeProjectPageTabGlide(true);
+  const searchHost=document.getElementById('projectHeaderSearch');
+  if(searchHost)searchHost.innerHTML=tab==='list'?projectHeaderSearchHTML():'';
   const host=document.getElementById('projectTabContent');
   if(!host) return navigate('projects');
   host.classList.remove('is-changing');
@@ -5638,7 +5644,9 @@ function planPeriodOptions(){
   ];
 }
 function planTypeOptions(){
-  const types = [...new Set(projects.map(p => String(p.type || p.typeAr || '').trim()).filter(Boolean))].sort();
+  const standardTypes=['STW','HNG','TSP','FDT','PTC','CPS','MZN'];
+  const otherTypes=projects.map(p=>String(p.type||p.typeAr||'').trim()).filter(type=>type&&!standardTypes.includes(type));
+  const types=[...standardTypes,...new Set(otherTypes)];
   return [['all', lang==='en' ? 'All types' : 'كل الأنواع'], ...types.map(type => [type, type])];
 }
 function projPlanSetPeriod(v){
@@ -5649,6 +5657,9 @@ function projPlanSetType(v){
   projPlanType = v || 'all';
   refreshProjectPlanView();
 }
+function projListSetStatus(v){projListStatus=v||'all';refreshProjectListView();}
+function projListSetPeriod(v){projListPeriod=v||'all';refreshProjectListView();}
+function projListSetType(v){projListType=v||'all';refreshProjectListView();}
 function planToggleGroupHTML(id,label,value,options){
   return `<div class="plan-toggle-group" id="${id}" role="radiogroup" aria-label="${escapeHtml(label)}"><span class="plan-toggle-glide" aria-hidden="true"></span>${options.map(([optionValue,optionLabel])=>`<button type="button" class="plan-toggle-item${optionValue===value?' is-active':''}${/^[A-Z]{2,4}$/.test(optionLabel)?' is-code':''}" role="radio" aria-checked="${optionValue===value}" data-plan-filter="${id}" data-value="${escapeHtml(optionValue)}"><span>${escapeHtml(optionLabel)}</span></button>`).join('')}</div>`;
 }
@@ -5667,7 +5678,7 @@ function bindPlanToggleGroups(){
     group.querySelectorAll('.plan-toggle-item').forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);item.setAttribute('aria-checked',String(active));});
     placePlanToggleGlide(group,true);
     const value=button.dataset.value, filter=button.dataset.planFilter;
-    setTimeout(()=>{if(filter==='projPlanStatusToggle')projPlanSetStatus(value);if(filter==='projPlanPeriodToggle')projPlanSetPeriod(value);if(filter==='projPlanTypeToggle')projPlanSetType(value);},180);
+    setTimeout(()=>{if(filter==='projPlanStatusToggle')projPlanSetStatus(value);if(filter==='projPlanPeriodToggle')projPlanSetPeriod(value);if(filter==='projPlanTypeToggle')projPlanSetType(value);if(filter==='projListStatusToggle')projListSetStatus(value);if(filter==='projListPeriodToggle')projListSetPeriod(value);if(filter==='projListTypeToggle')projListSetType(value);},180);
   }));
 }
 function projectPlanDate(project){
@@ -5677,17 +5688,20 @@ function projectPlanDate(project){
   return Number.isNaN(date.getTime()) ? null : date;
 }
 function projectMatchesPlanPeriod(project){
-  if(projPlanPeriod === 'all') return true;
+  return projectMatchesPeriod(project,projPlanPeriod);
+}
+function projectMatchesPeriod(project,period){
+  if(period === 'all') return true;
   const date = projectPlanDate(project);
   if(!date) return false;
   const today = new Date(); today.setHours(0,0,0,0);
-  if(projPlanPeriod === 'week'){
+  if(period === 'week'){
     const start = new Date(today); start.setDate(today.getDate() - today.getDay());
     const end = new Date(start); end.setDate(start.getDate()+7);
     return date >= start && date < end;
   }
-  if(projPlanPeriod === 'month') return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth();
-  if(projPlanPeriod === 'twoMonths'){
+  if(period === 'month') return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth();
+  if(period === 'twoMonths'){
     const start = new Date(today); start.setMonth(start.getMonth()-2);
     return date >= start && date <= today;
   }
@@ -5760,6 +5774,13 @@ function refreshProjectPlanView(){
   bindPlanToggleGroups();
   bindProjectPlanGrid();
 }
+function refreshProjectListView(){
+  const results=document.getElementById('projectListResults');
+  if(!results || currentProjectTab!=='list') return navigate('projects');
+  const draft=document.createElement('div'); draft.innerHTML=renderProjectsList();
+  const fresh=draft.querySelector('#projectListResults');
+  if(fresh) results.innerHTML=fresh.innerHTML;
+}
 function bindProjectPlanGrid(){
   const planGrid=document.getElementById('planGrid');
   if(!planGrid || projPlanStatus!=='all' || projPlanPeriod!=='all' || projPlanType!=='all') return;
@@ -5831,8 +5852,10 @@ function renderProjectsList(){
     const n=(lang==='en'?p.name:p.nameAr).toLowerCase(), c=(lang==='en'?p.client:p.clientAr).toLowerCase();
     if(sv && !n.includes(sv) && !c.includes(sv) && !p.id.toLowerCase().includes(sv)) return false;
     if(sf && p.status!==sf) return false;
+    if(projListStatus!=='all' && p.status!==projListStatus) return false;
+    if(projListType!=='all' && String(p.type||p.typeAr||'')!==projListType) return false;
+    if(!projectMatchesPeriod(p,projListPeriod)) return false;
     if(pf && p.priority!==pf) return false;
-    if(!quoteMatchesDateRange({date:p.startDate||p.createdAt||p.contractDate})) return false;
     return true;
   });
   const psv = sortState.proj;
@@ -5855,8 +5878,13 @@ function renderProjectsList(){
     <div class="sort-control liquid-sort">
       ${liquidSortHTML('projSort', LSORT.proj, sortState.proj)}
     </div>
-    ${quoteDateRangePickerHTML()}
-    <div class="table-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="projSearch" value="${escapeHtml(projSearchValue)}" placeholder="${L.searchProjects}"></div>
+    <div class="project-list-filters">
+      ${planToggleGroupHTML('projListStatusToggle',lang==='en'?'Project status':'حالة المشروع',projListStatus,planStatusOptions())}
+      <span class="plan-filter-separator" aria-hidden="true"></span>
+      ${planToggleGroupHTML('projListPeriodToggle',lang==='en'?'Period':'الفترة',projListPeriod,planPeriodOptions())}
+      <span class="plan-filter-separator" aria-hidden="true"></span>
+      ${planToggleGroupHTML('projListTypeToggle',lang==='en'?'Type':'النوع',projListType,planTypeOptions())}
+    </div>
   </div>
   <div class="filter-panel" id="projFilterPanel">
     <div class="field"><label>${L.status}</label><select id="projStatusFilter"><option value="">${L.allStatus}</option>${PROJECT_STATUSES.map(s=>`<option value="${s}">${getProjStatusLabel(s)}</option>`).join('')}</select></div>
@@ -5864,7 +5892,7 @@ function renderProjectsList(){
     <button class="btn-mini" id="projFilterApply">${L.filter}</button>
     <button class="btn-mini" id="projFilterReset" style="background:var(--surface-2);color:var(--text);">${lang==='en'?'Reset':'إعادة'}</button>
   </div>
-  <div class="bulk-bar" id="bulkBar-proj"><span class="bulk-count"></span><button class="bulk-btn" onclick="toggleAllSel('proj')">${ICONS.checkSquare} ${STR[lang].sel.selectAll}</button><button class="bulk-btn bulk-danger" onclick="bulkDeleteItems('proj')">${ICONS.trash} ${STR[lang].sel.bulkDelete}</button><button class="bulk-btn" onclick="toggleSelMode('proj')">${ICONS.close} ${STR[lang].sel.cancelSelect}</button></div>
+  <div id="projectListResults"><div class="bulk-bar" id="bulkBar-proj"><span class="bulk-count"></span><button class="bulk-btn" onclick="toggleAllSel('proj')">${ICONS.checkSquare} ${STR[lang].sel.selectAll}</button><button class="bulk-btn bulk-danger" onclick="bulkDeleteItems('proj')">${ICONS.trash} ${STR[lang].sel.bulkDelete}</button><button class="bulk-btn" onclick="toggleSelMode('proj')">${ICONS.close} ${STR[lang].sel.cancelSelect}</button></div>
   <div class="table-card"><table><thead><tr><th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="projCheckAll" onchange="toggleAllSel('proj')"></th><th>${L.projectNumber}</th><th>${L.projectName}</th><th>${L.client}</th><th>${L.type}</th><th>${L.manager}</th><th>${L.contractValue}</th><th>${L.progress}</th><th>${L.status}</th><th>${L.priority}</th><th class="trace-cell"></th><th style="min-width:190px;">${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>
   ${filtered.length ? (()=>{
     const pageRows = pgWindow('proj', filtered, [sv, sf, pf, quoteDateStart, quoteDateEnd, psv, lang].join('|'));
@@ -5883,7 +5911,7 @@ function renderProjectsList(){
   }).join('');})() : `<tr><td colspan="12"><div class="empty-state">${ICONS.box}<div>${L.noData}</div></div></td></tr>`}
   </tbody></table>
   ${filtered.length ? `<div class="pg-footer" id="pgFoot-proj"></div>` : ''}
-  </div>`;
+  </div></div>`;
 }
 
 /* ── Project Detail ── */
@@ -7658,10 +7686,18 @@ function toggleProjectStatus(idx){
   const cur = PROJECT_STATUSES.indexOf(p.status);
   p.status = PROJECT_STATUSES[(cur+1) % PROJECT_STATUSES.length];
   syncCurrentProject(idx);
-  if(currentPage === 'projects') navigate('projects', {quiet:true});
+  if(currentPage === 'projects'){
+    if(currentProjectTab==='list') refreshProjectListView();
+    else if(currentProjectTab==='plan') refreshProjectPlanView();
+    else navigate('projects', {quiet:true});
+  }
 }
 function refreshProjectsPageIfNeeded(){
-  if(currentPage === 'projects') navigate('projects', {quiet:true});
+  if(currentPage === 'projects'){
+    if(currentProjectTab==='list') refreshProjectListView();
+    else if(currentProjectTab==='plan') refreshProjectPlanView();
+    else navigate('projects', {quiet:true});
+  }
 }
 async function deleteProjectMaterial(idx, mid, skipConfirm=false){
   const p = projects[idx]; if(!p) return;
@@ -8949,30 +8985,33 @@ function postRenderHooks(page){
     const fb = document.getElementById('projFilterBtn');
     if(fb) fb.addEventListener('click', ()=> document.getElementById('projFilterPanel')?.classList.toggle('open'));
     const fa = document.getElementById('projFilterApply');
-    if(fa) fa.addEventListener('click', ()=> navigate('projects'));
+    if(fa) fa.addEventListener('click', refreshProjectListView);
     const fr = document.getElementById('projFilterReset');
     if(fr) fr.addEventListener('click', ()=>{
       projSearchValue = '';
+      projListStatus = 'all';
+      projListPeriod = 'all';
+      projListType = 'all';
       const s=document.getElementById('projSearch'); if(s) s.value='';
       const sf=document.getElementById('projStatusFilter'); if(sf) sf.value='';
       const pf=document.getElementById('projPriorityFilter'); if(pf) pf.value='';
       sortState.proj = 'default';
       saveSortState();
-      navigate('projects');
+      refreshProjectListView();
     });
     liquidSortBind('projSort', LSORT.proj, v=>{
       sortState.proj = v;
       saveSortState();
-      navigate('projects');
+      refreshProjectListView();
     });
     const ss = document.getElementById('projSearch');
     if(ss){
       let searchTimer;
-      ss.addEventListener('input', ()=>{
+      ss.oninput=()=>{
         projSearchValue = ss.value;
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(()=> navigate('projects'), 300);
-      });
+        searchTimer = setTimeout(refreshProjectListView, 300);
+      };
     }
     const nb = document.getElementById('newProjBtn');
     if(nb) nb.addEventListener('click', ()=> openProjectModal(null));
