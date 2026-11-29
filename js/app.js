@@ -5856,6 +5856,7 @@ function renderProjectsList(){
     if(projListType!=='all' && String(p.type||p.typeAr||'')!==projListType) return false;
     if(!projectMatchesPeriod(p,projListPeriod)) return false;
     if(pf && p.priority!==pf) return false;
+    if(!quoteMatchesDateRange({date:p.startDate||p.createdAt||p.contractDate})) return false;
     return true;
   });
   const psv = sortState.proj;
@@ -5873,7 +5874,7 @@ function renderProjectsList(){
   return `
   <div class="toolbar">
     <button class="btn btn-primary" id="newProjBtn">${ICONS.plus} ${L.newProject}</button>
-    <button class="btn" id="projFilterBtn">${ICONS.filter} ${L.filter}</button>
+    ${quoteDateRangePickerHTML()}
     <button class="btn" id="proj-selModeBtn" onclick="toggleSelMode('proj')">${ICONS.checkSquare} <span class="sel-btn-text">${STR[lang].sel.selectMode}</span></button>
     <div class="sort-control liquid-sort">
       ${liquidSortHTML('projSort', LSORT.proj, sortState.proj)}
@@ -8866,8 +8867,29 @@ function mountProjectsChart(){
 }
 
 function positionQuoteDatePanel(panel, trigger){
+  /* In the project list the toolbar has enough visible space, so keep the
+     panel anchored to its button rather than using the viewport-safe popup
+     position used in the denser documents toolbars. */
+  if(trigger.closest('[data-page="proj"]')){
+    const rect=trigger.getBoundingClientRect(), width=panel.offsetWidth, margin=12;
+    if(getComputedStyle(trigger).direction==='rtl'){
+      const safeWidth=Math.min(width,window.innerWidth-margin*2);
+      const left=Math.max(margin,Math.min(rect.right-safeWidth,window.innerWidth-safeWidth-margin));
+      const top=trigger.offsetHeight;
+      Object.assign(panel.style,{position:'absolute',width:`${safeWidth}px`,maxWidth:`${safeWidth}px`,left:`${left-rect.left}px`,right:'auto',top:`${top}px`,bottom:'',maxHeight:`calc(100vh - ${rect.bottom+margin}px)`,overflowY:'auto'});
+      return;
+    }
+    const openToLeft=rect.right>=width+margin;
+    Object.assign(panel.style,{position:'absolute',left:openToLeft?'':'0px',right:openToLeft?'0px':'',top:'',bottom:'',maxHeight:'',maxWidth:'calc(100vw - 24px)'});
+    return;
+  }
   const margin=12, rect=trigger.getBoundingClientRect(), width=panel.offsetWidth, height=panel.offsetHeight;
-  const left=Math.max(margin,Math.min(rect.left,window.innerWidth-width-margin));
+  const rtl=getComputedStyle(trigger).direction==='rtl';
+  const hasRoomBefore=rect.left>=width+margin, hasRoomAfter=window.innerWidth-rect.right>=width+margin;
+  const preferredLeft=rtl
+    ? (hasRoomBefore||!hasRoomAfter ? rect.right-width : rect.left)
+    : (hasRoomAfter||!hasRoomBefore ? rect.left : rect.right-width);
+  const left=Math.max(margin,Math.min(preferredLeft,window.innerWidth-width-margin));
   const below=window.innerHeight-rect.bottom-margin;
   const top=below>=height||rect.top<height+margin
     ? Math.min(rect.bottom+8,window.innerHeight-height-margin)
@@ -9015,7 +9037,7 @@ function postRenderHooks(page){
     }
     const nb = document.getElementById('newProjBtn');
     if(nb) nb.addEventListener('click', ()=> openProjectModal(null));
-    bindSharedDateRangePicker(()=>navigate('projects'));
+    bindSharedDateRangePicker(()=>currentProjectTab==='list'?refreshProjectListView():navigate('projects'));
     bindPlanToggleGroups();
     bindProjectPlanGrid();
     mountProjectsChart();
