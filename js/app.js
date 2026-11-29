@@ -5584,9 +5584,34 @@ function calcDaysRemaining(endDate){
 function renderProjects(){
   const L = STR[lang].projects;
   const page = currentProjectTab === 'dashboard' ? renderProjectsDashboard() : currentProjectTab === 'plan' ? renderProjectsPlan() : renderProjectsList();
-  return `<div data-page="proj">${liquidSortHTMLDefs()}<div class="report-tabs" style="margin-bottom:8px;">${[
+  return `<div data-page="proj">${liquidSortHTMLDefs()}<div class="project-page-tabs" id="projectPageTabs" role="tablist">${[
     {key:'dashboard',label:L.dashboard},{key:'list',label:L.list},{key:'plan',label:L.plan}
-  ].map(t => `<span class="report-tab${currentProjectTab===t.key?' active':''}" data-ptab="${t.key}">${t.label}</span>`).join('')}</div>${page}</div>`;
+  ].map(t => `<button type="button" class="project-page-tab${currentProjectTab===t.key?' active':''}" role="tab" aria-selected="${currentProjectTab===t.key}" data-ptab="${t.key}">${t.label}</button>`).join('')}<span class="project-page-tab-glide" aria-hidden="true"></span></div><div id="projectTabContent" class="project-tab-content">${page}</div></div>`;
+}
+function placeProjectPageTabGlide(animate=false){
+  const group=document.getElementById('projectPageTabs'),active=group?.querySelector('.project-page-tab.active'),glide=group?.querySelector('.project-page-tab-glide');
+  if(!group||!active||!glide)return;
+  glide.style.transition=animate?'transform .42s cubic-bezier(.2,.95,.25,1.06),width .42s cubic-bezier(.2,.95,.25,1.06),height .42s cubic-bezier(.2,.95,.25,1.06),opacity .16s ease':'none';
+  glide.style.width=`${active.offsetWidth}px`;glide.style.height=`${active.offsetHeight}px`;glide.style.transform=`translate(${active.offsetLeft}px,${active.offsetTop}px)`;glide.style.opacity='1';
+  if(!animate)requestAnimationFrame(()=>{if(glide)glide.style.transition='transform .42s cubic-bezier(.2,.95,.25,1.06),width .42s cubic-bezier(.2,.95,.25,1.06),height .42s cubic-bezier(.2,.95,.25,1.06),opacity .16s ease';});
+}
+function bindProjectNavigation(){
+  const group=document.getElementById('projectPageTabs');if(!group)return;
+  document.querySelectorAll('[data-ptab]').forEach(tab=>tab.onclick=function(){switchProjectTab(this.dataset.ptab);});
+  if(!group.dataset.ready){group.dataset.ready='1';requestAnimationFrame(()=>placeProjectPageTabGlide());}
+}
+function switchProjectTab(tab){
+  if(!tab || tab===currentProjectTab) return;
+  currentProjectTab=tab;
+  document.querySelectorAll('[data-ptab]').forEach(button=>{const active=button.dataset.ptab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
+  placeProjectPageTabGlide(true);
+  const host=document.getElementById('projectTabContent');
+  if(!host) return navigate('projects');
+  host.classList.remove('is-changing');
+  host.innerHTML=tab==='dashboard'?renderProjectsDashboard():tab==='plan'?renderProjectsPlan():renderProjectsList();
+  void host.offsetWidth;
+  host.classList.add('is-changing');
+  postRenderHooks('projects');
 }
 
 /* Options for the Automation Plan status dropdown. Built from
@@ -5602,7 +5627,7 @@ function planStatusOptions(){
 }
 function projPlanSetStatus(v){
   projPlanStatus = v || 'all';
-  navigate('projects');
+  refreshProjectPlanView();
 }
 function planPeriodOptions(){
   return [
@@ -5618,11 +5643,32 @@ function planTypeOptions(){
 }
 function projPlanSetPeriod(v){
   projPlanPeriod = v || 'all';
-  navigate('projects');
+  refreshProjectPlanView();
 }
 function projPlanSetType(v){
   projPlanType = v || 'all';
-  navigate('projects');
+  refreshProjectPlanView();
+}
+function planToggleGroupHTML(id,label,value,options){
+  return `<div class="plan-toggle-group" id="${id}" role="radiogroup" aria-label="${escapeHtml(label)}"><span class="plan-toggle-glide" aria-hidden="true"></span>${options.map(([optionValue,optionLabel])=>`<button type="button" class="plan-toggle-item${optionValue===value?' is-active':''}${/^[A-Z]{2,4}$/.test(optionLabel)?' is-code':''}" role="radio" aria-checked="${optionValue===value}" data-plan-filter="${id}" data-value="${escapeHtml(optionValue)}"><span>${escapeHtml(optionLabel)}</span></button>`).join('')}</div>`;
+}
+function placePlanToggleGlide(group, animate=false){
+  const active=group?.querySelector('.plan-toggle-item.is-active'), glide=group?.querySelector('.plan-toggle-glide');
+  if(!active||!glide) return;
+  glide.style.transition=animate?'transform .42s cubic-bezier(.2,.95,.25,1.06),width .42s cubic-bezier(.2,.95,.25,1.06),height .42s cubic-bezier(.2,.95,.25,1.06),opacity .16s ease':'none';
+  glide.style.width=`${active.offsetWidth}px`; glide.style.height=`${active.offsetHeight}px`;
+  glide.style.transform=`translate(${active.offsetLeft}px,${active.offsetTop}px)`; glide.style.opacity='1';
+  if(!animate) requestAnimationFrame(()=>{if(glide)glide.style.transition='transform .42s cubic-bezier(.2,.95,.25,1.06),width .42s cubic-bezier(.2,.95,.25,1.06),height .42s cubic-bezier(.2,.95,.25,1.06),opacity .16s ease';});
+}
+function bindPlanToggleGroups(){
+  document.querySelectorAll('.plan-toggle-group').forEach(group=>placePlanToggleGlide(group));
+  document.querySelectorAll('.plan-toggle-item').forEach(button=>button.addEventListener('click',()=>{
+    const group=button.closest('.plan-toggle-group'); if(!group||button.classList.contains('is-active')) return;
+    group.querySelectorAll('.plan-toggle-item').forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);item.setAttribute('aria-checked',String(active));});
+    placePlanToggleGlide(group,true);
+    const value=button.dataset.value, filter=button.dataset.planFilter;
+    setTimeout(()=>{if(filter==='projPlanStatusToggle')projPlanSetStatus(value);if(filter==='projPlanPeriodToggle')projPlanSetPeriod(value);if(filter==='projPlanTypeToggle')projPlanSetType(value);},180);
+  }));
 }
 function projectPlanDate(project){
   const raw = String(project?.startDate || project?.createdAt || '').slice(0,10);
@@ -5662,18 +5708,13 @@ function renderProjectsPlan(){
   /* Drag-reorder only makes sense unfiltered: the drop handler splices by
      position in `projects`, and a filtered subset has no one-to-one mapping. */
   const draggable = projPlanStatus === 'all' && projPlanPeriod === 'all' && projPlanType === 'all' ? 'true' : 'false';
-  return `<div class="plan-toolbar">
-      <div class="plan-status-filter">
-        ${selField({id:'projPlanStatusSelect', noLabel:true, value:projPlanStatus, hasClear:false,
-          options:planStatusOptions(), onChange:projPlanSetStatus})}
-      </div>
-      <div class="plan-status-filter">
-        ${selField({id:'projPlanPeriodSelect', noLabel:true, value:projPlanPeriod, hasClear:false,
-          options:planPeriodOptions(), onChange:projPlanSetPeriod})}
-      </div>
-      <div class="plan-status-filter">
-        ${selField({id:'projPlanTypeSelect', noLabel:true, value:projPlanType, hasClear:false,
-          options:planTypeOptions(), onChange:projPlanSetType})}
+  return `<div id="projectPlanView"><div class="plan-toolbar">
+      <div class="plan-filters-bar">
+        ${planToggleGroupHTML('projPlanStatusToggle',lang==='en'?'Project status':'حالة المشروع',projPlanStatus,planStatusOptions())}
+        <span class="plan-filter-separator" aria-hidden="true"></span>
+        ${planToggleGroupHTML('projPlanPeriodToggle',lang==='en'?'Period':'الفترة',projPlanPeriod,planPeriodOptions())}
+        <span class="plan-filter-separator" aria-hidden="true"></span>
+        ${planToggleGroupHTML('projPlanTypeToggle',lang==='en'?'Type':'النوع',projPlanType,planTypeOptions())}
       </div>
       <span class="plan-count">${cards.length} / ${projects.length}</span>
     </div>
@@ -5709,7 +5750,29 @@ function renderProjectsPlan(){
         </div>
       </div>`;
     }).join('')}
-  </div>`;
+  </div></div>`;
+}
+
+function refreshProjectPlanView(){
+  const view=document.getElementById('projectPlanView');
+  if(!view || currentProjectTab!=='plan') return navigate('projects');
+  view.outerHTML=renderProjectsPlan();
+  bindPlanToggleGroups();
+  bindProjectPlanGrid();
+}
+function bindProjectPlanGrid(){
+  const planGrid=document.getElementById('planGrid');
+  if(!planGrid || projPlanStatus!=='all' || projPlanPeriod!=='all' || projPlanType!=='all') return;
+  planGrid.ondrop=function(e){
+    e.preventDefault();
+    const from=parseInt(e.dataTransfer.getData('text/plain')),target=e.target.closest('.card');
+    if(!target||isNaN(from)) return;
+    const cards=[...this.querySelectorAll('.card')],to=cards.indexOf(target);
+    if(from===to) return;
+    const item=projects.splice(from,1)[0]; projects.splice(to,0,item);
+    syncProjects(); refreshProjectPlanView();
+  };
+  planGrid.ondragover=e=>e.preventDefault();
 }
 
 function renderProjectsDashboard(){
@@ -6939,9 +7002,9 @@ function renderDocuments(){
   const L = STR[lang];
   return `<div data-page="docs">
     ${liquidSortHTMLDefs()}
-    <div class="docs-tabs">
-      <button class="docs-tab ${docsTab==='crane'?'active':''}" onclick="docsSetTab('crane')">${lang==='en'?'Crane Works':'أعمال الكرين'} <span>${allCraneWorks().length}</span></button>
-      <button class="docs-tab ${docsTab==='delivery'?'active':''}" onclick="docsSetTab('delivery')">${lang==='en'?'Delivery Notices':'إشعارات التسليم'} <span>${deliveryNotices.length}</span></button>
+    <div class="docs-page-tabs" id="docsPageTabs" role="tablist">
+      <button class="docs-page-tab ${docsTab==='crane'?'active':''}" role="tab" aria-selected="${docsTab==='crane'}" onclick="docsSetTab('crane')">${lang==='en'?'Crane Works':'أعمال الكرين'} <span>${allCraneWorks().length}</span></button>
+      <button class="docs-page-tab ${docsTab==='delivery'?'active':''}" role="tab" aria-selected="${docsTab==='delivery'}" onclick="docsSetTab('delivery')">${lang==='en'?'Delivery Notices':'إشعارات التسليم'} <span>${deliveryNotices.length}</span></button><i class="docs-page-tab-glide" aria-hidden="true"></i>
     </div>
     ${docsTab === 'delivery' ? renderDeliveryNotices() : `
     <div class="docs-toolbar">
@@ -7037,6 +7100,11 @@ function docsSetTab(tab){
   docsTab = tab === 'delivery' ? 'delivery' : 'crane';
   navigate('documents', {quiet:true});
   if(docsTab === 'crane') docsUpdateResults();
+}
+function placeDocsPageTabGlide(){
+  const group=document.getElementById('docsPageTabs'),active=group?.querySelector('.docs-page-tab.active'),glide=group?.querySelector('.docs-page-tab-glide');
+  if(!group||!active||!glide)return;
+  glide.style.width=`${active.offsetWidth}px`;glide.style.height=`${active.offsetHeight}px`;glide.style.transform=`translate(${active.offsetLeft}px,${active.offsetTop}px)`;glide.style.opacity='1';
 }
 
 /* Applies the active sort option (same control as Sales) to docs rows. */
@@ -8781,6 +8849,7 @@ function bindSharedDateRangePicker(onApply){
 
 function postRenderHooks(page){
   if(page==='documents'){
+    requestAnimationFrame(placeDocsPageTabGlide);
     docsUpdateResults();
     bindSharedDateRangePicker(()=>{if(docsTab==='delivery') dnFilter(document.getElementById('dnSearch')?.value||''); else docsUpdateResults();});
     wireSelFields();
@@ -8876,9 +8945,7 @@ function postRenderHooks(page){
   if(page==='projects'){
     wireSelFields();
     bindSelDismiss();
-    document.querySelectorAll('[data-ptab]').forEach(tab => {
-      tab.addEventListener('click', function(){ currentProjectTab = this.dataset.ptab; navigate('projects'); });
-    });
+    bindProjectNavigation();
     const fb = document.getElementById('projFilterBtn');
     if(fb) fb.addEventListener('click', ()=> document.getElementById('projFilterPanel')?.classList.toggle('open'));
     const fa = document.getElementById('projFilterApply');
@@ -8910,22 +8977,8 @@ function postRenderHooks(page){
     const nb = document.getElementById('newProjBtn');
     if(nb) nb.addEventListener('click', ()=> openProjectModal(null));
     bindSharedDateRangePicker(()=>navigate('projects'));
-    const planGrid = document.getElementById('planGrid');
-    if(planGrid && projPlanStatus === 'all' && projPlanPeriod === 'all' && projPlanType === 'all'){
-      planGrid.ondrop = function(e){
-        e.preventDefault();
-        const from = parseInt(e.dataTransfer.getData('text/plain'));
-        const target = e.target.closest('.card');
-        if(!target || isNaN(from)) return;
-        const cards = [...this.querySelectorAll('.card')];
-        const to = cards.indexOf(target);
-        if(from===to) return;
-        const item = projects.splice(from,1)[0];
-        projects.splice(to,0,item);
-        navigate('projects', {quiet:true});
-      };
-      planGrid.ondragover = e => e.preventDefault();
-    }
+    bindPlanToggleGroups();
+    bindProjectPlanGrid();
     mountProjectsChart();
     // note add now uses onclick="addProjectNote(idx)" in renderProjNotesTab
   }
