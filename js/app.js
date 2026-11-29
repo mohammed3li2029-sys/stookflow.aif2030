@@ -6708,7 +6708,7 @@ function buildCraneSheet(p, w){
   return `<div class="cw-sheet" dir="rtl">
     <div class="cw-head">
       <span class="cw-logo-box">
-        <img class="cw-logo" src="assets/aif-logo.png" alt="AIF" onerror="this.style.display='none'">
+        <img class="cw-logo" src="assets/aif-logo.png" alt="شعار AIF" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
         <span class="cw-logo-fb">AIF</span>
       </span>
       <div class="cw-org">
@@ -8761,11 +8761,21 @@ function mountProjectsChart(){
   }
 }
 
+function positionQuoteDatePanel(panel, trigger){
+  const margin=12, rect=trigger.getBoundingClientRect(), width=panel.offsetWidth, height=panel.offsetHeight;
+  const left=Math.max(margin,Math.min(rect.left,window.innerWidth-width-margin));
+  const below=window.innerHeight-rect.bottom-margin;
+  const top=below>=height||rect.top<height+margin
+    ? Math.min(rect.bottom+8,window.innerHeight-height-margin)
+    : rect.top-height-8;
+  Object.assign(panel.style,{position:'fixed',left:`${left}px`,right:'auto',top:`${Math.max(margin,top)}px`,bottom:'auto'});
+}
+
 function bindSharedDateRangePicker(onApply){
   const picker=document.getElementById('quoteDatePicker'),panel=document.getElementById('quoteDatePanel'),trigger=document.getElementById('quoteDateTrigger');
   if(!picker||!panel||!trigger) return;
   const refresh=()=>refreshQuoteDateRangePicker();
-  trigger.addEventListener('click',()=>{const open=picker.classList.toggle('open');if(open){quoteDateDraftStart=quoteDateStart;quoteDateDraftEnd=quoteDateEnd;const focus=quoteDateFromKey(quoteDateEnd||quoteDateStart)||new Date();quoteDateView=new Date(focus.getFullYear(),focus.getMonth(),1);quoteDateViewDirection=1;refresh();}trigger.setAttribute('aria-expanded',String(open));});
+  trigger.addEventListener('click',()=>{const open=picker.classList.toggle('open');if(open){quoteDateDraftStart=quoteDateStart;quoteDateDraftEnd=quoteDateEnd;const focus=quoteDateFromKey(quoteDateEnd||quoteDateStart)||new Date();quoteDateView=new Date(focus.getFullYear(),focus.getMonth(),1);quoteDateViewDirection=1;refresh();requestAnimationFrame(()=>positionQuoteDatePanel(panel,trigger));}trigger.setAttribute('aria-expanded',String(open));});
   panel.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;if(button.dataset.quotePreset){quoteDateDraftStart=button.dataset.start||'';quoteDateDraftEnd=button.dataset.end||'';const focus=quoteDateFromKey(quoteDateDraftEnd)||new Date();quoteDateView=new Date(focus.getFullYear(),focus.getMonth(),1);quoteDateViewDirection=1;refresh();return;}if(button.dataset.quoteNav){quoteDateViewDirection=button.dataset.quoteNav==='next'?1:-1;quoteDateMonthsAnimate=true;quoteDateView=new Date(quoteDateView.getFullYear(),quoteDateView.getMonth()+quoteDateViewDirection,1);refresh();return;}if(button.dataset.quoteDay){const picked=button.dataset.quoteDay;if(!quoteDateDraftStart||quoteDateDraftEnd){quoteDateDraftStart=picked;quoteDateDraftEnd='';}else if(picked<quoteDateDraftStart){quoteDateDraftEnd=quoteDateDraftStart;quoteDateDraftStart=picked;}else quoteDateDraftEnd=picked;refresh();return;}if(button.id==='quoteDateApply'){quoteDateStart=quoteDateDraftStart;quoteDateEnd=quoteDateDraftEnd||quoteDateDraftStart;picker.classList.remove('open');trigger.setAttribute('aria-expanded','false');refresh();onApply();return;}if(button.id==='quoteDateClear'){quoteDateStart='';quoteDateEnd='';quoteDateDraftStart='';quoteDateDraftEnd='';picker.classList.remove('open');trigger.setAttribute('aria-expanded','false');refresh();onApply();}});
 }
 
