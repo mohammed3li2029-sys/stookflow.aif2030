@@ -2097,6 +2097,56 @@ function pgGo(page, p){
   }
 }
 
+let quoteDateStart='';
+let quoteDateEnd='';
+let quoteDateDraftStart='';
+let quoteDateDraftEnd='';
+let quoteDateView=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+let quoteDateViewDirection=1;
+let quoteDateMonthsAnimate=false;
+function quoteDateKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
+function quoteDateFromKey(key){const [year,month,day]=String(key||'').split('-').map(Number);return year&&month&&day?new Date(year,month-1,day):null;}
+function quoteDateFormat(key){const date=quoteDateFromKey(key);if(!date)return '';return new Intl.DateTimeFormat(lang==='en'?'en-US':'ar-SA',{year:'numeric',month:'short',day:'numeric'}).format(date);}
+function quoteDateRangeLabel(){
+  if(!quoteDateStart&&!quoteDateEnd) return lang==='en'?'Date range':'نطاق التاريخ';
+  if(quoteDateStart&&quoteDateEnd) return `${quoteDateFormat(quoteDateStart)} — ${quoteDateFormat(quoteDateEnd)}`;
+  return quoteDateStart ? `${lang==='en'?'From':'من'} ${quoteDateFormat(quoteDateStart)}` : `${lang==='en'?'Until':'إلى'} ${quoteDateFormat(quoteDateEnd)}`;
+}
+function quoteMatchesDateRange(quote){
+  const date=String(quote?.date||'').slice(0,10);
+  if(!date) return !quoteDateStart&&!quoteDateEnd;
+  return (!quoteDateStart||date>=quoteDateStart)&&(!quoteDateEnd||date<=quoteDateEnd);
+}
+function quoteDatePresets(){
+  const today=new Date(), monthStart=new Date(today.getFullYear(),today.getMonth(),1), lastMonthStart=new Date(today.getFullYear(),today.getMonth()-1,1), lastMonthEnd=new Date(today.getFullYear(),today.getMonth(),0);
+  return [['today',lang==='en'?'Today':'اليوم',quoteDateKey(today),quoteDateKey(today)],['week',lang==='en'?'Last 7 days':'آخر 7 أيام',quoteDateKey(new Date(today.getFullYear(),today.getMonth(),today.getDate()-6)),quoteDateKey(today)],['month',lang==='en'?'This month':'هذا الشهر',quoteDateKey(monthStart),quoteDateKey(today)],['lastMonth',lang==='en'?'Last month':'الشهر الماضي',quoteDateKey(lastMonthStart),quoteDateKey(lastMonthEnd)],['year',lang==='en'?'This year':'هذه السنة',quoteDateKey(new Date(today.getFullYear(),0,1)),quoteDateKey(today)]];
+}
+function quoteDateCalendarHtml(month){
+  const year=month.getFullYear(), monthIndex=month.getMonth(), first=new Date(year,monthIndex,1), days=new Date(year,monthIndex+1,0).getDate(), blanks=first.getDay();
+  const weekdays=lang==='en'?['Su','Mo','Tu','We','Th','Fr','Sa']:['ح','ن','ث','ر','خ','ج','س'];
+  const title=new Intl.DateTimeFormat(lang==='en'?'en-US':'ar-SA',{month:'long',year:'numeric'}).format(month);
+  const today=quoteDateKey(new Date());
+  const cells=[...Array(blanks).fill('<span class="quote-date-day blank"></span>')];
+  for(let day=1;day<=days;day++){
+    const key=quoteDateKey(new Date(year,monthIndex,day)), edge=key===quoteDateDraftStart||key===quoteDateDraftEnd, inRange=quoteDateDraftStart&&quoteDateDraftEnd&&key>=quoteDateDraftStart&&key<=quoteDateDraftEnd;
+    cells.push(`<button type="button" class="quote-date-day${edge?' edge':''}${inRange?' in-range':''}${key===today?' today':''}" data-quote-day="${key}">${day}</button>`);
+  }
+  return `<section class="quote-date-month" aria-label="${title}"><h4>${title}</h4><div class="quote-date-weekdays">${weekdays.map(day=>`<span>${day}</span>`).join('')}</div><div class="quote-date-days">${cells.join('')}</div></section>`;
+}
+function quoteDatePanelContent(){
+  const next=new Date(quoteDateView.getFullYear(),quoteDateView.getMonth()+1,1), days=quoteDateDraftStart&&quoteDateDraftEnd?Math.round((quoteDateFromKey(quoteDateDraftEnd)-quoteDateFromKey(quoteDateDraftStart))/86400000)+1:0;
+  return `<div class="quote-date-panel-body"><div class="quote-date-presets">${quoteDatePresets().map(([key,label,start,end])=>`<button type="button" data-quote-preset="${key}" data-start="${start}" data-end="${end}">${label}</button>`).join('')}</div><div class="quote-date-calendars"><button type="button" class="quote-date-nav" data-quote-nav="prev" aria-label="${lang==='en'?'Previous month':'الشهر السابق'}">‹</button><div class="quote-date-months${quoteDateMonthsAnimate?' is-moving':''}" data-direction="${quoteDateViewDirection}">${quoteDateCalendarHtml(quoteDateView)}${quoteDateCalendarHtml(next)}</div><button type="button" class="quote-date-nav" data-quote-nav="next" aria-label="${lang==='en'?'Next month':'الشهر التالي'}">›</button></div></div><div class="quote-date-footer"><div class="quote-date-summary"><b>${quoteDateDraftStart?`${quoteDateFormat(quoteDateDraftStart)}${quoteDateDraftEnd&&quoteDateDraftEnd!==quoteDateDraftStart?' — '+quoteDateFormat(quoteDateDraftEnd):''}`:(lang==='en'?'Select dates':'اختر التواريخ')}</b><span>${days?(lang==='en'?`${days} ${days===1?'day':'days'}`:`${days} ${days===1?'يوم':'أيام'}`):(lang==='en'?'Choose start then end':'اختر البداية ثم النهاية')}</span></div><div class="quote-date-actions"><button type="button" id="quoteDateClear">${lang==='en'?'Clear':'مسح'}</button><button type="button" id="quoteDateApply"${quoteDateDraftStart?'':' disabled'}>${lang==='en'?'Apply':'تطبيق'}</button></div></div>`;
+}
+function quoteDateRangePickerHTML(){
+  return `<div class="quote-date-picker" id="quoteDatePicker"><button type="button" class="quote-date-trigger${quoteDateStart||quoteDateEnd?' has-value':''}" id="quoteDateTrigger" aria-expanded="false">${ICONS.calendar}<span id="quoteDateRangeLabel">${quoteDateRangeLabel()}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 10 5 5 5-5"/></svg></button><div class="quote-date-panel" id="quoteDatePanel">${quoteDatePanelContent()}</div></div>`;
+}
+function refreshQuoteDateRangePicker(){
+  const label=document.getElementById('quoteDateRangeLabel'), trigger=document.getElementById('quoteDateTrigger'), panel=document.getElementById('quoteDatePanel');
+  if(label) label.textContent=quoteDateRangeLabel();
+  trigger?.classList.toggle('has-value',!!(quoteDateStart||quoteDateEnd));
+  if(panel) panel.innerHTML=quoteDatePanelContent();
+  quoteDateMonthsAnimate=false;
+}
 function renderQuoteRows(filter='', statusF=''){
   const tbody = document.getElementById('quoteTbody');
   if(!tbody) return;
@@ -2106,6 +2156,7 @@ function renderQuoteRows(filter='', statusF=''){
     .filter(({q}) => {
       if(f && !(q.id+(q.customer||'')+(q.contactName||'')+getQuoteStatusText(q.status)).toLowerCase().includes(f)) return false;
       if(statusF && q.status !== statusF) return false;
+      if(!quoteMatchesDateRange(q)) return false;
       return true;
     });
   const sv = sortState.quote;
@@ -2120,7 +2171,7 @@ function renderQuoteRows(filter='', statusF=''){
     });
   }
   // a new search / filter / sort / language starts again from page 1
-  const sig = [filter, statusF, sv, lang].join('|');
+  const sig = [filter, statusF, quoteDateStart, quoteDateEnd, sv, lang].join('|');
   if(rows.length===0){
     tbody.innerHTML = '    <tr><td colspan="10"><div class="empty-state">' + ICONS.sales + '<div>' + (lang==='en'?'No quotations match your search':'لا توجد عروض سعر مطابقة لبحثك') + '</div></div></td></tr>';
     renderPager('quote', 0);
@@ -2441,6 +2492,7 @@ function renderSales(){
     <div class="sort-control liquid-sort">
       ${liquidSortHTML('quoteSort', LSORT.quote, sortState.quote)}
     </div>
+    ${quoteDateRangePickerHTML()}
     <div class="table-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input id="quoteSearch" placeholder="${lang==='en'?'Search by ID, customer or status...':'ابحث بالرقم، العميل أو الحالة...'}">
@@ -4387,6 +4439,7 @@ function renderPurchasing(){
     <div class="sort-control liquid-sort">
       ${liquidSortHTML('poSort', LSORT.po, sortState.po)}
     </div>
+    ${quoteDateRangePickerHTML()}
     <div class="table-search" style="max-width:300px;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input id="poSearch" placeholder="${lang==='en'?'Search orders...':'ابحث في الطلبات...'}">
@@ -4410,7 +4463,8 @@ function renderPurchasing(){
           ${purchaseOrders.length===0
             ? `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-2);">${lang==='en'?'No purchase orders yet':'لا توجد طلبات شراء بعد'}</td></tr>`
             : (()=>{
-                const poIdx = purchaseOrders.map((_,i)=>i);
+                const poIdx = purchaseOrders.map((_,i)=>i).filter(i=>quoteMatchesDateRange({date:purchaseOrders[i].date||purchaseOrders[i].createdAt}));
+                if(!poIdx.length) return `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-2);">${lang==='en'?'No purchase orders match this date range':'لا توجد طلبات شراء ضمن نطاق التاريخ'}</td></tr>`;
                 const sv = sortState.po;
                 if(sv && sv!=='default'){
                   poIdx.sort((a,b)=>{
@@ -4485,12 +4539,14 @@ function renderIssues(){
     <div class="sort-control liquid-sort">
       ${liquidSortHTML('reqSort', LSORT.req, sortState.req)}
     </div>
+    ${quoteDateRangePickerHTML()}
   </div>
   <div class="bulk-bar" id="bulkBar-req"><span class="bulk-count"></span><button class="bulk-btn" onclick="toggleAllSel('req')">${ICONS.checkSquare} ${L.sel.selectAll}</button><button class="bulk-btn bulk-danger" onclick="bulkDeleteItems('req')">${ICONS.trash} ${L.sel.bulkDelete}</button><button class="bulk-btn" onclick="toggleSelMode('req')">${ICONS.close} ${L.sel.cancelSelect}</button></div>
   <div class="card">
     <div class="card-head"><div class="card-title">${L.issues.list}</div></div>
     ${(()=>{
-      const reqIdx = reqsData.map((_,i)=>i);
+      const reqIdx = reqsData.map((_,i)=>i).filter(i=>quoteMatchesDateRange({date:reqsData[i].date||reqsData[i].createdAt}));
+      if(!reqIdx.length) return `<div class="empty-state">${ICONS.issue}<div>${lang==='en'?'No requests match this date range':'لا توجد طلبات صرف ضمن نطاق التاريخ'}</div></div>`;
       const sv = sortState.req;
       if(sv && sv!=='default'){
         reqIdx.sort((a,b)=>{
@@ -5713,6 +5769,7 @@ function renderProjectsList(){
     if(sv && !n.includes(sv) && !c.includes(sv) && !p.id.toLowerCase().includes(sv)) return false;
     if(sf && p.status!==sf) return false;
     if(pf && p.priority!==pf) return false;
+    if(!quoteMatchesDateRange({date:p.startDate||p.createdAt||p.contractDate})) return false;
     return true;
   });
   const psv = sortState.proj;
@@ -5735,6 +5792,7 @@ function renderProjectsList(){
     <div class="sort-control liquid-sort">
       ${liquidSortHTML('projSort', LSORT.proj, sortState.proj)}
     </div>
+    ${quoteDateRangePickerHTML()}
     <div class="table-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="projSearch" value="${escapeHtml(projSearchValue)}" placeholder="${L.searchProjects}"></div>
   </div>
   <div class="filter-panel" id="projFilterPanel">
@@ -5746,7 +5804,7 @@ function renderProjectsList(){
   <div class="bulk-bar" id="bulkBar-proj"><span class="bulk-count"></span><button class="bulk-btn" onclick="toggleAllSel('proj')">${ICONS.checkSquare} ${STR[lang].sel.selectAll}</button><button class="bulk-btn bulk-danger" onclick="bulkDeleteItems('proj')">${ICONS.trash} ${STR[lang].sel.bulkDelete}</button><button class="bulk-btn" onclick="toggleSelMode('proj')">${ICONS.close} ${STR[lang].sel.cancelSelect}</button></div>
   <div class="table-card"><table><thead><tr><th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="projCheckAll" onchange="toggleAllSel('proj')"></th><th>${L.projectNumber}</th><th>${L.projectName}</th><th>${L.client}</th><th>${L.type}</th><th>${L.manager}</th><th>${L.contractValue}</th><th>${L.progress}</th><th>${L.status}</th><th>${L.priority}</th><th class="trace-cell"></th><th style="min-width:190px;">${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>
   ${filtered.length ? (()=>{
-    const pageRows = pgWindow('proj', filtered, [sv, sf, pf, psv, lang].join('|'));
+    const pageRows = pgWindow('proj', filtered, [sv, sf, pf, quoteDateStart, quoteDateEnd, psv, lang].join('|'));
     return pageRows.map(p=>{
     const idx=projects.indexOf(p), e=calcEndDate(p.startDate,p.duration), r=calcDaysRemaining(e);
     return `<tr class="${selState.proj.has(idx)?'selected-row':''}" data-page-idx="${idx}">
@@ -6903,6 +6961,7 @@ function renderDocuments(){
       <div class="sort-control liquid-sort">
         ${liquidSortHTML('docsSort', LSORT.docs, sortState.docs)}
       </div>
+      ${quoteDateRangePickerHTML()}
       <button class="btn" id="docs-selModeBtn" onclick="toggleSelMode('docs')">${ICONS.checkSquare} <span class="sel-btn-text">${L.sel.selectMode}</span></button>
       <button class="btn-mini" onclick="docsNewWork()">+ ${T.newWork}</button>
       <button class="btn-mini btn-ghost" id="docsClearBtn" onclick="docsClear()">${T.clear}</button>
@@ -6920,7 +6979,7 @@ function docsUpdateResults(){
   if(docsTab === 'delivery') return;
   const T = docsText();
   const all = allCraneWorks();
-  const rows = docsSortRows(all.filter(r => docsMatches(r, T)));
+  const rows = docsSortRows(all.filter(r => docsMatches(r, T) && quoteMatchesDateRange({date:r.w.workDate||r.w.issueDate||r.w.createdAt})));
   const projectsWithWorks = new Set(all.filter(r => r.idx !== -1).map(r => r.idx)).size;
   const totalHours = all.reduce((s,r) => s + docsTotalHours(r.w), 0);
 
@@ -6942,7 +7001,7 @@ function docsUpdateResults(){
     renderPager('docs', 0);
     return;
   }
-  const pageRows = pgWindow('docs', rows, [docsFilter.q, docsFilter.proj, sortState.docs, selMode.docs, lang].join('|'));
+  const pageRows = pgWindow('docs', rows, [docsFilter.q, docsFilter.proj, quoteDateStart, quoteDateEnd, sortState.docs, selMode.docs, lang].join('|'));
   resEl.innerHTML = `<div class="table-card"><table class="docs-table"><thead><tr>
     <th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="docsCheckAll" onchange="toggleAllSel('docs')"></th>
     <th>${T.issueDate}</th><th>${T.project}</th><th>${T.workType}</th><th class="trace-cell"></th><th>${T.workDate}</th>
@@ -7083,8 +7142,8 @@ function dnRemoveRow(btn){
 }
 function renderDeliveryNotices(){
   const T=deliveryText();
-  const rows=[...deliveryNotices].sort((a,b)=>String(b.date||b.createdAt||'').localeCompare(String(a.date||a.createdAt||'')));
-  return `<div class="docs-toolbar dn-toolbar"><div class="docs-search"><span class="docs-search-ico">${ICONS.reports}</span><input id="dnSearch" placeholder="${T.search}" oninput="dnFilter(this.value)"></div><button class="btn-mini" onclick="showDeliveryNoticeModal()">+ ${T.new}</button></div>
+  const rows=[...deliveryNotices].filter(n=>quoteMatchesDateRange({date:n.date||n.createdAt})).sort((a,b)=>String(b.date||b.createdAt||'').localeCompare(String(a.date||a.createdAt||'')));
+  return `<div class="docs-toolbar dn-toolbar"><div class="docs-search"><span class="docs-search-ico">${ICONS.reports}</span><input id="dnSearch" placeholder="${T.search}" oninput="dnFilter(this.value)"></div>${quoteDateRangePickerHTML()}<button class="btn-mini" onclick="showDeliveryNoticeModal()">+ ${T.new}</button></div>
     <div id="dnResults">${deliveryNoticeRows(rows,T)}</div>`;
 }
 function deliveryNoticeRows(rows,T){
@@ -7093,7 +7152,7 @@ function deliveryNoticeRows(rows,T){
 }
 function dnFilter(value){
   const q=String(value||'').trim().toLowerCase(), T=deliveryText();
-  const rows=deliveryNotices.filter(n=>[n.number,n.customer,n.contact,n.location,n.driver,n.vehicle,n.receiver].join(' ').toLowerCase().includes(q));
+  const rows=deliveryNotices.filter(n=>[n.number,n.customer,n.contact,n.location,n.driver,n.vehicle,n.receiver].join(' ').toLowerCase().includes(q)&&quoteMatchesDateRange({date:n.date||n.createdAt}));
   const host=document.getElementById('dnResults'); if(host) host.innerHTML=deliveryNoticeRows(rows,T);
 }
 function dnCollect(){
@@ -8702,9 +8761,18 @@ function mountProjectsChart(){
   }
 }
 
+function bindSharedDateRangePicker(onApply){
+  const picker=document.getElementById('quoteDatePicker'),panel=document.getElementById('quoteDatePanel'),trigger=document.getElementById('quoteDateTrigger');
+  if(!picker||!panel||!trigger) return;
+  const refresh=()=>refreshQuoteDateRangePicker();
+  trigger.addEventListener('click',()=>{const open=picker.classList.toggle('open');if(open){quoteDateDraftStart=quoteDateStart;quoteDateDraftEnd=quoteDateEnd;const focus=quoteDateFromKey(quoteDateEnd||quoteDateStart)||new Date();quoteDateView=new Date(focus.getFullYear(),focus.getMonth(),1);quoteDateViewDirection=1;refresh();}trigger.setAttribute('aria-expanded',String(open));});
+  panel.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;if(button.dataset.quotePreset){quoteDateDraftStart=button.dataset.start||'';quoteDateDraftEnd=button.dataset.end||'';const focus=quoteDateFromKey(quoteDateDraftEnd)||new Date();quoteDateView=new Date(focus.getFullYear(),focus.getMonth(),1);quoteDateViewDirection=1;refresh();return;}if(button.dataset.quoteNav){quoteDateViewDirection=button.dataset.quoteNav==='next'?1:-1;quoteDateMonthsAnimate=true;quoteDateView=new Date(quoteDateView.getFullYear(),quoteDateView.getMonth()+quoteDateViewDirection,1);refresh();return;}if(button.dataset.quoteDay){const picked=button.dataset.quoteDay;if(!quoteDateDraftStart||quoteDateDraftEnd){quoteDateDraftStart=picked;quoteDateDraftEnd='';}else if(picked<quoteDateDraftStart){quoteDateDraftEnd=quoteDateDraftStart;quoteDateDraftStart=picked;}else quoteDateDraftEnd=picked;refresh();return;}if(button.id==='quoteDateApply'){quoteDateStart=quoteDateDraftStart;quoteDateEnd=quoteDateDraftEnd||quoteDateDraftStart;picker.classList.remove('open');trigger.setAttribute('aria-expanded','false');refresh();onApply();return;}if(button.id==='quoteDateClear'){quoteDateStart='';quoteDateEnd='';quoteDateDraftStart='';quoteDateDraftEnd='';picker.classList.remove('open');trigger.setAttribute('aria-expanded','false');refresh();onApply();}});
+}
+
 function postRenderHooks(page){
   if(page==='documents'){
     docsUpdateResults();
+    bindSharedDateRangePicker(()=>{if(docsTab==='delivery') dnFilter(document.getElementById('dnSearch')?.value||''); else docsUpdateResults();});
     wireSelFields();
     bindSelDismiss();
     liquidSortBind('docsSort', LSORT.docs, v=>{
@@ -8720,6 +8788,15 @@ function postRenderHooks(page){
       const statusF = document.getElementById('quoteFilterStatus').value;
       renderQuoteRows(e.target.value, statusF);
     });
+    const quoteDatePicker=document.getElementById('quoteDatePicker');
+    const quoteDatePanel=document.getElementById('quoteDatePanel');
+    const quoteDateTrigger=document.getElementById('quoteDateTrigger');
+    const applyQuoteDateRange=()=>{
+      quoteDateStart=quoteDateDraftStart;quoteDateEnd=quoteDateDraftEnd||quoteDateDraftStart;quoteDatePicker?.classList.remove('open');quoteDateTrigger?.setAttribute('aria-expanded','false');refreshQuoteDateRangePicker();
+      renderQuoteRows(document.getElementById('quoteSearch').value,document.getElementById('quoteFilterStatus').value);
+    };
+    quoteDateTrigger?.addEventListener('click',()=>{const open=quoteDatePicker?.classList.toggle('open');if(open){quoteDateDraftStart=quoteDateStart;quoteDateDraftEnd=quoteDateEnd;const focus=quoteDateFromKey(quoteDateEnd||quoteDateStart)||new Date();quoteDateView=new Date(focus.getFullYear(),focus.getMonth(),1);quoteDateViewDirection=1;refreshQuoteDateRangePicker();}quoteDateTrigger.setAttribute('aria-expanded',String(!!open));});
+    quoteDatePanel?.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;if(button.dataset.quotePreset){quoteDateDraftStart=button.dataset.start||'';quoteDateDraftEnd=button.dataset.end||'';const focus=quoteDateFromKey(quoteDateDraftEnd)||new Date();quoteDateView=new Date(focus.getFullYear(),focus.getMonth(),1);quoteDateViewDirection=1;refreshQuoteDateRangePicker();return;}if(button.dataset.quoteNav){quoteDateViewDirection=button.dataset.quoteNav==='next'?1:-1;quoteDateMonthsAnimate=true;quoteDateView=new Date(quoteDateView.getFullYear(),quoteDateView.getMonth()+(quoteDateViewDirection),1);refreshQuoteDateRangePicker();return;}if(button.dataset.quoteDay){const picked=button.dataset.quoteDay;if(!quoteDateDraftStart||quoteDateDraftEnd){quoteDateDraftStart=picked;quoteDateDraftEnd='';}else if(picked<quoteDateDraftStart){quoteDateDraftEnd=quoteDateDraftStart;quoteDateDraftStart=picked;}else quoteDateDraftEnd=picked;refreshQuoteDateRangePicker();return;}if(button.id==='quoteDateApply'){applyQuoteDateRange();return;}if(button.id==='quoteDateClear'){quoteDateStart='';quoteDateEnd='';quoteDateDraftStart='';quoteDateDraftEnd='';quoteDatePicker?.classList.remove('open');quoteDateTrigger?.setAttribute('aria-expanded','false');refreshQuoteDateRangePicker();renderQuoteRows(document.getElementById('quoteSearch').value,document.getElementById('quoteFilterStatus').value);}});
     document.getElementById('quoteFilterBtn').addEventListener('click', ()=>{
       document.getElementById('quoteFilterPanel').classList.toggle('open');
     });
@@ -8731,6 +8808,7 @@ function postRenderHooks(page){
     document.getElementById('quoteFilterReset').addEventListener('click', ()=>{
       document.getElementById('quoteFilterStatus').value='';
       document.getElementById('quoteSearch').value='';
+      quoteDateStart='';quoteDateEnd='';refreshQuoteDateRangePicker();
       sortState.quote = 'default';
       saveSortState();
       liquidSortUpdateUI('quoteSort', LSORT.quote, 'default');
@@ -8821,6 +8899,7 @@ function postRenderHooks(page){
     }
     const nb = document.getElementById('newProjBtn');
     if(nb) nb.addEventListener('click', ()=> openProjectModal(null));
+    bindSharedDateRangePicker(()=>navigate('projects'));
     const planGrid = document.getElementById('planGrid');
     if(planGrid && projPlanStatus === 'all' && projPlanPeriod === 'all' && projPlanType === 'all'){
       planGrid.ondrop = function(e){
@@ -8873,6 +8952,7 @@ function postRenderHooks(page){
   }
   if(page==='purchasing'){
     document.getElementById('newPoBtn').addEventListener('click', ()=>openPOModal(null));
+    bindSharedDateRangePicker(()=>navigate('purchasing'));
     document.querySelectorAll('[data-action="viewpo"]').forEach(b=>b.addEventListener('click',()=>openPOView(parseInt(b.dataset.idx))));
     document.querySelectorAll('[data-action="editpo"]').forEach(b=>b.addEventListener('click',()=>openPOModal(parseInt(b.dataset.idx))));
     liquidSortBind('poSort', LSORT.po, v=>{
@@ -8883,6 +8963,7 @@ function postRenderHooks(page){
   }
   if(page==='issues'){
     document.getElementById('newIssueBtn').addEventListener('click', ()=>openIssueModal(null));
+    bindSharedDateRangePicker(()=>navigate('issues'));
     document.querySelectorAll('[data-action="viewreq"]').forEach(b=>b.addEventListener('click',()=>viewIssue(parseInt(b.dataset.idx))));
     document.querySelectorAll('[data-action="editreq"]').forEach(b=>b.addEventListener('click',()=>openIssueModal(parseInt(b.dataset.idx))));
     liquidSortBind('reqSort', LSORT.req, v=>{
