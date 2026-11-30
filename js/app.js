@@ -5894,15 +5894,15 @@ function renderProjectsList(){
     <button class="btn-mini" id="projFilterReset" style="background:var(--surface-2);color:var(--text);">${lang==='en'?'Reset':'إعادة'}</button>
   </div>
   <div id="projectListResults"><div class="bulk-bar" id="bulkBar-proj"><span class="bulk-count"></span><button class="bulk-btn" onclick="toggleAllSel('proj')">${ICONS.checkSquare} ${STR[lang].sel.selectAll}</button><button class="bulk-btn bulk-danger" onclick="bulkDeleteItems('proj')">${ICONS.trash} ${STR[lang].sel.bulkDelete}</button><button class="bulk-btn" onclick="toggleSelMode('proj')">${ICONS.close} ${STR[lang].sel.cancelSelect}</button></div>
-  <div class="table-card"><table><thead><tr><th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="projCheckAll" onchange="toggleAllSel('proj')"></th><th>${L.projectNumber}</th><th>${L.projectName}</th><th>${L.client}</th><th>${L.type}</th><th>${L.manager}</th><th>${L.contractValue}</th><th>${L.progress}</th><th>${L.status}</th><th>${L.priority}</th><th class="trace-cell"></th><th style="min-width:190px;">${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>
+  <div class="table-card"><table><thead><tr><th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="projCheckAll" onchange="toggleAllSel('proj')"></th><th>${L.projectNumber}</th><th>${L.projectName}</th><th>${L.client}</th><th>${L.type}</th><th>${L.contractDate}</th><th>${L.contractValue}</th><th>${L.progress}</th><th>${L.status}</th><th>${L.priority}</th><th class="trace-cell"></th><th style="min-width:190px;">${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>
   ${filtered.length ? (()=>{
     const pageRows = pgWindow('proj', filtered, [sv, sf, pf, quoteDateStart, quoteDateEnd, psv, lang].join('|'));
     return pageRows.map(p=>{
-    const idx=projects.indexOf(p), e=calcEndDate(p.startDate,p.duration), r=calcDaysRemaining(e);
+    const idx=projects.indexOf(p), e=calcEndDate(p.startDate,p.duration), r=calcDaysRemaining(e), contractDate=p.contractDate?String(p.contractDate).slice(0,10).split('-').reverse().join('/'):'—';
     return `<tr class="${selState.proj.has(idx)?'selected-row':''}" data-page-idx="${idx}">
       <td class="sel-check-col" style="display:${selMode.proj?'':'none'}"><input type="checkbox" class="row-check" data-idx="${idx}" ${selState.proj.has(idx)?'checked':''} onchange="toggleSel('proj',${idx},this)"></td>
       <td><b>${p.id}</b></td><td>${lang==='en'?p.name:p.nameAr}</td><td>${lang==='en'?p.client:p.clientAr}</td><td>${lang==='en'?p.type:p.typeAr}</td>
-      <td>${p.manager}</td><td style="font-weight:700;color:var(--blue);">SAR ${p.contractValue.toLocaleString('en',{minimumFractionDigits:0})}</td>
+      <td><span class="project-contract-date">${ICONS.calendar}<span dir="ltr">${escapeHtml(contractDate)}</span></span></td><td style="font-weight:700;color:var(--blue);">SAR ${p.contractValue.toLocaleString('en',{minimumFractionDigits:0})}</td>
       <td><div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;height:5px;background:var(--surface-2);border-radius:3px;"><div style="width:${p.progress}%;height:100%;background:${r<0?'var(--red)':p.progress>=80?'var(--green)':'var(--blue)'};border-radius:3px;"></div></div><span style="font-size:11px;font-weight:700;">${p.progress}%</span></div></td>
       <td><span class="pill ${getProjStatusClass(p.status)}" onclick="toggleProjectStatus(${idx})" style="cursor:pointer;">${getProjStatusLabel(p.status)}</span></td>
       <td><span class="pill ${getPriorityClass(p.priority)}">${getPriorityLabel(p.priority)}</span></td>
