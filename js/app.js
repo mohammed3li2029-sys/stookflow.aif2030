@@ -4521,6 +4521,7 @@ function renderPurchasing(){
 /* ===================================================================
    PAGE RENDER: ISSUES / WITHDRAWALS / CONSUMPTION
 =================================================================== */
+let reqSearchValue='';
 function renderIssues(){
   const L = STR[lang];
   const pending = reqsData.filter(r=>r.status==='pending').length;
@@ -4540,12 +4541,19 @@ function renderIssues(){
       ${liquidSortHTML('reqSort', LSORT.req, sortState.req)}
     </div>
     ${quoteDateRangePickerHTML()}
+    <div class="table-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="reqSearch" value="${escapeHtml(reqSearchValue)}" placeholder="${lang==='en'?'Search by material or contract no.':'ابحث بالمادة أو رقم العقد'}"></div>
   </div>
   <div class="bulk-bar" id="bulkBar-req"><span class="bulk-count"></span><button class="bulk-btn" onclick="toggleAllSel('req')">${ICONS.checkSquare} ${L.sel.selectAll}</button><button class="bulk-btn bulk-danger" onclick="bulkDeleteItems('req')">${ICONS.trash} ${L.sel.bulkDelete}</button><button class="bulk-btn" onclick="toggleSelMode('req')">${ICONS.close} ${L.sel.cancelSelect}</button></div>
   <div class="card">
     <div class="card-head"><div class="card-title">${L.issues.list}</div></div>
     ${(()=>{
-      const reqIdx = reqsData.map((_,i)=>i).filter(i=>quoteMatchesDateRange({date:reqsData[i].date||reqsData[i].createdAt}));
+      const query=reqSearchValue.trim().toLowerCase();
+      const reqIdx = reqsData.map((_,i)=>i).filter(i=>{
+        const request=reqsData[i];
+        if(!quoteMatchesDateRange({date:request.date||request.createdAt})) return false;
+        if(!query) return true;
+        return [request.item,request.itemAr,request.projectContractNo,request.project].join(' ').toLowerCase().includes(query);
+      });
       if(!reqIdx.length) return `<div class="empty-state">${ICONS.issue}<div>${lang==='en'?'No requests match this date range':'لا توجد طلبات صرف ضمن نطاق التاريخ'}</div></div>`;
       const sv = sortState.req;
       if(sv && sv!=='default'){
@@ -4561,6 +4569,7 @@ function renderIssues(){
       }
       return pgWindow('req', reqIdx, [sv, lang].join('|')).map(idx=>{
         const r=reqsData[idx];
+        const requestDate=String(r.date||r.createdAt||'').slice(0,10)||'—';
         return `
       <div class="alert-row" style="${selState.req.has(idx)?'background:var(--blue-soft);border-color:var(--blue);':''}" data-page-idx="${idx}">
         <input type="checkbox" class="row-check sel-check-card" data-idx="${idx}" ${selState.req.has(idx)?'checked':''} onchange="toggleSel('req',${idx},this)" style="margin-inline-start:4px;display:${selMode.req?'':'none'}">
@@ -4569,6 +4578,7 @@ function renderIssues(){
           <div class="alert-name">${r.id} — ${lang==='en'?r.item:r.itemAr} × ${r.qty}</div>
           <div class="alert-sku">${lang==='en'?r.dept:r.deptAr}${r.project && reportProjectName(r.project) ? ' • ' + reportProjectName(r.project) : ''}${(lang==='en'?r.projectClient:r.projectClientAr) ? ' • ' + (lang==='en'?r.projectClient:r.projectClientAr) : ''}${r.projectContractNo ? ' • ' + (lang==='en'?'Contract: ':'رقم العقد: ') + r.projectContractNo : ''}</div>
         </div>
+        <span class="req-request-date" title="${lang==='en'?'Request date':'تاريخ الطلب'}">${ICONS.calendar}<span dir="ltr">${escapeHtml(requestDate)}</span></span>
         <span class="pill ${r.status==='approved'?'pill-ok':'pill-low'}" onclick="toggleReqStatus(${idx})" style="cursor:pointer;">${r.status==='approved'?(lang==='en'?'Approved':'تمت الموافقة'):(lang==='en'?'Pending':'قيد الانتظار')}</span>
         <div class="row-actions dw-actions dw-3 dw-req">
           <button title="${lang==='en'?'View':'عرض'}" data-action="viewreq" data-idx="${idx}">${ICONS.eye}</button>
@@ -9088,6 +9098,11 @@ function postRenderHooks(page){
   if(page==='issues'){
     document.getElementById('newIssueBtn').addEventListener('click', ()=>openIssueModal(null));
     bindSharedDateRangePicker(()=>navigate('issues'));
+    const reqSearch=document.getElementById('reqSearch');
+    if(reqSearch){
+      let searchTimer;
+      reqSearch.oninput=()=>{reqSearchValue=reqSearch.value;clearTimeout(searchTimer);searchTimer=setTimeout(()=>navigate('issues',{quiet:true}),250);};
+    }
     document.querySelectorAll('[data-action="viewreq"]').forEach(b=>b.addEventListener('click',()=>viewIssue(parseInt(b.dataset.idx))));
     document.querySelectorAll('[data-action="editreq"]').forEach(b=>b.addEventListener('click',()=>openIssueModal(parseInt(b.dataset.idx))));
     liquidSortBind('reqSort', LSORT.req, v=>{
@@ -10064,15 +10079,27 @@ function applyReqStockChange(req, deduct){
 }
 
 function updateProjectMaterialIssue(req, issued){
-  if(!req?.project || !req?.projectMaterialId) return;
+  if(!req?.project) return;
   const projectIndex = projects.findIndex(project => project.id === req.project);
   if(projectIndex === -1) return;
   const project = projects[projectIndex];
-  const material = (project.materials || []).find(item => item.id === req.projectMaterialId);
+  project.materials=Array.isArray(project.materials)?project.materials:[];
+  let material = req.projectMaterialId ? project.materials.find(item => item.id === req.projectMaterialId) : null;
+  /* Requests entered directly from Disbursement do not yet have a project
+     material. On approval create one so the issued material is visible in the
+     project's Materials tab just like a request created from that tab. */
+  if(!material && issued){
+    const materialId=`PM-ISSUE-${String(req.id||Date.now()).replace(/[^a-zA-Z0-9-]/g,'')}`;
+    material={id:materialId,name:req.item||'—',nameAr:req.itemAr||req.item||'—',qtyReq:Math.abs(Number(req.qty)||0),qtyIssued:0,qtyRemaining:Math.abs(Number(req.qty)||0),qtyAvailable:Number(inventoryData[findReqInventoryIndex(req)]?.stock)||0,inventorySku:req.sku||'',status:'notAvailable',sourceIssueRequestId:req.id};
+    project.materials.push(material);
+    const requestIndex=reqsData.findIndex(entry=>entry.id===req.id);
+    if(requestIndex!==-1) reqsData[requestIndex]={...reqsData[requestIndex],projectMaterialId:materialId};
+  }
   if(!material) return;
   const amount = Math.abs(Number(req.qty) || 0);
   material.qtyIssued = Math.max(0, (Number(material.qtyIssued) || 0) + (issued ? amount : -amount));
   material.qtyRemaining = Math.max(0, (Number(material.qtyReq) || 0) - material.qtyIssued);
+  material.status=material.qtyIssued>=Number(material.qtyReq)?'provided':'notAvailable';
   syncCurrentProject(projectIndex);
 }
 
@@ -10136,7 +10163,7 @@ function openIssueModal(idx){
   document.getElementById('issueLblProject').textContent = lang==='en'?'Project':'المشروع';
   const pSel=document.getElementById('issueProject');
   pSel.innerHTML = `<option value="">${lang==='en'?'— No project —':'— بدون مشروع —'}</option>` + projects.map(p =>
-    `<option value="${p.id}">${lang==='en'?(p.name||p.nameAr||p.id):(p.nameAr||p.name||p.id)}</option>`
+    `<option value="${p.id}">${escapeHtml(lang==='en'?(p.name||p.nameAr||p.id):(p.nameAr||p.name||p.id))} — ${lang==='en'?'Contract':'رقم العقد'}: ${escapeHtml(p.contractNo||'—')}</option>`
   ).join('');
   pSel.value = isEdit && r ? (r.project||'') : '';
   document.getElementById('issueQty').value = isEdit && r ? r.qty : '';
@@ -10160,18 +10187,23 @@ document.getElementById('issueSave').addEventListener('click',()=>{
   if(deptIdx !== -1){ dept = ISSUE_DEPTS_EN[deptIdx]; deptAr = ISSUE_DEPTS_AR[deptIdx]; }
   const sku = document.getElementById('issueItem').value;
   const itemSel = document.getElementById('issueItem');
-  const item = itemSel.options[itemSel.selectedIndex]?.text || '';
-  const itemAr = item; // simplified
+  const inventoryItem=inventoryData.find(entry=>entry.sku===sku);
+  const item = inventoryItem?.name || itemSel.options[itemSel.selectedIndex]?.text || '';
+  const itemAr = inventoryItem?.nameAr || item;
   const qty = parseInt(document.getElementById('issueQty').value);
   const date = document.getElementById('issueDate').value;
   const reason = document.getElementById('issueReason').value.trim();
   const priority = document.getElementById('issuePriority').value;
   const project = document.getElementById('issueProject').value || '';
+  const selectedProject=projects.find(entry=>entry.id===project);
+  const projectClient=selectedProject?(selectedProject.client||selectedProject.clientAr||''):'';
+  const projectClientAr=selectedProject?(selectedProject.clientAr||selectedProject.client||''):'';
+  const projectContractNo=selectedProject?.contractNo||'';
   if(editingReqIdx !== null && editingReqIdx !== undefined){
-    reqsData[editingReqIdx] = { ...reqsData[editingReqIdx], dept, deptAr, project, sku, item, itemAr, qty, date, reason, priority };
+    reqsData[editingReqIdx] = { ...reqsData[editingReqIdx], dept, deptAr, project, projectClient, projectClientAr, projectContractNo, sku, item, itemAr, qty, date, reason, priority };
   } else {
     const maxId = reqsData.reduce((m,r)=>Math.max(m, parseInt(r.id.replace('REQ-',''))||0), 0);
-    reqsData.push({ id:'REQ-'+(maxId+1), dept, deptAr, project, sku, item, itemAr, qty, date, reason, priority, status:'pending' });
+    reqsData.push({ id:'REQ-'+(maxId+1), dept, deptAr, project, projectClient, projectClientAr, projectContractNo, sku, item, itemAr, qty, date, reason, priority, status:'pending' });
   }
   closeIssueModal();
   const _reqMsg = editingReqIdx!==null?(lang==='en'?'Request updated!':'تم تحديث الطلب!'):L.issues.requestAdded||(lang==='en'?'Material request submitted!':'تم إرسال طلب الصرف بنجاح!');

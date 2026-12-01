@@ -3836,6 +3836,7 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .project-list-filter-search{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;max-width:100%;}.project-list-filter-search .project-list-filters{min-width:0;flex:1 1 auto;}.project-list-search{flex:0 1 150px;min-width:130px;max-width:180px;}
 #projectHeaderSearch{flex:1 1 260px;min-width:0;}#projectHeaderSearch:empty{display:none;}.project-header-search{width:100%;max-width:none;}
 .project-contract-date{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;color:var(--text-2);font-size:12px;font-weight:700;}.project-contract-date svg{width:14px;height:14px;color:var(--text-3);}
+.req-request-date{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--text-2);font-size:11px;font-weight:700;}.req-request-date svg{width:14px;height:14px;color:var(--text-3);}
 @media(max-width:760px){.plan-toolbar{align-items:stretch;}.plan-filters-bar{width:100%;}.plan-count{padding-inline:4px;}}
 .plan-count{font-size:12px;font-weight:600;color:var(--text-3);}
 .docs-toolbar .btn{height:38px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;white-space:nowrap;}
