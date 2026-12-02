@@ -2104,6 +2104,7 @@ let quoteDateDraftEnd='';
 let quoteDateView=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 let quoteDateViewDirection=1;
 let quoteDateMonthsAnimate=false;
+let quoteTypeFilter='all';
 function quoteDateKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
 function quoteDateFromKey(key){const [year,month,day]=String(key||'').split('-').map(Number);return year&&month&&day?new Date(year,month-1,day):null;}
 function quoteDateFormat(key){const date=quoteDateFromKey(key);if(!date)return '';return new Intl.DateTimeFormat(lang==='en'?'en-US':'ar-SA',{year:'numeric',month:'short',day:'numeric'}).format(date);}
@@ -2151,6 +2152,27 @@ function quoteItemsSummary(q){
   const items=Array.isArray(q?.items)?q.items:[];
   return [...new Set(items.map(item=>String(item?.name||item?.desc||'').trim()).filter(Boolean))];
 }
+function quoteTypeOptions(){
+  const standardTypes=['STW','HNG','TSP','FDT','PTC','CPS','MZN'];
+  const otherTypes=quotations.flatMap(quote=>quoteItemsSummary(quote)).filter(type=>type&&!standardTypes.includes(type));
+  return [['all',lang==='en'?'All types':'كل الأنواع'],...[...standardTypes,...new Set(otherTypes)].map(type=>[type,type])];
+}
+function quoteMatchesType(q){
+  if(quoteTypeFilter==='all') return true;
+  const selected=String(quoteTypeFilter).trim().toLowerCase();
+  return quoteItemsSummary(q).some(type=>String(type).trim().toLowerCase()===selected);
+}
+function syncQuoteTypeFilterUI(){
+  const group=document.getElementById('quoteTypeToggle');
+  if(!group) return;
+  group.querySelectorAll('.plan-toggle-item').forEach(item=>{const active=item.dataset.value===quoteTypeFilter;item.classList.toggle('is-active',active);item.setAttribute('aria-checked',String(active));});
+  placePlanToggleGlide(group);
+}
+function quoteSetType(value){
+  quoteTypeFilter=value||'all';
+  syncQuoteTypeFilterUI();
+  renderQuoteRows(document.getElementById('quoteSearch')?.value||'',document.getElementById('quoteFilterStatus')?.value||'');
+}
 function renderQuoteRows(filter='', statusF=''){
   const tbody = document.getElementById('quoteTbody');
   if(!tbody) return;
@@ -2161,6 +2183,7 @@ function renderQuoteRows(filter='', statusF=''){
       if(f && !(q.id+(q.customer||'')+(q.contactName||'')+getQuoteStatusText(q.status)).toLowerCase().includes(f)) return false;
       if(statusF && q.status !== statusF) return false;
       if(!quoteMatchesDateRange(q)) return false;
+      if(!quoteMatchesType(q)) return false;
       return true;
     });
   const sv = sortState.quote;
@@ -2175,7 +2198,7 @@ function renderQuoteRows(filter='', statusF=''){
     });
   }
   // a new search / filter / sort / language starts again from page 1
-  const sig = [filter, statusF, quoteDateStart, quoteDateEnd, sv, lang].join('|');
+  const sig = [filter, statusF, quoteDateStart, quoteDateEnd, quoteTypeFilter, sv, lang].join('|');
   if(rows.length===0){
     tbody.innerHTML = '    <tr><td colspan="11"><div class="empty-state">' + ICONS.sales + '<div>' + (lang==='en'?'No quotations match your search':'لا توجد عروض سعر مطابقة لبحثك') + '</div></div></td></tr>';
     renderPager('quote', 0);
@@ -2321,6 +2344,7 @@ function quoteActivityHtml(q){
             <span style="font-size:10px;max-width:135px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2);" title="${escapeHtml((v.createdBy&&v.createdBy.name)||(ar?'غير معروف':'Unknown'))}">${escapeHtml((v.createdBy&&v.createdBy.name)||(ar?'غير معروف':'Unknown'))}</span>
             <button type="button" onclick="openQuoteView(${quoteIdx},'${quoteVersionLabel(v.version)}')" title="${ar?'عرض الإصدار':'View version'}" style="width:25px;height:25px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">${viewIcon}</button>
             <button type="button" onclick="openQuoteModal(${quoteIdx},'${quoteVersionLabel(v.version)}')" title="${ar?'تعديل الإصدار':'Edit version'}" style="width:25px;height:25px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">${versionEditIcon}</button>
+            <span class="quote-version-delete">${dwHtml(quoteIdx,'quote-version',quoteVersionLabel(v.version))}</span>
           </div>`).join('')}
         </div>
       </div>
@@ -2498,7 +2522,8 @@ function renderSales(){
       ${liquidSortHTML('quoteSort', LSORT.quote, sortState.quote)}
     </div>
     ${quoteDateRangePickerHTML()}
-    <div class="table-search">
+    <div class="quote-type-filter">${planToggleGroupHTML('quoteTypeToggle',lang==='en'?'Type':'النوع',quoteTypeFilter,quoteTypeOptions())}</div>
+    <div class="table-search quote-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input id="quoteSearch" placeholder="${lang==='en'?'Search by ID, customer or status...':'ابحث بالرقم، العميل أو الحالة...'}">
     </div>
@@ -2560,6 +2585,24 @@ function quoteVersionsOf(q){
 function quoteVersionOf(q, version){
   const versions = quoteVersionsOf(q);
   return versions.find(v=>quoteVersionLabel(v.version)===quoteVersionLabel(version)) || versions[versions.length-1] || q;
+}
+function deleteQuoteVersion(quoteIdx, version){
+  const parent=quotations[quoteIdx];
+  if(!parent) return;
+  const label=quoteVersionLabel(version), versions=quoteVersionsOf(parent);
+  const remaining=versions.filter(item=>quoteVersionLabel(item.version)!==label);
+  if(remaining.length===versions.length) return;
+  if(!remaining.length){
+    openQuotePanels.delete(parent.id);
+    quotations.splice(quoteIdx,1);
+    navigate('sales',{quiet:true});
+    showToast(lang==='en'?'Quotation deleted!':'تم حذف العرض!');
+    return;
+  }
+  const current=remaining[remaining.length-1];
+  quotations[quoteIdx]={...current,versions:remaining,contractProjectId:parent.contractProjectId||current.contractProjectId||''};
+  renderQuoteRows(document.getElementById('quoteSearch')?.value||'',document.getElementById('quoteFilterStatus')?.value||'');
+  showToast(lang==='en'?`Version ${label} deleted.`:`تم حذف الإصدار ${label}.`);
 }
 
 const Q_DEFAULT_TERMS='الأسعار تشمل ضريبة القيمة المضافة.\nالتسليم خلال 3 إلى 7 أيام من تاريخ تأكيد الطلب.\nالدفع مقدماً أو حسب الاتفاق.\nهذا العرض لا يعتبر عقداً ملزماً.\nفي حال استلامكم هذا العرض، نأمل التكرم بتوقيع وختم الموافقة.';
@@ -3672,6 +3715,8 @@ function dwConfirm(btn){
         navigate('sales', {quiet:true});
         showToast(lang==='en'?'Quotation deleted!':'تم حذف العرض!');
       }
+    } else if(wpage==='quote-version'){
+      deleteQuoteVersion(idx,w.dataset.wsub||'');
     } else if(wpage==='inv'){
       if(inventoryData[idx]){
         inventoryData.splice(idx, 1);
@@ -5697,7 +5742,7 @@ function bindPlanToggleGroups(){
     group.querySelectorAll('.plan-toggle-item').forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);item.setAttribute('aria-checked',String(active));});
     placePlanToggleGlide(group,true);
     const value=button.dataset.value, filter=button.dataset.planFilter;
-    setTimeout(()=>{if(filter==='projPlanStatusToggle')projPlanSetStatus(value);if(filter==='projPlanPeriodToggle')projPlanSetPeriod(value);if(filter==='projPlanTypeToggle')projPlanSetType(value);if(filter==='projListStatusToggle')projListSetStatus(value);if(filter==='projListPeriodToggle')projListSetPeriod(value);if(filter==='projListTypeToggle')projListSetType(value);},180);
+    setTimeout(()=>{if(filter==='projPlanStatusToggle')projPlanSetStatus(value);if(filter==='projPlanPeriodToggle')projPlanSetPeriod(value);if(filter==='projPlanTypeToggle')projPlanSetType(value);if(filter==='projListStatusToggle')projListSetStatus(value);if(filter==='projListPeriodToggle')projListSetPeriod(value);if(filter==='projListTypeToggle')projListSetType(value);if(filter==='quoteTypeToggle')quoteSetType(value);},180);
   }));
 }
 function projectPlanDate(project){
@@ -8977,6 +9022,7 @@ function postRenderHooks(page){
   }
   if(page==='sales'){
     renderQuoteRows();
+    bindPlanToggleGroups();
     document.getElementById('newQuoteBtn').addEventListener('click', ()=>openQuoteModal(null));
     document.getElementById('quoteSearch').addEventListener('input', e=>{
       const statusF = document.getElementById('quoteFilterStatus').value;
@@ -9003,6 +9049,7 @@ function postRenderHooks(page){
       document.getElementById('quoteFilterStatus').value='';
       document.getElementById('quoteSearch').value='';
       quoteDateStart='';quoteDateEnd='';refreshQuoteDateRangePicker();
+      quoteTypeFilter='all';syncQuoteTypeFilterUI();
       sortState.quote = 'default';
       saveSortState();
       liquidSortUpdateUI('quoteSort', LSORT.quote, 'default');

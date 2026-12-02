@@ -761,6 +761,9 @@ html[dir="rtl"] .phase-date-control .phase-inline,html[dir="rtl"] .phase-date-co
 .table-search:focus-within svg{color:var(--blue);}
 .table-search input{border:none;background:transparent;outline:none;color:var(--text);font-size:13px;width:100%;font-family:inherit;}
 .table-search svg{width:15px;height:15px;color:var(--text-2);flex-shrink:0;transition:color .25s var(--ease);}
+.quote-search{order:99;flex:1 1 300px;min-width:180px;max-width:none;}
+.quote-type-filter{display:flex;align-items:center;max-width:100%;overflow-x:auto;scrollbar-width:none;}.quote-type-filter::-webkit-scrollbar{display:none;}
+.quote-version-delete{position:relative;width:28px;height:28px;display:inline-flex;align-items:center;}.quote-version-delete .delete-widget{position:relative;top:auto;inset-inline:auto;transform:none;left:auto;right:auto;}
 
 .table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;}
 table{width:100%;border-collapse:collapse;font-size:12.8px;}
