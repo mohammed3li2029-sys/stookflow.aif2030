@@ -2147,6 +2147,10 @@ function refreshQuoteDateRangePicker(){
   if(panel) panel.innerHTML=quoteDatePanelContent();
   quoteDateMonthsAnimate=false;
 }
+function quoteItemsSummary(q){
+  const items=Array.isArray(q?.items)?q.items:[];
+  return [...new Set(items.map(item=>String(item?.name||item?.desc||'').trim()).filter(Boolean))];
+}
 function renderQuoteRows(filter='', statusF=''){
   const tbody = document.getElementById('quoteTbody');
   if(!tbody) return;
@@ -2173,7 +2177,7 @@ function renderQuoteRows(filter='', statusF=''){
   // a new search / filter / sort / language starts again from page 1
   const sig = [filter, statusF, quoteDateStart, quoteDateEnd, sv, lang].join('|');
   if(rows.length===0){
-    tbody.innerHTML = '    <tr><td colspan="10"><div class="empty-state">' + ICONS.sales + '<div>' + (lang==='en'?'No quotations match your search':'لا توجد عروض سعر مطابقة لبحثك') + '</div></div></td></tr>';
+    tbody.innerHTML = '    <tr><td colspan="11"><div class="empty-state">' + ICONS.sales + '<div>' + (lang==='en'?'No quotations match your search':'لا توجد عروض سعر مطابقة لبحثك') + '</div></div></td></tr>';
     renderPager('quote', 0);
     return;
   }
@@ -2186,6 +2190,7 @@ function renderQuoteRows(filter='', statusF=''){
       <td class="sel-check-col" style="display:${selMode.quote?'':'none'}"><input type="checkbox" class="row-check" data-idx="${idx}" ${selState.quote.has(idx)?'checked':''} onchange="toggleSel('quote',${idx},this)"></td>
       <td><b>${q.id}</b>${q.contractProjectId?`<div style="margin-top:4px;"><span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:var(--green-soft);color:var(--green);font-size:10px;font-weight:800;">✓ ${lang==='en'?'Project created':'تم إنشاء مشروع'}</span></div>`:''}<div style="font-size:10px;color:var(--text-2);margin-top:2px;">${lang==='en'?'Latest':'آخر إصدار'}: ${quoteVersionLabel(q.version)}</div></td>
       <td>${q.customer || q.contactName || '—'}</td>
+      <td style="min-width:180px;max-width:280px;white-space:normal;line-height:1.5;">${quoteItemsSummary(q).map(item=>`<span style="display:inline-block;margin:1px 0;">${escapeHtml(item)}</span>`).join('<br>')||'—'}</td>
       <td class="trace-cell">${quoteTraceHtml(q)}</td>
       <td>${q.date}</td>
       <td style="font-weight:700;color:var(--blue);">${lang==='en' ? q.total.toLocaleString('en',{minimumFractionDigits:2})+' '+RYAL : RYAL+' '+q.total.toLocaleString('en',{minimumFractionDigits:2})}</td>
@@ -2210,7 +2215,7 @@ function renderQuoteRows(filter='', statusF=''){
       </div></td>
     </tr>
     <tr class="expand-row ${open?'':'is-hidden'}" id="qpanel-${q.id}">
-      <td colspan="10">${quoteActivityHtml(q)}</td>
+      <td colspan="11">${quoteActivityHtml(q)}</td>
     </tr>
   `;
   }).join('');
@@ -2520,7 +2525,8 @@ function renderSales(){
         <th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="quoteCheckAll" onchange="toggleAllSel('quote')"></th>
         <th>${lang==='en'?'Quote #':'رقم العرض'}</th>
         <th>${lang==='en'?'Customer':'العميل'}</th>
-        <th class="trace-cell"></th>
+        <th>${lang==='en'?'Type':'النوع'}</th>
+        <th class="trace-cell">${lang==='en'?'Source':'المصدر'}</th>
         <th>${lang==='en'?'Date':'التاريخ'}</th>
         <th>${lang==='en'?'Total Amount':'الإجمالي'}</th>
         <th>${lang==='en'?'Status':'الحالة'}</th>
@@ -2894,13 +2900,13 @@ function openQuoteModal(idx=null, version=null){
       </div>
       <div style="margin-top:15px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <label style="font-weight:700;font-size:12px;text-transform:uppercase;">${lang==='en'?'Items':'الأصناف'}</label>
-          <button class="btn-mini" onclick="addQuoteLine()">+ ${lang==='en'?'Add Item':'إضافة صنف'}</button>
+          <label style="font-weight:700;font-size:12px;text-transform:uppercase;">${lang==='en'?'Types':'النوع'}</label>
+          <button class="btn-mini" onclick="addQuoteLine()">+ ${lang==='en'?'Add Type':'إضافة نوع'}</button>
         </div>
         <table class="po-items-table">
           <thead>
             <tr>
-              <th style="width:25%;">${lang==='en'?'Item':'الصنف'}</th>
+              <th style="width:25%;">${lang==='en'?'Type':'النوع'}</th>
               <th style="width:35%;">${lang==='en'?'Description':'المواصفات'}</th>
               <th style="width:10%;text-align:center;">${lang==='en'?'Qty':'الكمية'}</th>
               <th style="width:10%;text-align:center;">${lang==='en'?'Unit':'الوحدة'}</th>
@@ -3290,7 +3296,7 @@ function renderQuoteLines(){
       <td><div class="qty-cell"><button type="button" class="qty-btn" onclick="qtyInc(${idx},-1)">−</button><input type="number" id="qty-${idx}" value="${l.qty}" oninput="quoteLines[${idx}].qty=parseFloat(this.value)||0; updateQuoteTotals()" class="qty-input q-item-qty"><button type="button" class="qty-btn" onclick="qtyInc(${idx},1)">+</button></div></td>
       <td><input class="q-unit-input" value="${l.unit}" oninput="quoteLines[${idx}].unit=this.value" style="text-align:center;"></td>
       <td><div class="qty-cell"><button type="button" class="qty-btn" onclick="priceInc(${idx},-1)">−</button><input type="number" id="price-${idx}" value="${l.price}" oninput="quoteLines[${idx}].price=parseFloat(this.value)||0; updateQuoteTotals()" class="qty-input q-item-price" style="width:70px;"><button type="button" class="qty-btn" onclick="priceInc(${idx},1)">+</button></div></td>
-      <td><button onclick="removeQuoteLine(${idx})" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--red);cursor:pointer;display:flex;align-items:center;justify-content:center;" title="${lang==='en'?'Delete item':'حذف الصنف'}">${ICONS.trash}</button></td>
+      <td><button onclick="removeQuoteLine(${idx})" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--red);cursor:pointer;display:flex;align-items:center;justify-content:center;" title="${lang==='en'?'Delete type':'حذف النوع'}">${ICONS.trash}</button></td>
     </tr>
   `).join('');
   document.querySelectorAll('#qLinesBody .auto-grow').forEach(autoGrow);
@@ -3958,7 +3964,7 @@ function openQuoteView(idx, version=null){
           <thead>
             <tr style="background:#1a237e; color:#fff;">
               <th style="padding:8px; border:1px solid #1a237e; width:35px;">${isAr?'م':'#'}</th>
-              <th style="padding:8px; border:1px solid #1a237e; width:70px; text-align:center;">${isAr?'الصنف':'Item'}</th>
+              <th style="padding:8px; border:1px solid #1a237e; width:70px; text-align:center;">${isAr?'النوع':'Type'}</th>
               <th style="padding:8px; border:1px solid #1a237e;">${isAr?'المواصفات':'Description'}</th>
               <th style="padding:8px; border:1px solid #1a237e; width:55px;">${isAr?'الوحدة':'Unit'}</th>
               <th style="padding:8px; border:1px solid #1a237e; width:55px;">${isAr?'الكمية':'Qty'}</th>
