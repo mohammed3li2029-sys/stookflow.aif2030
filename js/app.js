@@ -2595,12 +2595,14 @@ function deleteQuoteVersion(quoteIdx, version){
   if(!remaining.length){
     openQuotePanels.delete(parent.id);
     quotations.splice(quoteIdx,1);
+    syncQuotations();
     navigate('sales',{quiet:true});
     showToast(lang==='en'?'Quotation deleted!':'تم حذف العرض!');
     return;
   }
   const current=remaining[remaining.length-1];
   quotations[quoteIdx]={...current,versions:remaining,contractProjectId:parent.contractProjectId||current.contractProjectId||''};
+  syncQuotations();
   renderQuoteRows(document.getElementById('quoteSearch')?.value||'',document.getElementById('quoteFilterStatus')?.value||'');
   showToast(lang==='en'?`Version ${label} deleted.`:`تم حذف الإصدار ${label}.`);
 }
