@@ -5877,6 +5877,7 @@ function renderProjectsDashboard(){
   const completed = projects.filter(p=>p.status==='completed');
   const overdue = projects.filter(p=>p.status==='active' && calcDaysRemaining(calcEndDate(p.startDate,p.duration)) < 0);
   const totalVal = projects.reduce((s,p)=>s+p.contractValue,0);
+  const totalCollected = projects.reduce((sum,p)=>sum+projectPaymentInstallments(p.paymentPlan).reduce((paid,installment)=>paid+projectPaymentPaid(installment),0),0);
   return `
   <div class="kpi-strip">
     ${statCard(ICONS.box,'var(--blue)','var(--blue-soft)',lang==='en'?'Total Projects':'إجمالي المشاريع',String(projects.length),'',true)}
@@ -5884,6 +5885,7 @@ function renderProjectsDashboard(){
     ${statCard(ICONS.issue,'var(--amber)','var(--amber-soft)',L.completedProjects,String(completed.length),'',true)}
     ${statCard(ICONS.issue,'var(--red)','var(--red-soft)',L.overdueProjects,String(overdue.length),'',true)}
     ${statCard(ICONS.dollar,'var(--blue)','var(--blue-soft)',L.totalProjectsValue,'SAR '+totalVal.toLocaleString('en',{minimumFractionDigits:0}),'',true)}
+    ${statCard(ICONS.dollar,'var(--green)','var(--green-soft)',lang==='en'?'Total collected':'إجمالي المبالغ المحصلة','SAR '+totalCollected.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2}),'',true)}
   </div>
   <div class="row-2 proj-dash-row" style="grid-template-columns:1.5fr 1fr;">
     <div class="card"><div class="card-head"><div class="card-title">${L.upcomingDeadlines}</div></div>
