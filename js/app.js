@@ -2344,7 +2344,7 @@ function quoteActivityHtml(q){
             <span style="font-size:10px;max-width:135px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2);" title="${escapeHtml((v.createdBy&&v.createdBy.name)||(ar?'غير معروف':'Unknown'))}">${escapeHtml((v.createdBy&&v.createdBy.name)||(ar?'غير معروف':'Unknown'))}</span>
             <button type="button" onclick="openQuoteView(${quoteIdx},'${quoteVersionLabel(v.version)}')" title="${ar?'عرض الإصدار':'View version'}" style="width:25px;height:25px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">${viewIcon}</button>
             <button type="button" onclick="openQuoteModal(${quoteIdx},'${quoteVersionLabel(v.version)}')" title="${ar?'تعديل الإصدار':'Edit version'}" style="width:25px;height:25px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">${versionEditIcon}</button>
-            <span class="quote-version-delete">${dwHtml(quoteIdx,'quote-version',quoteVersionLabel(v.version))}</span>
+            <button type="button" class="quote-version-delete-btn" onclick="confirmDeleteQuoteVersion(${quoteIdx},'${quoteVersionLabel(v.version)}')" title="${ar?'حذف الإصدار':'Delete version'}">${ICONS.trash}</button>
           </div>`).join('')}
         </div>
       </div>
@@ -2605,6 +2605,17 @@ function deleteQuoteVersion(quoteIdx, version){
   syncQuotations();
   renderQuoteRows(document.getElementById('quoteSearch')?.value||'',document.getElementById('quoteFilterStatus')?.value||'');
   showToast(lang==='en'?`Version ${label} deleted.`:`تم حذف الإصدار ${label}.`);
+}
+async function confirmDeleteQuoteVersion(quoteIdx, version){
+  const parent=quotations[quoteIdx];
+  if(!parent) return;
+  const label=quoteVersionLabel(version), versions=quoteVersionsOf(parent);
+  if(!versions.some(item=>quoteVersionLabel(item.version)===label)) return;
+  const isLast=versions.length===1;
+  const message=lang==='en'
+    ? (isLast ? `Delete version ${label}? This is the only saved version, so the entire quotation will be deleted.` : `Delete version ${label}?`)
+    : (isLast ? `هل تريد حذف الإصدار ${label}؟ هذا هو الإصدار المحفوظ الوحيد، وسيتم حذف عرض السعر بالكامل.` : `هل تريد حذف الإصدار ${label}؟`);
+  if(await showConfirm(message)) deleteQuoteVersion(quoteIdx,label);
 }
 
 const Q_DEFAULT_TERMS='الأسعار تشمل ضريبة القيمة المضافة.\nالتسليم خلال 3 إلى 7 أيام من تاريخ تأكيد الطلب.\nالدفع مقدماً أو حسب الاتفاق.\nهذا العرض لا يعتبر عقداً ملزماً.\nفي حال استلامكم هذا العرض، نأمل التكرم بتوقيع وختم الموافقة.';
@@ -3717,8 +3728,6 @@ function dwConfirm(btn){
         navigate('sales', {quiet:true});
         showToast(lang==='en'?'Quotation deleted!':'تم حذف العرض!');
       }
-    } else if(wpage==='quote-version'){
-      deleteQuoteVersion(idx,w.dataset.wsub||'');
     } else if(wpage==='inv'){
       if(inventoryData[idx]){
         inventoryData.splice(idx, 1);

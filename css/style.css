@@ -763,7 +763,7 @@ html[dir="rtl"] .phase-date-control .phase-inline,html[dir="rtl"] .phase-date-co
 .table-search svg{width:15px;height:15px;color:var(--text-2);flex-shrink:0;transition:color .25s var(--ease);}
 .quote-search{order:99;flex:1 1 300px;min-width:180px;max-width:none;}
 .quote-type-filter{display:flex;align-items:center;max-width:100%;overflow-x:auto;scrollbar-width:none;}.quote-type-filter::-webkit-scrollbar{display:none;}
-.quote-version-delete{position:relative;width:28px;height:28px;display:inline-flex;align-items:center;}.quote-version-delete .delete-widget{position:relative;top:auto;inset-inline:auto;transform:none;left:auto;right:auto;}
+.quote-version-delete-btn{width:25px;height:25px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}.quote-version-delete-btn svg{width:13px;height:13px;}.quote-version-delete-btn:hover{border-color:var(--red);background:var(--red-soft);color:var(--red);}
 
 .table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden;}
 table{width:100%;border-collapse:collapse;font-size:12.8px;}
