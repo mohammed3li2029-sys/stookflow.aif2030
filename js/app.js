@@ -7949,17 +7949,19 @@ function showAddDocModal(idx){
         }
         syncCurrentProject(idx);
         overlay.remove();
-        const existing = document.getElementById('projDetailOverlay');
-        if(existing) existing.remove();
-        openProjectDetail(idx);
+        projDocsSub='files';
+        const body = document.getElementById('projDetailBody');
+        if(body) body.innerHTML = renderProjDocsTab(p, idx, STR[lang].projects);
+        document.getElementById('projDetailOverlay')?.querySelectorAll('[data-dtab]').forEach(tab=>tab.classList.toggle('active',tab.dataset.dtab==='docs'));
       } else {
         p.docs = Array.isArray(p.docs) ? p.docs : [];
         p.docs.push({name, type:typeInput?.value||'PDF', date:document.getElementById('docDate')?.value||'', url:'', path:'', file:'', mime:''});
         syncCurrentProject(idx);
         overlay.remove();
-        const existing = document.getElementById('projDetailOverlay');
-        if(existing) existing.remove();
-        openProjectDetail(idx);
+        projDocsSub='files';
+        const body = document.getElementById('projDetailBody');
+        if(body) body.innerHTML = renderProjDocsTab(p, idx, STR[lang].projects);
+        document.getElementById('projDetailOverlay')?.querySelectorAll('[data-dtab]').forEach(tab=>tab.classList.toggle('active',tab.dataset.dtab==='docs'));
       }
     });
   }, 50);
