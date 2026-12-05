@@ -9846,7 +9846,9 @@ document.getElementById('poSave').addEventListener('click', ()=>{
 
 /* ── View PO Document ── */
 function buildPODocHTML(po){
-  const logoB64 = document.querySelector('.brand-logo')?.src || '';
+  // Use the factory identity in the purchase order itself.  An absolute URL
+  // keeps the logo available as well when this document is opened for print.
+  const factoryLogoSrc = new URL('assets/abu-duhair-iron-factory-logo.png', window.location.href).href;
   const isAr = lang==='ar';
   const dir  = isAr?'rtl':'ltr';
   const stCfg = poStatusCfg(po.status);
@@ -9871,12 +9873,8 @@ function buildPODocHTML(po){
   <div style="background:linear-gradient(135deg,#0A47CC 0%,#0A66FF 55%,#3D8BFF 100%);border-radius:18px;padding:30px 32px;color:#fff;display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;position:relative;overflow:hidden;">
     <div style="position:absolute;inset-inline-end:-40px;top:-40px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.07);"></div>
     <div style="position:absolute;inset-inline-end:60px;bottom:-60px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.05);"></div>
-    <div style="display:flex;align-items:center;gap:14px;position:relative;z-index:1;">
-      <img src="${logoB64}" alt="StockFlow" style="width:54px;height:54px;border-radius:14px;object-fit:cover;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.2);">
-      <div>
-        <div style="font-size:22px;font-weight:800;letter-spacing:-.3px;line-height:1;">StockFlow</div>
-        <div style="font-size:11px;opacity:.75;margin-top:3px;">${isAr?'إدارة المستودعات والمخزون الذكية':'Smart Warehouse & Inventory Management'}</div>
-      </div>
+    <div style="display:flex;align-items:center;position:relative;z-index:1;">
+      <img src="${factoryLogoSrc}" alt="Abu Dhahir Iron Factory" style="width:152px;height:94px;object-fit:contain;background:#fff;padding:2px;">
     </div>
     <div style="text-align:end;position:relative;z-index:1;">
       <div style="font-size:11px;opacity:.7;margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em;">${isAr?'طلب شراء':'Purchase Order'}</div>
