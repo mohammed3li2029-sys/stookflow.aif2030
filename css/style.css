@@ -795,6 +795,7 @@ tbody tr:hover{background:var(--surface-2);}
 [data-theme="dark"] .cat-tag{background:var(--blue-soft-d);color:var(--blue-dim);}
 .status-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-inline-end:6px;}
 .row-actions{display:flex;gap:6px;}
+.quotes-resizable-table .quote-resizable-col{position:relative;}.quote-col-resize-handle{position:absolute;inset-inline-end:-4px;top:0;width:8px;height:100%;cursor:col-resize;touch-action:none;z-index:3;}.quote-col-resize-handle::after{content:'';position:absolute;inset-inline-start:3px;top:23%;height:54%;width:2px;border-radius:2px;background:transparent;}.quote-resizable-col:hover .quote-col-resize-handle::after{background:var(--blue);}
 .row-actions button{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;}
 .row-actions button:hover{background:var(--surface-2);color:var(--text);}
 .row-actions svg{width:13px;height:13px;}

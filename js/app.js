@@ -2173,6 +2173,12 @@ function quoteSetType(value){
   syncQuoteTypeFilterUI();
   renderQuoteRows(document.getElementById('quoteSearch')?.value||'',document.getElementById('quoteFilterStatus')?.value||'');
 }
+function initQuoteColumnResizing(){
+  const table=document.getElementById('quotesTable'); if(!table||table.dataset.resizeReady) return;
+  table.dataset.resizeReady='1'; let saved={}; try{saved=JSON.parse(localStorage.getItem('stockflow_quote_column_widths')||'{}')}catch(e){}
+  [...table.querySelectorAll('thead th')].forEach((th,index)=>{if(index<2||index===10)return;const w=Number(saved[index]);if(w)th.style.width=w+'px';th.classList.add('quote-resizable-col');const h=document.createElement('span');h.className='quote-col-resize-handle';h.title=lang==='en'?'Drag to resize':'اسحب لتغيير العرض';h.onpointerdown=e=>{e.preventDefault();const x=e.clientX,base=th.getBoundingClientRect().width;const move=ev=>{const n=Math.max(72,Math.round(base+(ev.clientX-x)*(document.documentElement.dir==='rtl'?-1:1)));th.style.width=n+'px';saved[index]=n;};const end=()=>{try{localStorage.setItem('stockflow_quote_column_widths',JSON.stringify(saved))}catch(e){}window.removeEventListener('pointermove',move);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end,{once:true});};th.appendChild(h);});
+}
+
 function renderQuoteRows(filter='', statusF=''){
   const tbody = document.getElementById('quoteTbody');
   if(!tbody) return;
@@ -2544,7 +2550,7 @@ function renderSales(){
   </div>
   <div class="bulk-bar" id="bulkBar-quote"><span class="bulk-count"></span><button class="bulk-btn" onclick="toggleAllSel('quote')">${ICONS.checkSquare} ${L.sel.selectAll}</button><button class="bulk-btn bulk-danger" onclick="bulkDeleteItems('quote')">${ICONS.trash} ${L.sel.bulkDelete}</button><button class="bulk-btn" onclick="toggleSelMode('quote')">${ICONS.close} ${L.sel.cancelSelect}</button></div>
   <div class="table-card">
-    <table>
+    <table id="quotesTable" class="quotes-resizable-table">
       <thead><tr>
         <th class="expand-col" title="${lang==='en'?'Activity':'النشاط'}"></th>
         <th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="quoteCheckAll" onchange="toggleAllSel('quote')"></th>
@@ -9181,6 +9187,7 @@ function postRenderHooks(page){
   }
   if(page==='sales'){
     renderQuoteRows();
+    initQuoteColumnResizing();
     bindPlanToggleGroups();
     document.getElementById('newQuoteBtn').addEventListener('click', ()=>openQuoteModal(null));
     document.getElementById('quoteSearch').addEventListener('input', e=>{
