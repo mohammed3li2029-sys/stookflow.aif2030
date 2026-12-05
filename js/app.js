@@ -705,6 +705,7 @@ function updateBulkBar(page){
 }
 
 function bulkDeleteItems(page){
+  if(!canDeleteRecords()){ denyDeletePermission(); return; }
   const s=selState[page]; if(s.size===0) return;
   if(!confirm(lang==='en'?'Delete '+s.size+' selected items?':'هل تريد حذف '+s.size+' عناصر محددة؟')) return;
   if(page==='inv'){const arr=[...s].sort((a,b)=>b-a);arr.forEach(i=>inventoryData.splice(i,1));}
@@ -3684,6 +3685,7 @@ function saveQuotation(){
 }
 
 function dwHtml(wIdx, wPage, wSub){
+  if(!canDeleteRecords()) return '';
   const sub = (wSub==null || wSub==='') ? '' : ` data-wsub="${wSub}"`;
   return `<div class="delete-widget" data-wpage="${wPage}" data-widx="${wIdx}"${sub}>
           <button class="action-btn cancel" type="button" aria-label="Cancel" onclick="dwCancel(this)"><svg viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke-width="2.1" stroke-linecap="round"/></svg></button>
@@ -3700,6 +3702,29 @@ function dwHtml(wIdx, wPage, wSub){
           </button>
         </div>`;
 }
+
+function canDeleteRecords(){
+  /* Do not use isRootUser() here: in local/demo mode it deliberately
+     returns true for management convenience, which would bypass a staff
+     member's explicit delete restriction. Only the authenticated root
+     account bypasses this per-user permission. */
+  if(currentUserIsRoot) return true;
+  const email=normalizeUserEmail(profileData?.userKey||profileData?.email);
+  return !!usersData.find(u=>normalizeUserEmail(u?.email)===email)?.deletePermission;
+}
+function denyDeletePermission(){
+  showToast(lang==='en'?'Deletion is disabled by the system administrator.':'مدير النظام منع عنك صلاحية الحذف.');
+}
+/* Catch remaining delete controls that are rendered inside project/document
+   detail views. Standard table delete controls are hidden by dwHtml above. */
+document.addEventListener('click', event=>{
+  if(canDeleteRecords()) return;
+  const target=event.target.closest('[onclick]');
+  if(target && /delete/i.test(target.getAttribute('onclick')||'')){
+    event.preventDefault(); event.stopImmediatePropagation();
+    denyDeletePermission();
+  }
+}, true);
 
 function dwToggle(btn){
   const w = btn.closest('.delete-widget');
@@ -5395,6 +5420,7 @@ function openUserModal(idx){
   document.getElementById('userSignatureRemoveBtn').textContent = lang==='en'?'Remove':'إزالة';
   document.getElementById('userSignatureHelp').textContent = lang==='en'?'Prefer a PNG image with a transparent background.':'يفضل صورة PNG بخلفية شفافة.';
   document.getElementById('userLblPurchaseApproval').textContent = lang==='en'?'Can approve purchase orders':'يمكنه اعتماد طلبات الشراء';
+  document.getElementById('userLblDeletePermission').textContent = lang==='en'?'Can delete records':'يمكنه حذف السجلات';
   document.getElementById('userCancel').textContent = L.modal.cancel;
   userPermDirty = false;
   if(userEditIdx>=0){
@@ -5406,6 +5432,7 @@ function openUserModal(idx){
     document.getElementById('userDept').value = lang==='en'?u.dept:u.deptAr;
     userSignatureData = u.signature || null;
     document.getElementById('userPurchaseApproval').checked = !!u.purchaseApproval;
+    document.getElementById('userDeletePermission').checked = !!u.deletePermission;
   } else {
     document.getElementById('userInputName').value = '';
     document.getElementById('userInputEmail').value = '';
@@ -5414,6 +5441,7 @@ function openUserModal(idx){
     document.getElementById('userDept').value = '';
     userSignatureData = null;
     document.getElementById('userPurchaseApproval').checked = false;
+    document.getElementById('userDeletePermission').checked = false;
   }
   setUserSignaturePreview(userSignatureData);
   document.getElementById('userModalOverlay').style.display = 'flex';
@@ -5473,6 +5501,7 @@ async function saveUser(){
   const role = document.getElementById('userRole').value;
   const dept = document.getElementById('userDept').value.trim();
   const purchaseApproval = !!document.getElementById('userPurchaseApproval').checked;
+  const deletePermission = !!document.getElementById('userDeletePermission').checked;
   if(!name || !email || !password){
     showToast(lang==='en'?'Please fill in all required fields':'يرجى ملء جميع الحقول المطلوبة');
     return;
@@ -5486,9 +5515,10 @@ async function saveUser(){
     u.permissions = readUserPerms();
     u.signature = userSignatureData || null;
     u.purchaseApproval = purchaseApproval;
+    u.deletePermission = deletePermission;
   } else {
     const perms = readUserPerms();
-    usersData.unshift({name, email, password:encodePW(password), role, dept, deptAr:dept, init, permissions:perms, signature:userSignatureData || null, purchaseApproval, permSchema:2});
+    usersData.unshift({name, email, password:encodePW(password), role, dept, deptAr:dept, init, permissions:perms, signature:userSignatureData || null, purchaseApproval, deletePermission, permSchema:2});
   }
   syncLoginUsers();
   syncUsers();
