@@ -598,6 +598,22 @@
       </div>
     </div>
     <div class="field">
+      <label id="userLblSignature">Signature for purchase orders</label>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div id="userSignaturePreview" style="width:150px;height:58px;border:1px dashed var(--border);border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--text-3);font-size:11px;">No signature</div>
+        <input type="file" id="userSignatureFile" accept="image/png,image/*" style="display:none;">
+        <button type="button" class="btn" id="userSignatureUploadBtn">Upload signature</button>
+        <button type="button" class="btn" id="userSignatureRemoveBtn" style="display:none;">Remove</button>
+      </div>
+      <small id="userSignatureHelp" style="display:block;margin-top:6px;color:var(--text-3);font-size:11px;">Prefer a PNG image with a transparent background.</small>
+    </div>
+    <div class="field" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);">
+      <label style="display:flex;align-items:center;gap:9px;cursor:pointer;margin:0;">
+        <input type="checkbox" id="userPurchaseApproval" style="width:16px;height:16px;accent-color:var(--green);">
+        <span id="userLblPurchaseApproval">Can approve purchase orders</span>
+      </label>
+    </div>
+    <div class="field">
       <label id="userLblPerms">Section Access</label>
       <div id="userPermsGrid" class="perms-grid"></div>
     </div>

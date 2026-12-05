@@ -4484,6 +4484,86 @@ function poStatusCfg(status){
   return map[status]||{cls:'pill-low',en:status,ar:status};
 }
 
+function poCurrentUserSnapshot(){
+  const email = normalizeUserEmail(profileData.userKey || profileData.email);
+  const user = usersData.find(u=>normalizeUserEmail(u?.email)===email);
+  return {
+    name: user?.name || profileData.name || (lang==='en'?'Unknown':'غير معروف'),
+    email: user?.email || profileData.email || '',
+    signature: user?.signature || null,
+  };
+}
+
+function canApprovePurchaseOrders(){
+  if(isRootUser()) return true;
+  const email = normalizeUserEmail(profileData.userKey || profileData.email);
+  return !!usersData.find(u=>normalizeUserEmail(u?.email)===email)?.purchaseApproval;
+}
+
+async function approvePurchaseOrder(idx){
+  const po = purchaseOrders[idx];
+  if(!po) return;
+  if(!canApprovePurchaseOrders()){
+    showToast(lang==='en'?'You are not authorized to approve purchase orders.':'ليست لديك صلاحية اعتماد طلبات الشراء.');
+    return;
+  }
+  if(po.approvedBy || po.status==='approved' || po.status==='received'){
+    showToast(lang==='en'?'This purchase order is already approved.':'طلب الشراء معتمد بالفعل.');
+    return;
+  }
+  const ok = await showConfirm(lang==='en' ? `Approve purchase order ${po.id}?` : `هل تريد اعتماد طلب الشراء ${po.id}؟`, {title:lang==='en'?'Approve purchase order':'اعتماد طلب الشراء', confirmLabel:lang==='en'?'Approve':'اعتماد', tone:'success'});
+  if(!ok) return;
+  po.status = 'approved';
+  po.approvedBy = poCurrentUserSnapshot();
+  po.approvedAt = new Date().toISOString();
+  if(window.StockFlowBackend && window.StockFlowBackend.enabled){
+    window.StockFlowBackend.syncRow('purchase_orders', po, 'id');
+  }
+  if(typeof saveAllData==='function') saveAllData();
+  showSuccessCheck(lang==='en'?'Purchase order approved.':'تم اعتماد طلب الشراء.', ()=>navigate('purchasing', {quiet:true}));
+}
+
+async function receivePurchaseOrder(idx){
+  const po = purchaseOrders[idx];
+  if(!po) return;
+  if(po.status !== 'approved' || po.receivedBy){
+    showToast(lang==='en'?'This purchase order cannot be received again.':'لا يمكن استلام طلب الشراء مرة أخرى.');
+    return;
+  }
+  const ok = await showConfirm(
+    lang==='en' ? `Receive ${po.id} and add its quantities to inventory?` : `هل تريد تأكيد استلام ${po.id} وإضافة كمياته إلى المخزون؟`,
+    {title:lang==='en'?'Receive purchase order':'استلام طلب الشراء', confirmLabel:lang==='en'?'Receive':'تم الاستلام', tone:'success'}
+  );
+  if(!ok) return;
+  const warehouse = warehouseData[0]?.name || (lang==='en'?'Main Warehouse':'المستودع الرئيسي');
+  (po.items||[]).forEach((line, lineIndex)=>{
+    const qty = Math.max(0, Number(line.qty)||0);
+    if(!qty) return;
+    const stockIndex = inventoryData.findIndex(item =>
+      (line.sku && item.sku === line.sku) || (!line.sku && String(item.name||'').trim() === String(line.name||'').trim())
+    );
+    let item;
+    let before = 0;
+    if(stockIndex >= 0){
+      const current = inventoryData[stockIndex];
+      before = Number(current.stock)||0;
+      item = {...current, stock:before + qty};
+      inventoryData[stockIndex] = item;
+    }else{
+      item = {name:line.name||'Purchased item', nameAr:line.name||'مادة مشتراة', sku:line.sku||`${po.id}-${lineIndex+1}`, cat:'Purchased Items', catAr:'مشتريات', unit:line.unit||'pcs', stock:qty, min:0, loc:warehouse, price:Number(line.price)||0, image:null};
+      inventoryData.unshift(item);
+    }
+    addStockMovement({type:'inbound', item, qty, warehouse:item.loc||warehouse, before, after:before+qty, ref:po.id, note:lang==='en'?`Received from purchase order ${po.id}`:`تم الاستلام من طلب الشراء ${po.id}`});
+  });
+  po.status = 'received';
+  po.receivedBy = poCurrentUserSnapshot();
+  po.receivedAt = new Date().toISOString();
+  if(window.StockFlowBackend && window.StockFlowBackend.enabled){
+    window.StockFlowBackend.syncRow('purchase_orders', po, 'id');
+  }
+  showSuccessCheck(lang==='en'?'Purchase order received and inventory updated.':'تم استلام طلب الشراء وتحديث المخزون.', ()=>navigate('purchasing', {quiet:true}));
+}
+
 function renderPurchasing(){
   const L = STR[lang];
   const totalPOs   = purchaseOrders.length;
@@ -4514,7 +4594,7 @@ function renderPurchasing(){
         <thead><tr>
           <th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="poCheckAll" onchange="toggleAllSel('po')"></th>
           <th>PO #</th>
-          <th>${lang==='en'?'Supplier':'المورد'}</th>
+          <th>${lang==='en'?'Item':'الصنف'}</th>
           <th>${lang==='en'?'Date':'التاريخ'}</th>
           <th>${lang==='en'?'Delivery':'التسليم'}</th>
           <th>${lang==='en'?'Total':'الإجمالي'}</th>
@@ -4545,16 +4625,20 @@ function renderPurchasing(){
                   return `<tr class="${selState.po.has(idx)?'selected-row':''}" data-page-idx="${idx}">
                     <td class="sel-check-col" style="display:${selMode.po?'':'none'}"><input type="checkbox" class="row-check" data-idx="${idx}" ${selState.po.has(idx)?'checked':''} onchange="toggleSel('po',${idx},this)"></td>
                     <td><b style="color:var(--blue);">${po.id}</b></td>
-                    <td>${po.supplier}</td>
+                    <td>${(po.items||[]).map(item=>escapeHtml(item.name||'—')).join('<br>') || '—'}</td>
                     <td>${po.date||'—'}</td>
                     <td>${po.deliveryDate||'—'}</td>
                     <td><b>SAR ${(po.grandTotal||0).toLocaleString('en',{minimumFractionDigits:2})}</b></td>
                     <td><span class="pill ${st.cls}">${lang==='en'?st.en:st.ar}</span></td>
                     <td>
-                      <div class="row-actions dw-actions dw-3">
+                      <div class="po-row-actions">
+                        ${canApprovePurchaseOrders() && po.status==='pending' && !po.approvedBy ? `<button class="po-approve-btn" title="${lang==='en'?'Approve purchase order':'اعتماد طلب الشراء'}" data-action="approvepo" data-idx="${idx}" style="color:var(--green);">${ICONS.checkSquare}</button>` : ''}
+                        ${po.status==='approved' && !po.receivedBy ? `<button class="po-approve-btn" title="${lang==='en'?'Receive purchase order':'تم الاستلام'}" data-action="receivepo" data-idx="${idx}" style="color:var(--blue);">${ICONS.truckIn}</button>` : ''}
+                        <div class="row-actions dw-actions dw-3 po-actions-core">
                         <button title="${lang==='en'?'View':'عرض'}" data-action="viewpo" data-idx="${idx}">${ICONS.eye}</button>
                         <button title="${lang==='en'?'Edit':'تعديل'}" data-action="editpo" data-idx="${idx}">${ICONS.edit}</button>
                         ${dwHtml(idx, 'po')}
+                        </div>
                       </div>
                     </td>
                   </tr>`;
@@ -5274,6 +5358,20 @@ function renderUsers(){
 }
 
 let userEditIdx = -1;
+let userSignatureData = null;
+
+function setUserSignaturePreview(signature){
+  const preview = document.getElementById('userSignaturePreview');
+  const remove = document.getElementById('userSignatureRemoveBtn');
+  if(!preview || !remove) return;
+  if(signature){
+    preview.innerHTML = `<img src="${escapeHtml(signature)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;">`;
+    remove.style.display = '';
+  }else{
+    preview.textContent = lang==='en' ? 'No signature' : 'لا يوجد توقيع';
+    remove.style.display = 'none';
+  }
+}
 
 function openUserModal(idx){
   userEditIdx = idx != null ? idx : -1;
@@ -5286,6 +5384,11 @@ function openUserModal(idx){
   document.getElementById('userLblRole').textContent = lang==='en'?'Role':'الدور';
   document.getElementById('userLblDept').textContent = lang==='en'?'Department':'القسم';
   document.getElementById('userLblPerms').textContent = lang==='en'?'Section Access':'أقسام مسموح رؤيتها';
+  document.getElementById('userLblSignature').textContent = lang==='en'?'Signature for purchase orders':'توقيع طلبات الشراء';
+  document.getElementById('userSignatureUploadBtn').textContent = lang==='en'?'Upload signature':'رفع التوقيع';
+  document.getElementById('userSignatureRemoveBtn').textContent = lang==='en'?'Remove':'إزالة';
+  document.getElementById('userSignatureHelp').textContent = lang==='en'?'Prefer a PNG image with a transparent background.':'يفضل صورة PNG بخلفية شفافة.';
+  document.getElementById('userLblPurchaseApproval').textContent = lang==='en'?'Can approve purchase orders':'يمكنه اعتماد طلبات الشراء';
   document.getElementById('userCancel').textContent = L.modal.cancel;
   userPermDirty = false;
   if(userEditIdx>=0){
@@ -5295,13 +5398,18 @@ function openUserModal(idx){
     document.getElementById('userInputPassword').value = u.password;
     document.getElementById('userRole').value = u.role;
     document.getElementById('userDept').value = lang==='en'?u.dept:u.deptAr;
+    userSignatureData = u.signature || null;
+    document.getElementById('userPurchaseApproval').checked = !!u.purchaseApproval;
   } else {
     document.getElementById('userInputName').value = '';
     document.getElementById('userInputEmail').value = '';
     document.getElementById('userInputPassword').value = '';
     document.getElementById('userRole').value = 'employee';
     document.getElementById('userDept').value = '';
+    userSignatureData = null;
+    document.getElementById('userPurchaseApproval').checked = false;
   }
+  setUserSignaturePreview(userSignatureData);
   document.getElementById('userModalOverlay').style.display = 'flex';
   const savedPerms = userEditIdx>=0 && Array.isArray(usersData[userEditIdx].permissions) && usersData[userEditIdx].permissions.length
     ? usersData[userEditIdx].permissions : null;
@@ -5347,7 +5455,7 @@ function syncUsers(){
   if(typeof renderTopbarAvatars === 'function') renderTopbarAvatars();
 }
 
-function saveUser(){
+async function saveUser(){
   if(!isRootUser()){
     showToast(lang==='en'?'Only the owner can manage staff':'مدير النظام فقط يمكنه إدارة المستخدمين');
     closeUserModal();
@@ -5358,6 +5466,7 @@ function saveUser(){
   const password = document.getElementById('userInputPassword').value.trim();
   const role = document.getElementById('userRole').value;
   const dept = document.getElementById('userDept').value.trim();
+  const purchaseApproval = !!document.getElementById('userPurchaseApproval').checked;
   if(!name || !email || !password){
     showToast(lang==='en'?'Please fill in all required fields':'يرجى ملء جميع الحقول المطلوبة');
     return;
@@ -5369,9 +5478,11 @@ function saveUser(){
     u.name = name; u.email = email; u.password = encodePW(password); u.role = role;
     u.dept = dept; u.deptAr = dept; u.init = init;
     u.permissions = readUserPerms();
+    u.signature = userSignatureData || null;
+    u.purchaseApproval = purchaseApproval;
   } else {
     const perms = readUserPerms();
-    usersData.unshift({name, email, password:encodePW(password), role, dept, deptAr:dept, init, permissions:perms, permSchema:2});
+    usersData.unshift({name, email, password:encodePW(password), role, dept, deptAr:dept, init, permissions:perms, signature:userSignatureData || null, purchaseApproval, permSchema:2});
   }
   syncLoginUsers();
   syncUsers();
@@ -9231,6 +9342,8 @@ function postRenderHooks(page){
     bindSharedDateRangePicker(()=>navigate('purchasing'));
     document.querySelectorAll('[data-action="viewpo"]').forEach(b=>b.addEventListener('click',()=>openPOView(parseInt(b.dataset.idx))));
     document.querySelectorAll('[data-action="editpo"]').forEach(b=>b.addEventListener('click',()=>openPOModal(parseInt(b.dataset.idx))));
+    document.querySelectorAll('[data-action="approvepo"]').forEach(b=>b.addEventListener('click',()=>approvePurchaseOrder(parseInt(b.dataset.idx))));
+    document.querySelectorAll('[data-action="receivepo"]').forEach(b=>b.addEventListener('click',()=>receivePurchaseOrder(parseInt(b.dataset.idx))));
     liquidSortBind('poSort', LSORT.po, v=>{
       sortState.po = v;
       saveSortState();
@@ -9495,6 +9608,28 @@ document.getElementById('userCancel').addEventListener('click', closeUserModal);
 document.getElementById('userModalOverlay').addEventListener('click', e=>{ if(e.target.id==='userModalOverlay') closeUserModal(); });
 document.getElementById('userSave').addEventListener('click', saveUser);
 document.getElementById('userPermsGrid').addEventListener('change', ()=> userPermDirty = true);
+document.getElementById('userSignatureUploadBtn').addEventListener('click', ()=>document.getElementById('userSignatureFile').click());
+document.getElementById('userSignatureFile').addEventListener('change', async e=>{
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if(!file) return;
+  if(!file.type.startsWith('image/')){
+    showToast(lang==='en'?'Choose an image file for the signature.':'اختر ملف صورة للتوقيع.');
+    return;
+  }
+  if(file.size > 5*1024*1024){
+    showToast(lang==='en'?'Signature image must not exceed 5 MB.':'حجم صورة التوقيع لا يتجاوز 5 ميجابايت.');
+    return;
+  }
+  const key = userEditIdx>=0 ? normalizeUserEmail(usersData[userEditIdx]?.email) : 'new-user';
+  const { url } = await uploadFileOrFallback(file, `signatures/${key.replace(/[^a-z0-9._-]/g, '_')}`);
+  userSignatureData = url;
+  setUserSignaturePreview(userSignatureData);
+});
+document.getElementById('userSignatureRemoveBtn').addEventListener('click', ()=>{
+  userSignatureData = null;
+  setUserSignaturePreview(null);
+});
 document.getElementById('userRole').addEventListener('change', ()=>{
   if(userPermDirty) return;
   renderUserPermsGrid(defaultPermsForRole(document.getElementById('userRole').value));
@@ -9592,21 +9727,25 @@ function showSuccessCheck(msg, callback, duration){
 /* ===================================================================
    CONFIRM DIALOG
 =================================================================== */
-function showConfirm(msg){
+function showConfirm(msg, options={}){
   return new Promise(resolve => {
+    const success = options.tone === 'success';
+    const accent = success ? 'var(--green)' : 'var(--red)';
+    const accentSoft = success ? 'var(--green-soft)' : 'var(--red-soft)';
+    const icon = success ? '<path d="M5 12l4.2 4.2L19 6.5"/>' : '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>';
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay show';
     overlay.style.cssText = 'z-index:9999;display:flex;align-items:center;justify-content:center;';
     overlay.innerHTML = `
       <div class="modal" style="max-width:380px;width:90%;padding:30px 24px 20px;text-align:center;border-radius:var(--radius-lg);box-shadow:0 16px 48px rgba(0,0,0,0.25);">
-        <div style="width:56px;height:56px;border-radius:50%;background:var(--red-soft);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+        <div style="width:56px;height:56px;border-radius:50%;background:${accentSoft};display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="${accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;">${icon}</svg>
         </div>
-        <div style="font-size:17px;font-weight:800;margin-bottom:8px;color:var(--text);">${lang==='en'?'Confirm':'تأكيد'}</div>
+        <div style="font-size:17px;font-weight:800;margin-bottom:8px;color:var(--text);">${options.title || (lang==='en'?'Confirm':'تأكيد')}</div>
         <div style="font-size:13px;color:var(--text-2);margin-bottom:28px;line-height:1.6;padding:0 8px;">${msg}</div>
         <div style="display:flex;gap:12px;justify-content:center;">
           <button class="btn" id="confirmCancelBtn" style="min-width:110px;padding:10px 20px;border-radius:var(--radius-sm);font-weight:700;font-size:13px;background:var(--surface-2);color:var(--text);border:none;">${lang==='en'?'Cancel':'إلغاء'}</button>
-          <button class="btn btn-primary" id="confirmOkBtn" style="min-width:110px;padding:10px 20px;border-radius:var(--radius-sm);background:var(--blue);color:#fff;font-weight:700;font-size:13px;border:none;">${lang==='en'?'Delete':'حذف'}</button>
+          <button class="btn btn-primary" id="confirmOkBtn" style="min-width:110px;padding:10px 20px;border-radius:var(--radius-sm);background:${success ? 'var(--green)' : 'var(--blue)'};color:#fff;font-weight:700;font-size:13px;border:none;">${options.confirmLabel || (lang==='en'?'Delete':'حذف')}</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);
@@ -9821,6 +9960,7 @@ document.getElementById('poSupplier').addEventListener('change', function(){
 
 document.getElementById('poSave').addEventListener('click', ()=>{
   const L = STR[lang];
+  const existingPo = editingPoIndex!==null&&editingPoIndex>=0 ? purchaseOrders[editingPoIndex] : null;
   let supplier = document.getElementById('poSupplier').value;
   if(supplier==='__custom__') supplier = document.getElementById('poCustomSupplier').value.trim();
   if(!supplier){ showToast(lang==='en'?'Please select a supplier':'يرجى اختيار المورد'); return; }
@@ -9828,13 +9968,17 @@ document.getElementById('poSave').addEventListener('click', ()=>{
   const subtotal = poLines.reduce((s,l)=>s+(l.qty||0)*(l.price||0),0);
   const vat = subtotal*0.15;
   const po = {
-    id: editingPoIndex!==null&&editingPoIndex>=0 ? purchaseOrders[editingPoIndex].id : nextPOId(),
+    id: existingPo ? existingPo.id : nextPOId(),
     supplier,
     date: new Date().toISOString().split('T')[0],
     deliveryDate: document.getElementById('poDate').value,
     items: poLines.map(l=>({name:l.name,sku:l.sku||'',qty:l.qty||1,unit:l.unit||'pcs',price:l.price||0,total:(l.qty||0)*(l.price||0)})),
     notes: document.getElementById('poNotes').value.trim(),
-    status: editingPoIndex!==null&&editingPoIndex>=0 ? purchaseOrders[editingPoIndex].status : 'pending',
+    status: existingPo ? existingPo.status : 'pending',
+    preparedBy: existingPo?.preparedBy || poCurrentUserSnapshot(),
+    createdAt: existingPo?.createdAt || new Date().toISOString(),
+    approvedBy: existingPo?.approvedBy || null,
+    approvedAt: existingPo?.approvedAt || null,
     subtotal, vat, grandTotal: subtotal+vat
   };
   if(editingPoIndex!==null&&editingPoIndex>=0){ purchaseOrders[editingPoIndex]=po; }
@@ -9866,6 +10010,28 @@ function buildPODocHTML(po){
       <td style="text-align:end;padding:12px 14px;">SAR ${(it.price||0).toLocaleString('en',{minimumFractionDigits:2})}</td>
       <td style="text-align:end;padding:12px 14px;font-weight:800;color:#0A66FF;">SAR ${((it.qty||0)*(it.price||0)).toLocaleString('en',{minimumFractionDigits:2})}</td>
     </tr>`).join('');
+  const signatureBox = (label, actor, at='') => {
+    /* Older orders may contain the creator's name but predate the signature
+       field. Resolve that user's current signature for display, while newer
+       orders continue to use their saved signature snapshot. */
+    const savedActor = actor || {};
+    const user = usersData.find(u =>
+      (savedActor.email && normalizeUserEmail(u?.email)===normalizeUserEmail(savedActor.email)) ||
+      (savedActor.name && String(u?.name||'').trim()===String(savedActor.name).trim())
+    );
+    const name = savedActor.name || user?.name ? escapeHtml(savedActor.name || user?.name) : '—';
+    const signatureUrl = savedActor.signature || user?.signature || null;
+    const signature = signatureUrl
+      ? `<img src="${escapeHtml(signatureUrl)}" alt="" style="max-width:130px;max-height:44px;object-fit:contain;">`
+      : '';
+    const receivedTime = at ? new Date(at).toLocaleString(isAr?'ar-SA':'en-GB',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+    return `<div style="border:1px dashed #CBD5E1;border-radius:12px;padding:14px 16px;text-align:center;min-height:108px;display:flex;flex-direction:column;">
+      <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">${label}</div>
+      <div style="height:46px;display:flex;align-items:center;justify-content:center;">${signature}</div>
+      <div style="font-size:11px;font-weight:700;color:#475569;min-height:17px;">${name}</div>${receivedTime?`<div style="font-size:9.5px;color:#64748B;margin-top:2px;direction:ltr;">${receivedTime}</div>`:''}
+      <div style="border-top:1.5px solid #CBD5E1;padding-top:6px;font-size:10.5px;color:#94A3B8;margin-top:auto;">${isAr?'التوقيع':'Signature'}</div>
+    </div>`;
+  };
 
   return `<div style="font-family:'Inter','Tajawal',sans-serif;color:#15171B;direction:${dir};">
 
@@ -9946,11 +10112,9 @@ function buildPODocHTML(po){
 
   <!-- SIGNATURES -->
   <div class="po-doc-sig-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px;">
-    ${[isAr?'أعده':'Prepared By', isAr?'اعتمده':'Approved By', isAr?'استلمه':'Received By'].map(lbl=>`
-    <div style="border:1px dashed #CBD5E1;border-radius:12px;padding:18px 16px;text-align:center;">
-      <div style="font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.05em;margin-bottom:36px;">${lbl}</div>
-      <div style="border-top:1.5px solid #CBD5E1;padding-top:8px;font-size:10.5px;color:#94A3B8;">${isAr?'التوقيع':'Signature'}</div>
-    </div>`).join('')}
+    ${signatureBox(isAr?'أعده':'Prepared By', po.preparedBy)}
+    ${signatureBox(isAr?'اعتمده':'Approved By', po.approvedBy)}
+    ${signatureBox(isAr?'استلمه':'Received By', po.receivedBy, po.receivedAt)}
   </div>
 
   <!-- FOOTER -->

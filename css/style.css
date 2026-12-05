@@ -803,6 +803,11 @@ tbody tr:hover{background:var(--surface-2);}
 .dw-actions{display:inline-flex;position:relative;width:130px;}
 .dw-actions.dw-2{width:62px;}
 .dw-actions.dw-3{width:96px;}
+.po-row-actions{position:relative;width:130px;height:28px;}
+.po-row-actions .po-actions-core{position:absolute;inset-inline-end:0;top:0;}
+.po-row-actions .po-approve-btn{position:absolute;inset-inline-start:0;top:0;width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--green);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.po-row-actions .po-approve-btn:hover{background:var(--green-soft);}
+.po-row-actions .po-approve-btn svg{width:13px;height:13px;}
 .dw-actions.dw-req{width:172px;}
 .dw-req .delete-widget.expanded{width:104px;}
 .delete-widget{
@@ -1003,6 +1008,8 @@ tr.selected-row td{color:var(--text) !important;}
 .modal-overlay{position:fixed;inset:0;background:rgba(10,11,13,.5);display:none;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(3px);}
 .modal-overlay.show{display:flex;animation:fadeUp .25s var(--ease);}
 .modal{background:var(--surface);border-radius:var(--radius-lg);width:460px;max-width:92vw;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:1px solid var(--border);}
+#userModalOverlay{padding:20px 0;overflow-y:auto;}
+#userModalOverlay .modal{max-height:calc(100dvh - 40px);overflow-y:auto;scrollbar-gutter:stable;}
 .modal h3{margin:0 0 16px;font-size:16.5px;font-weight:800;}
 .field{margin-bottom:13px;}
 .field label{font-size:11.8px;font-weight:700;color:var(--text-2);display:block;margin-bottom:6px;}
