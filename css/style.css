@@ -4036,3 +4036,6 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 /* Keep the file capsule legible and consistent with the system dark theme. */
 [data-theme="dark"] .qcap-stage{--qcap-card:#252830;--qcap-soft:#343842;--qcap-ink:#f3f5f8;--qcap-ink-2:#aab1bd;--qcap-ink-on:#17191e;--qcap-ring:rgba(255,255,255,.24);--qcap-shadow:0 1px 2px rgba(0,0,0,.42),0 6px 20px rgba(0,0,0,.34)}
 [data-theme="dark"] .qcap-card{box-shadow:var(--qcap-shadow);border:1px solid #3c414c}[data-theme="dark"] .qcap-card.empty .qcap-ico{background:#f3f5f8;color:#17191e}[data-theme="dark"] .qcap-card.busy .qcap-ico{background:#f3f5f8;color:#17191e}[data-theme="dark"] .qcap-trash{background:#343842!important;color:#dfe4ec}
+
+/* Match the document badge to the trash badge in the attached-file state. */
+.qcap-card:not(.empty):not(.shrunk) .qcap-ico{width:25px;height:25px}.qcap-card:not(.empty):not(.shrunk) .qcap-ico>svg{width:13px;height:13px}
