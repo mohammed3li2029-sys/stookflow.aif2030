@@ -2228,10 +2228,12 @@ function renderQuoteRows(filter='', statusF=''){
       <td style="text-align:center;white-space:nowrap;">
         ${q.attachments && q.attachments.length
           ? q.attachments.map((a,i)=>`
-            <span style="display:inline-flex;align-items:center;gap:2px;background:var(--surface-2);border-radius:6px;padding:2px 4px;margin:1px;font-size:11px;">
-              <span style="cursor:pointer;" onclick="downloadQuoteAttachment(${idx},${i})" title="${lang==='en'?'Download':'تحميل'} ${escapeHtml(a.name)}">📎</span>
-              <span style="max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(a.name)}</span>
-              <span onclick="deleteQuoteAttachment(${idx},${i})" style="cursor:pointer;color:var(--red);font-size:12px;padding:0 2px;" title="${lang==='en'?'Delete':'حذف'}">✕</span>
+            <span class="quote-file-card" data-deleted-label="${lang==='en'?'Deleted':'تم الحذف'}">
+              <button type="button" class="quote-file-download" onclick="downloadQuoteAttachment(${idx},${i},this.closest('.quote-file-card'))" title="${lang==='en'?'Download':'تحميل'} ${escapeHtml(a.name)}">
+                <span class="quote-file-icon"><svg class="qfc-file" viewBox="0 0 24 24"><path d="M6 2h8l4 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M8 13h8M8 17h5M8 9h3"/></svg><svg class="qfc-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14"/></svg><svg class="qfc-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><svg class="qfc-spin" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 1 9 9"/></svg><svg class="qfc-tick" viewBox="0 0 24 24"><path d="M6.5 12.5 10.4 16.4 17.5 8.6"/></svg><svg class="qfc-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28"/></svg></span>
+                <span class="quote-file-meta"><span class="quote-file-name">${escapeHtml(a.name)}</span><small>${lang==='en'?'Attached file':'ملف مرفق'}</small><span class="qfc-deleted-text">${lang==='en'?'Deleted':'تم الحذف'}</span></span>
+              </button>
+              <button type="button" class="quote-file-delete" onclick="deleteQuoteAttachment(${idx},${i},this.closest('.quote-file-card'))" title="${lang==='en'?'Delete':'حذف'}"><svg viewBox="0 0 24 24"><g class="qfc-lid"><path d="M3 6h18M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></g><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M10 11v6m4-6v6"/></svg></button>
             </span>
           `).join('')
           : `<span style="color:var(--text-3);font-size:11px;">—</span>`}
@@ -2249,6 +2251,7 @@ function renderQuoteRows(filter='', statusF=''){
     </tr>
   `;
   }).join('');
+  mountQuoteFileCapsules();
 }
 
 const openQuotePanels = new Set();
@@ -3709,6 +3712,11 @@ function canDeleteRecords(){
      member's explicit delete restriction. Only the authenticated root
      account bypasses this per-user permission. */
   if(currentUserIsRoot) return true;
+  /* Local/demo mode has no authenticated root account. Keep deletion
+     available to the local system administrator, while other local staff
+     still require the explicit delete permission. */
+  if((!window.StockFlowBackend || !window.StockFlowBackend.enabled) &&
+     /administrator|مدير النظام/i.test(String(profileData?.role||'')+' '+String(profileData?.roleAr||''))) return true;
   const email=normalizeUserEmail(profileData?.userKey||profileData?.email);
   return !!usersData.find(u=>normalizeUserEmail(u?.email)===email)?.deletePermission;
 }
@@ -3821,16 +3829,48 @@ function dwConfirm(btn){
   }, 1300);
 }
 
-function downloadQuoteAttachment(quoteIdx, attachIdx){
+function quoteFileCapsuleMarkup(){
+  return `<div class="qcap-stage"><div class="qcap-holder"><div class="qcap-card empty"><button class="qcap-file" type="button"><span class="qcap-ico"><svg class="qcap-g-file qcap-solid" viewBox="0 0 24 24"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M8 13h8M8 17h5M8 9.5h3" stroke="var(--qcap-soft)" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><svg class="qcap-g-down" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg><svg class="qcap-g-up" viewBox="0 0 24 24"><path d="M12 20V9"/><path d="m7 13 5-5 5 5"/><path d="M5 4h14"/></svg><svg class="qcap-g-add" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg><svg class="qcap-g-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><svg class="qcap-spin" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 1 9 9" stroke-width="2.6"/></svg><svg class="qcap-tick" viewBox="0 0 24 24"><path d="M6.5 12.5 10.4 16.4 17.5 8.6" stroke-width="2.6"/></svg><svg class="qcap-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28"/></svg></span><span class="qcap-meta"><span class="qcap-fname"><b></b><small></small></span><span class="qcap-deleted-text"></span><span class="qcap-add-text"></span></span></button><button class="qcap-trash" type="button" aria-label="Delete"><svg viewBox="0 0 24 24"><g class="qcap-lid"><path d="M3 6h18"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></g><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button></div></div><input type="file" class="qcap-picker" hidden></div>`;
+}
+
+function mountQuoteFileCapsules(){
+  document.querySelectorAll('#quoteTbody tr.data-quote-row').forEach(row=>{
+    const quoteIdx=Number(row.dataset.pageIdx), quote=quotations[quoteIdx], cell=row.children[9];
+    if(!quote||!cell)return;
+    cell.innerHTML=quoteFileCapsuleMarkup();
+    const stage=cell.querySelector('.qcap-stage'),card=stage.querySelector('.qcap-card'),ico=stage.querySelector('.qcap-ico'),trash=stage.querySelector('.qcap-trash'),file=stage.querySelector('.qcap-file'),picker=stage.querySelector('.qcap-picker'),nameTxt=stage.querySelector('.qcap-fname b'),sizeTxt=stage.querySelector('.qcap-fname small'),addTxt=stage.querySelector('.qcap-add-text'),delTxt=stage.querySelector('.qcap-deleted-text');
+    const attachment=Array.isArray(quote.attachments)&&quote.attachments.length?quote.attachments[0]:null;
+    let FILE_NAME=attachment?.name||'',FILE_SIZE=attachment?.size||'',FILE_URL=attachment?.data||'',busy=false,deleted=false;
+    const ADD_TEXT=lang==='en'?'Add file':'إضافة ملف',DELETED_TEXT=lang==='en'?'Deleted':'تم الحذف',reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(n<10240?1:0)+' KB':(n/1048576).toFixed(1)+' MB';
+    const showFile=()=>{nameTxt.textContent=FILE_NAME;sizeTxt.textContent=FILE_SIZE;file.setAttribute('aria-label',(lang==='en'?'Download ':'تحميل ')+FILE_NAME);};
+    const setEmpty=()=>{card.className='qcap-card empty';trash.classList.remove('open');busy=false;deleted=false;file.setAttribute('aria-label',ADD_TEXT);};
+    const center=el=>{const r=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return{x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2};};
+    const onAdd=async f=>{const uploaded=await uploadFileOrFallback(f,'quotes');quote.attachments=[{name:f.name,data:uploaded.url,type:f.type,size:fmt(f.size)}];syncQuotations();FILE_URL=uploaded.url;};
+    const onDelete=()=>{quote.attachments=[];syncQuotations();};
+    addTxt.textContent=ADD_TEXT;delTxt.textContent=DELETED_TEXT;if(attachment){showFile();card.classList.remove('empty');}else setEmpty();
+    async function add(f){if(busy||!card.classList.contains('empty'))return;busy=true;FILE_NAME=f.name;FILE_SIZE=fmt(f.size);FILE_URL=URL.createObjectURL(f);showFile();const save=onAdd(f);card.classList.add('up');card.classList.remove('empty');await sleep(reduce?50:980);card.classList.add('upok');await sleep(reduce?50:700);card.classList.remove('up','upok');try{await save;}catch(e){setEmpty();showToast(lang==='en'?'Could not upload file':'تعذر رفع الملف');return;}busy=false;deleted=false;}
+    async function download(){if(busy||deleted)return;busy=true;card.classList.add('dl');await sleep(950);card.classList.add('dlok');if(FILE_URL){const a=document.createElement('a');a.href=FILE_URL;a.download=FILE_NAME;document.body.appendChild(a);a.click();a.remove();}await sleep(900);card.classList.remove('dl','dlok');busy=false;}
+    async function remove(){if(busy||deleted||card.classList.contains('empty'))return;busy=true;onDelete();const from=center(ico),to=center(trash);if(!reduce){const fly=document.createElement('span');fly.className='qcap-fly';fly.innerHTML=ico.querySelector('.qcap-g-file').outerHTML.replace('qcap-g-file qcap-solid','qcap-solid');fly.firstChild.style.cssText='position:static;width:22px;height:22px;fill:currentColor;stroke:none';stage.appendChild(fly);card.classList.add('hide-glyph');const mx=from.x+(to.x-from.x)*.45,my=Math.min(from.y,to.y)-46,t=(x,y,s,r)=>`translate(${x-11}px,${y-11}px) scale(${s}) rotate(${r}deg)`;setTimeout(()=>trash.classList.add('open'),120);setTimeout(()=>card.classList.add('fading'),170);await fly.animate([{transform:t(from.x,from.y,1,0)},{transform:t(mx,my,.85,-14),offset:.45},{transform:t(to.x,to.y,.4,16)}],{duration:560,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).finished;fly.remove();trash.classList.remove('open');await sleep(180);}else card.classList.add('fading','hide-glyph');card.classList.add('shrunk');await sleep(600);card.classList.add('busy');await sleep(reduce?50:700);card.classList.add('done');deleted=true;busy=false;if(FILE_URL.indexOf('blob:')===0)try{URL.revokeObjectURL(FILE_URL);}catch(e){}FILE_URL='';await sleep(1800);if(card.classList.contains('done'))setEmpty();}
+    file.addEventListener('click',()=>card.classList.contains('empty')?(!busy&&picker.click()):download());trash.addEventListener('click',remove);picker.addEventListener('change',()=>{const f=picker.files&&picker.files[0];picker.value='';if(f)add(f);});['dragenter','dragover'].forEach(ev=>card.addEventListener(ev,e=>{if(card.classList.contains('empty')){e.preventDefault();card.classList.add('dropping');}}));['dragleave','drop'].forEach(ev=>card.addEventListener(ev,()=>card.classList.remove('dropping')));card.addEventListener('drop',e=>{if(!card.classList.contains('empty'))return;e.preventDefault();const f=e.dataTransfer?.files?.[0];if(f)add(f);});
+  });
+}
+
+async function downloadQuoteAttachment(quoteIdx, attachIdx, card){
   const q = quotations[quoteIdx];
   if(!q || !q.attachments || !q.attachments[attachIdx]) return;
+  if(card?.classList.contains('qfc-busy')) return;
+  card?.classList.add('qfc-busy','qfc-download-state');
   const a = q.attachments[attachIdx];
+  await new Promise(resolve=>setTimeout(resolve, 950));
+  card?.classList.add('qfc-download-done');
   const link = document.createElement('a');
   link.href = a.data;
   link.download = a.name;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  await new Promise(resolve=>setTimeout(resolve, 900));
+  card?.classList.remove('qfc-busy','qfc-download-state','qfc-download-done');
 }
 
 function downloadAllQuoteAttachments(quoteIdx){
@@ -3839,11 +3879,27 @@ function downloadAllQuoteAttachments(quoteIdx){
   q.attachments.forEach((a,i)=> downloadQuoteAttachment(quoteIdx, i));
 }
 
-async function deleteQuoteAttachment(quoteIdx, attachIdx){
-  const ok = await showConfirm(lang==='en'?'Delete this attachment?':'حذف هذا المرفق؟');
-  if(!ok) return;
+async function deleteQuoteAttachment(quoteIdx, attachIdx, card){
+  if(!canDeleteRecords()){ denyDeletePermission(); return; }
   const q = quotations[quoteIdx];
   if(!q || !q.attachments) return;
+  if(card){
+    const icon=card.querySelector('.quote-file-icon'), trash=card.querySelector('.quote-file-delete');
+    const from=icon?.getBoundingClientRect(), to=trash?.getBoundingClientRect();
+    if(from&&to){
+      const fly=document.createElement('span'); fly.className='qfc-fly';
+      fly.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/></svg>';
+      document.body.appendChild(fly);
+      const sx=from.left+from.width/2, sy=from.top+from.height/2, ex=to.left+to.width/2, ey=to.top+to.height/2;
+      fly.animate([{transform:`translate(${sx-11}px,${sy-11}px) scale(1) rotate(0deg)`},{transform:`translate(${sx+(ex-sx)*.45-11}px,${Math.min(sy,ey)-42}px) scale(.85) rotate(-14deg)`,offset:.45},{transform:`translate(${ex-11}px,${ey-11}px) scale(.4) rotate(16deg)`}],{duration:560,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).finished.then(()=>fly.remove());
+    }
+    trash?.classList.add('qfc-open'); card.classList.add('qfc-hide-glyph');
+    setTimeout(()=>card.classList.add('qfc-fading'),170);
+    setTimeout(()=>{trash?.classList.remove('qfc-open');card.classList.add('qfc-shrunk');},740);
+    setTimeout(()=>card.classList.add('qfc-busy'),1340);
+    setTimeout(()=>card.classList.add('qfc-delete-done'),2040);
+  }
+  await new Promise(resolve=>setTimeout(resolve, card?3840:0));
   q.attachments.splice(attachIdx, 1);
   syncQuotations();
   navigate('sales', {quiet:true});
@@ -3860,31 +3916,59 @@ function syncQuotations(){
   }
 }
 
+function upgradeQuoteUploadButtons(){
+  document.querySelectorAll('#quoteTbody .upload-btn:not([data-qfc-upgraded])').forEach(btn=>{
+    const match = (btn.getAttribute('onclick')||'').match(/\((\d+)\)/);
+    if(!match) return;
+    const idx = match[1];
+    const add = lang==='en' ? 'Add file' : 'إضافة ملف';
+    btn.outerHTML = `<span class="quote-file-card qfc-empty qfc-upload-card" role="button" tabindex="0" onclick="uploadQuoteAttachment(${idx},this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();uploadQuoteAttachment(${idx},this)}" title="${add}"><span class="quote-file-download"><span class="quote-file-icon"><svg class="qfc-file" viewBox="0 0 24 24"><path d="M6 2h8l4 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/></svg><svg class="qfc-upload" viewBox="0 0 24 24"><path d="M12 20V9m-5 4 5-5 5 5M5 4h14"/></svg><svg class="qfc-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><svg class="qfc-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><svg class="qfc-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="28"/></svg></span><span class="quote-file-meta"><span class="quote-file-name"></span><small></small><span class="qfc-add-text">${add}</span></span></span></span>`;
+  });
+}
+
 let _uploadQuoteIdx = null;
-function uploadQuoteAttachment(quoteIdx){
+let _uploadQuoteTrigger = null;
+function uploadQuoteAttachment(quoteIdx, trigger){
+  if(trigger && !trigger.classList.contains('qfc-empty')) return;
   _uploadQuoteIdx = quoteIdx;
+  _uploadQuoteTrigger = trigger || null;
   let input = document.getElementById('_quoteUploadInput');
   if(!input){
     input = document.createElement('input');
     input.type = 'file';
     input.id = '_quoteUploadInput';
-    input.multiple = true;
+    input.multiple = false;
     input.style.display = 'none';
     input.addEventListener('change', async function(){
       const idx = _uploadQuoteIdx;
       if(idx === null || !quotations[idx]) return;
-      const files = Array.from(this.files);
-      for(const f of files){
-        if(f.size > 10*1024*1024){ showToast(lang==='en'?'File too large (max 10MB)':'الملف كبير جداً (الحد الأقصى 10 ميجابايت)'); continue; }
-        const { url } = await uploadFileOrFallback(f, 'quotes');
-        if(!quotations[idx].attachments) quotations[idx].attachments = [];
-        quotations[idx].attachments.push({name: f.name, data: url, type: f.type});
+      const files = Array.from(this.files).slice(0,1);
+      const trigger = _uploadQuoteTrigger;
+      if(trigger && files[0]){
+        trigger.querySelector('.quote-file-name').textContent = files[0].name;
+        trigger.classList.remove('qfc-empty');
+        trigger.classList.add('qfc-uploading');
       }
+      const uploadTask = (async ()=>{
+        for(const f of files){
+          if(f.size > 10*1024*1024){ showToast(lang==='en'?'File too large (max 10MB)':'الملف كبير جداً (الحد الأقصى 10 ميجابايت)'); continue; }
+          const { url } = await uploadFileOrFallback(f, 'quotes');
+          if(!quotations[idx].attachments) quotations[idx].attachments = [];
+          quotations[idx].attachments.push({name: f.name, data: url, type: f.type});
+        }
+      })();
+      if(trigger){
+        await new Promise(resolve=>setTimeout(resolve, 980));
+        trigger.classList.add('qfc-uploaded');
+        await new Promise(resolve=>setTimeout(resolve, 700));
+      }
+      await uploadTask;
       syncQuotations();
       navigate('sales', {quiet:true});
       showToast(lang==='en'?'File uploaded!':'تم رفع الملف!');
       this.value = '';
       _uploadQuoteIdx = null;
+      _uploadQuoteTrigger = null;
     });
     document.body.appendChild(input);
   }
