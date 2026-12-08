@@ -2002,8 +2002,66 @@ function getSalespersonPhone(name){
 function setQuoteStatus(idx, status){
   const q = quotations[idx];
   if(!q || quoteIsContracted(q) || !['review','sent'].includes(status)) return;
+  if(status==='sent' && q.status!=='sent'){
+    openQuoteFollowUpModal(idx);
+    return;
+  }
   quotations[idx] = {...q, status};
   renderQuoteRows(document.getElementById('quoteSearch')?.value||'', document.getElementById('quoteFilterStatus')?.value||'');
+}
+
+function quoteFollowUpDate(q){
+  return q?.followUp?.scheduledDate || q?.followUp?.nextDate || '';
+}
+function openQuoteFollowUpModal(idx){
+  const quote=quotations[idx];
+  if(!quote) return;
+  const today=new Date(); today.setHours(0,0,0,0);
+  const fallback=new Date(today); fallback.setDate(fallback.getDate()+1);
+  const date=quoteFollowUpDate(quote)||fallback.toISOString().slice(0,10);
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay show';
+  overlay.style.zIndex='3500';
+  overlay.innerHTML=`<div class="modal" style="max-width:440px;"><h3>${lang==='en'?'Schedule quotation follow-up':'تحديد موعد متابعة عرض السعر'}</h3><p style="margin:6px 0 18px;color:var(--text-2);font-size:13px;">${lang==='en'?'Choose when to follow up with the customer for':'حدد يوم متابعة العميل لعرض السعر'} <b dir="ltr">${salesDashEsc(quote.id)}</b></p><div class="field"><label>${lang==='en'?'Follow-up date':'تاريخ المتابعة'}</label><input id="quoteFollowUpDate" type="date" min="${today.toISOString().slice(0,10)}" value="${date}"></div><div class="field" style="margin-top:12px;"><label>${lang==='en'?'Initial note (optional)':'ملاحظة أولية (اختياري)'}</label><textarea id="quoteFollowUpInitialNote" rows="3" placeholder="${lang==='en'?'Example: Call to confirm the offer':'مثال: الاتصال لتأكيد العرض'}"></textarea></div><div class="modal-actions"><button class="btn" type="button" data-fu-cancel>${lang==='en'?'Cancel':'إلغاء'}</button><button class="btn btn-primary" type="button" data-fu-save>${lang==='en'?'Save follow-up':'حفظ المتابعة'}</button></div></div>`;
+  const close=()=>{ overlay.remove(); renderQuoteRows(document.getElementById('quoteSearch')?.value||'',document.getElementById('quoteFilterStatus')?.value||''); };
+  overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
+  overlay.querySelector('[data-fu-cancel]').addEventListener('click',close);
+  overlay.querySelector('[data-fu-save]').addEventListener('click',()=>{
+    const scheduledDate=overlay.querySelector('#quoteFollowUpDate').value;
+    if(!scheduledDate){showToast(lang==='en'?'Choose a follow-up date':'حدد تاريخ المتابعة');return;}
+    const text=overlay.querySelector('#quoteFollowUpInitialNote').value.trim();
+    const previous=quote.followUp||{};
+    const notes=Array.isArray(previous.notes)?previous.notes.slice():[];
+    if(text) notes.push({text,at:new Date().toISOString(),by:profileData.name||''});
+    quotations[idx]={...quote,status:'sent',followUp:{...previous,scheduledDate,notes,updatedAt:new Date().toISOString()}};
+    overlay.remove();
+    renderQuoteRows(document.getElementById('quoteSearch')?.value||'',document.getElementById('quoteFilterStatus')?.value||'');
+    showToast(lang==='en'?'Follow-up scheduled':'تم تحديد موعد المتابعة');
+  });
+  document.body.appendChild(overlay);
+}
+function openQuoteFollowUpNoteModal(idx){
+  const quote=quotations[idx];
+  if(!quote || !quoteFollowUpDate(quote)) return;
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay show';
+  overlay.style.zIndex='3500';
+  overlay.innerHTML=`<div class="modal" style="max-width:440px;"><h3>${lang==='en'?'Add follow-up note':'إضافة ملاحظة متابعة'}</h3><p style="margin:6px 0 16px;color:var(--text-2);font-size:13px;">${salesDashEsc(quote.customer||quote.contactName||quote.id)} · <span dir="ltr">${quoteFollowUpDate(quote)}</span></p><div class="field"><label>${lang==='en'?'Note':'الملاحظة'}</label><textarea id="quoteFollowUpNote" rows="4" placeholder="${lang==='en'?'Write follow-up details...':'اكتب تفاصيل المتابعة...'}"></textarea></div><div class="modal-actions"><button class="btn" type="button" data-fu-note-cancel>${lang==='en'?'Cancel':'إلغاء'}</button><button class="btn btn-primary" type="button" data-fu-note-save>${lang==='en'?'Save note':'حفظ الملاحظة'}</button></div></div>`;
+  const close=()=>overlay.remove();
+  overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
+  overlay.querySelector('[data-fu-note-cancel]').addEventListener('click',close);
+  overlay.querySelector('[data-fu-note-save]').addEventListener('click',()=>{
+    const text=overlay.querySelector('#quoteFollowUpNote').value.trim();
+    if(!text){showToast(lang==='en'?'Write a note first':'اكتب الملاحظة أولاً');return;}
+    const followUp=quote.followUp||{};
+    const notes=Array.isArray(followUp.notes)?followUp.notes.slice():[];
+    notes.push({text,at:new Date().toISOString(),by:profileData.name||''});
+    quotations[idx]={...quote,followUp:{...followUp,notes,updatedAt:new Date().toISOString()}};
+    overlay.remove();
+    navigate('sales',{quiet:true});
+    showToast(lang==='en'?'Follow-up note saved':'تم حفظ ملاحظة المتابعة');
+  });
+  document.body.appendChild(overlay);
 }
 
 /* ---------------------------------------------------------------------------
@@ -2569,7 +2627,7 @@ if(!window.__liquidDDBound){
   });
 }
 
-function renderSales(){
+function renderSalesQuotes(){
   const L = STR[lang];
   const totalQuotes = quotations.length;
   const sentQuotes = quotations.filter(q=>quoteDisplayStatus(q)==='sent').length;
@@ -2631,6 +2689,86 @@ function renderSales(){
   </div>
 </div>`;
 };
+
+/* ===================================================================
+   SALES DASHBOARD — derived only from the live quotations and projects.
+=================================================================== */
+let salesView = 'dashboard';
+let salesDashPeriod = 90;
+let salesDashRep = 'all';
+const SALES_DASH_COLORS = ['#0d6efd','#0f9d8a','#e08a00','#7c3aed','#dc2626','#0369a1'];
+function salesDashEsc(value){ return escapeHtml(String(value ?? '')); }
+function salesDashDate(value){ const d=new Date(value); d.setHours(0,0,0,0); return d; }
+function salesDashDateKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function salesDashMoney(value){ return Number(value||0).toLocaleString('en',{maximumFractionDigits:0}); }
+function salesDashCompact(value){ const n=Number(value||0); return n>=1000000 ? (n/1000000).toFixed(1).replace(/\.0$/,'')+'M' : n>=1000 ? Math.round(n/1000)+'K' : String(Math.round(n)); }
+function salesDashInitials(name){ const p=String(name||'—').trim().split(/\s+/); return ((p[0]?.[0]||'')+(p[1]?.[0]||'')).toUpperCase(); }
+function salesDashArg(value){ return JSON.stringify(String(value)).replace(/"/g,'&quot;'); }
+function salesDashStatus(q){ return quoteDisplayStatus(q); }
+function salesDashReps(){
+  const names=[...new Set(quotations.map(q=>String(q.salesperson||'').trim()).filter(Boolean))];
+  return names.map((name,index)=>({name,color:SALES_DASH_COLORS[index%SALES_DASH_COLORS.length]}));
+}
+function salesDashInPeriod(date){
+  if(!salesDashPeriod) return true;
+  const today=salesDashDate(new Date());
+  const age=Math.floor((today-salesDashDate(date))/86400000);
+  return age>=0 && age<=salesDashPeriod;
+}
+function salesDashAvatar(rep, small=false){ return `<span class="sd-av${small?' sm':''}" style="--sd-rep:${rep.color}">${salesDashEsc(salesDashInitials(rep.name))}</span>`; }
+function salesDashSetPeriod(days){ salesDashPeriod=Number(days); salesView='dashboard'; navigate('sales',{quiet:true}); }
+function salesDashSetRep(rep){ salesDashRep=salesDashRep===rep?'all':rep; salesView='dashboard'; navigate('sales',{quiet:true}); }
+function salesDashOpenQuotes(){ salesView='quotes'; navigate('sales',{quiet:true}); }
+function renderSalesDashboard(){
+  const reps=salesDashReps();
+  const all=quotations.filter(q=>salesDashInPeriod(q.date));
+  const shown=all.filter(q=>salesDashRep==='all'||q.salesperson===salesDashRep);
+  const contracts=quotations.filter(quoteIsContracted).map((q,index)=>{
+    const project=projects.find(p=>p.id===q.contractProjectId);
+    return {q,index:quotations.indexOf(q),id:project?.contractNo||q.contractProjectId||q.id,client:q.customer||q.contactName||'—',rep:q.salesperson||'—',value:Number(project?.contractValue)||Number(q.total)||0,date:(q.contractedAt||project?.contractDate||q.date||'').slice(0,10)};
+  }).filter(c=>salesDashInPeriod(c.date)&&(salesDashRep==='all'||c.rep===salesDashRep));
+  const total=shown.reduce((sum,q)=>sum+Number(q.total||0),0);
+  const open=shown.filter(q=>['review','sent'].includes(salesDashStatus(q)));
+  const contracted=shown.filter(q=>salesDashStatus(q)==='contracted');
+  const contractValue=contracts.reduce((sum,c)=>sum+c.value,0);
+  const rate=shown.length?Math.round(contracted.length/shown.length*100):0;
+  const today=salesDashDate(new Date());
+  const followUps=open.map(q=>({q,idx:quotations.indexOf(q),date:quoteFollowUpDate(q)})).filter(x=>x.date).map(x=>({...x,left:Math.ceil((salesDashDate(x.date).getTime()-today.getTime())/86400000)})).sort((a,b)=>a.left-b.left);
+  const periods=[[30,lang==='en'?'Last 30 days':'آخر 30 يوم'],[90,lang==='en'?'Last 90 days':'آخر 90 يوم'],[180,lang==='en'?'Last 6 months':'آخر 6 أشهر'],[0,lang==='en'?'All':'الكل']];
+  const statusInfo={review:{label:lang==='en'?'Under review':'تحت المراجعة',color:'#e08a00',chip:'warn'},sent:{label:lang==='en'?'Sent':'تم الإرسال',color:'#0d6efd',chip:'acc'},contracted:{label:lang==='en'?'Contracted':'تم التعاقد',color:'#16a34a',chip:'ok'}};
+  const statusRows=['sent','review','contracted'].map(key=>{const list=shown.filter(q=>salesDashStatus(q)===key),value=list.reduce((s,q)=>s+Number(q.total||0),0);return {key,list,value,...statusInfo[key]};});
+  const maxStatus=Math.max(1,...statusRows.map(x=>x.list.length));
+  const months=[];
+  for(let step=5;step>=0;step--){const d=new Date(today.getFullYear(),today.getMonth()-step,1);months.push({year:d.getFullYear(),month:d.getMonth(),label:d.toLocaleDateString(lang==='en'?'en-US':'ar-SA',{month:'short'}),quotes:0,contracts:0});}
+  shown.forEach(q=>{const d=salesDashDate(q.date);const m=months.find(x=>x.year===d.getFullYear()&&x.month===d.getMonth());if(m)m.quotes+=Number(q.total||0);});
+  contracts.forEach(c=>{const d=salesDashDate(c.date);const m=months.find(x=>x.year===d.getFullYear()&&x.month===d.getMonth());if(m)m.contracts+=c.value;});
+  const chartMax=Math.max(1,...months.flatMap(m=>[m.quotes,m.contracts]));
+  const typeMap=new Map();
+  shown.forEach(q=>(q.items||[]).forEach(item=>{const type=item.name||item.type||item.nameAr||'—';const entry=typeMap.get(type)||{type,count:0,won:0,value:0};entry.count++;entry.value+=Number(q.total||0);if(salesDashStatus(q)==='contracted')entry.won++;typeMap.set(type,entry);}));
+  const types=[...typeMap.values()].sort((a,b)=>b.count-a.count).slice(0,7);
+  const clients=new Map();
+  shown.forEach(q=>{const name=q.customer||q.contactName||'—';const e=clients.get(name)||{name,count:0,value:0,status:'review',date:q.date};e.count++;e.value+=Number(q.total||0);if(q.date>=e.date){e.date=q.date;e.status=salesDashStatus(q);}clients.set(name,e);});
+  const topClients=[...clients.values()].sort((a,b)=>b.value-a.value).slice(0,6);
+  const icon=(name)=>`<span class="sd-icon">${ICONS[name]||ICONS.sales}</span>`;
+  return `<section class="sales-dashboard" id="salesDashboardRoot" dir="${lang==='en'?'ltr':'rtl'}">
+    <div class="sd-bar"><div class="sd-seg">${periods.map(([days,label])=>`<button class="${salesDashPeriod===days?'on':''}" onclick="salesDashSetPeriod(${days})">${label}</button>`).join('')}</div><div class="sd-seg"><button class="${salesDashRep==='all'?'on':''}" onclick="salesDashSetRep('all')">${lang==='en'?'All salespeople':'كل المناديب'}</button>${reps.map(rep=>`<button class="${salesDashRep===rep.name?'on':''}" onclick="salesDashSetRep(${salesDashArg(rep.name)})">${salesDashAvatar(rep,true)}${salesDashEsc(rep.name)}</button>`).join('')}</div></div>
+    <div class="sd-kpis">
+      <div class="sd-kpi">${icon('sales')}<span>${lang==='en'?'Total quotations':'إجمالي عروض الأسعار'}</span><b>${shown.length}</b><small>${salesDashCompact(total)} ${RYAL}</small></div>
+      <div class="sd-kpi">${icon('wallet')}<span>${lang==='en'?'Open value':'قيد التفاوض'}</span><b>${salesDashCompact(open.reduce((s,q)=>s+Number(q.total||0),0))}</b><small>${open.length} ${lang==='en'?'open quotes':'عرض مفتوح'}</small></div>
+      <div class="sd-kpi ok">${icon('checkCircle')}<span>${lang==='en'?'Created contracts':'العقود المنشأة'}</span><b>${contracts.length}</b><small>${salesDashCompact(contractValue)} ${RYAL}</small></div>
+      <div class="sd-kpi warn">${icon('target')}<span>${lang==='en'?'Closing rate':'معدل الإغلاق'}</span><b>${rate}%</b><small>${contracted.length} ${lang==='en'?'contracted quotes':'عرض متعاقد'}</small></div>
+      <div class="sd-kpi ${followUps.some(x=>x.left<0)?'bad':''}">${icon('clock')}<span>${lang==='en'?'Scheduled follow-ups':'متابعات مجدولة'}</span><b>${followUps.length}</b><small>${followUps.some(x=>x.left<0)?(lang==='en'?'Includes overdue follow-ups':'تشمل متابعات متأخرة'):(lang==='en'?'Customer follow-ups':'متابعات العملاء')}</small></div>
+    </div>
+    <div class="sd-reps">${reps.map(rep=>{const rQuotes=all.filter(q=>q.salesperson===rep.name),rContracts=contracts.filter(c=>c.rep===rep.name),rWon=rQuotes.filter(q=>salesDashStatus(q)==='contracted').length,rRate=rQuotes.length?Math.round(rWon/rQuotes.length*100):0;return `<button class="sd-rep ${salesDashRep===rep.name?'selected':''}" style="--sd-rep:${rep.color}" onclick="salesDashSetRep(${salesDashArg(rep.name)})"><div>${salesDashAvatar(rep)}<span><b>${salesDashEsc(rep.name)}</b><small>${lang==='en'?'Salesperson':'مندوب مبيعات'}</small></span><strong>${rRate}%</strong></div><div class="sd-rep-stats"><span><b>${rQuotes.length}</b>${lang==='en'?'quotes':'عروض'}</span><span><b>${rContracts.length}</b>${lang==='en'?'contracts':'عقود'}</span><span><b>${salesDashCompact(rQuotes.reduce((s,q)=>s+Number(q.total||0),0))}</b>${RYAL}</span></div><i style="width:${rRate}%"></i></button>`;}).join('')||`<div class="sd-empty">${lang==='en'?'No salesperson data yet.':'لا توجد بيانات مندوبي مبيعات بعد.'}</div>`}</div>
+    <div class="sd-grid sd-grid-main"><div class="sd-card"><div class="sd-title">${icon('trendUp')}<b>${lang==='en'?'Monthly trend':'الاتجاه الشهري'}</b><small>${lang==='en'?'Quotation value / contract value':'قيمة العروض / قيمة العقود'}</small></div><div class="sd-chart">${months.map(m=>`<div><span class="sd-bars"><i title="${salesDashMoney(m.quotes)}" style="height:${Math.max(2,Math.round(m.quotes/chartMax*100))}%"></i><i class="contract" title="${salesDashMoney(m.contracts)}" style="height:${Math.max(2,Math.round(m.contracts/chartMax*100))}%"></i></span><small>${m.label}</small></div>`).join('')}</div><div class="sd-legend"><span><i></i>${lang==='en'?'Quotations':'العروض'}</span><span><i class="contract"></i>${lang==='en'?'Contracts':'العقود'}</span></div></div><div class="sd-card"><div class="sd-title">${icon('target')}<b>${lang==='en'?'Quotation status':'حالة العروض'}</b><small>${shown.length} ${lang==='en'?'quotes':'عرض'}</small></div><div class="sd-status-stack">${statusRows.map(x=>`<i style="flex:${Math.max(1,x.list.length)};background:${x.color}"></i>`).join('')}</div>${statusRows.map(x=>`<div class="sd-status-row"><i style="background:${x.color}"></i><span>${x.label}<small>${salesDashCompact(x.value)} ${RYAL}</small></span><b>${x.list.length}</b><em>${Math.round(x.list.length/Math.max(1,shown.length)*100)}%</em></div>`).join('')}</div></div>
+    <div class="sd-grid sd-grid-follow"><div class="sd-card"><div class="sd-title">${icon('clock')}<b>${lang==='en'?'Scheduled customer follow-ups':'متابعات العملاء المجدولة'}</b><button onclick="salesDashOpenQuotes()">${lang==='en'?'Open quotations':'فتح عروض الأسعار'}</button></div>${followUps.length?followUps.slice(0,7).map(item=>{const q=item.q,rep=reps.find(r=>r.name===q.salesperson)||{name:q.salesperson||'—',color:'#6b7280'},notes=Array.isArray(q.followUp?.notes)?q.followUp.notes:[],last=notes[notes.length-1];return `<div class="sd-list-row"><span>${salesDashAvatar(rep,true)}</span><span><b>${salesDashEsc(q.customer||q.contactName||'—')}</b><small>${q.id} · ${salesDashEsc(item.date)}${last?` · ${salesDashEsc(last.text)}`:''}</small></span><em class="${item.left<0?'late':item.left<=2?'soon':''}">${item.left<0?(lang==='en'?'Late':'متأخرة'):(item.left===0?(lang==='en'?'Today':'اليوم'):`${item.left} ${lang==='en'?'days':'أيام'}`)}</em><button onclick="openQuoteFollowUpNoteModal(${item.idx})">${lang==='en'?'Add note':'إضافة ملاحظة'}</button></div>`;}).join(''):`<div class="sd-empty">${lang==='en'?'No scheduled customer follow-ups.':'لا توجد متابعات عملاء مجدولة.'}</div>`}</div><div class="sd-card"><div class="sd-title">${icon('users')}<b>${lang==='en'?'Top clients':'أعلى العملاء'}</b></div>${topClients.length?topClients.map(c=>`<div class="sd-list-row"><span><b>${salesDashEsc(c.name)}</b><small>${c.count} ${lang==='en'?'quotes':'عروض'} · ${c.date}</small></span><strong>${salesDashMoney(c.value)} ${RYAL}</strong><em class="chip ${statusInfo[c.status].chip}">${statusInfo[c.status].label}</em></div>`).join(''):`<div class="sd-empty">${lang==='en'?'No client data for this period.':'لا توجد بيانات عملاء في هذه الفترة.'}</div>`}</div></div>
+    <div class="sd-grid sd-grid-follow"><div class="sd-card"><div class="sd-title">${icon('checkCircle')}<b>${lang==='en'?'Created contracts':'العقود المنشأة'}</b><small>${contracts.length} ${lang==='en'?'contracts':'عقد'}</small></div>${contracts.length?`<div class="sd-table"><table><thead><tr><th>${lang==='en'?'Contract':'العقد'}</th><th>${lang==='en'?'Customer':'العميل'}</th><th>${lang==='en'?'Salesperson':'المندوب'}</th><th>${lang==='en'?'Value':'القيمة'}</th><th>${lang==='en'?'Date':'التاريخ'}</th></tr></thead><tbody>${contracts.slice(0,6).map(c=>`<tr><td>${salesDashEsc(c.id)}</td><td>${salesDashEsc(c.client)}</td><td>${salesDashEsc(c.rep)}</td><td>${salesDashMoney(c.value)} ${RYAL}</td><td>${salesDashEsc(c.date)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="sd-empty">${lang==='en'?'No contracts in this period.':'لا توجد عقود في هذه الفترة.'}</div>`}</div><div class="sd-card"><div class="sd-title">${icon('target')}<b>${lang==='en'?'Performance by type':'الأداء حسب النوع'}</b></div>${types.length?types.map(t=>{const percent=Math.round(t.won/t.count*100);return `<div class="sd-type"><b>${salesDashEsc(t.type)}</b><span><i style="width:${percent}%"></i></span><small>${t.count} ${lang==='en'?'quotes':'عروض'} · ${salesDashCompact(t.value)} ${RYAL}</small><em>${percent}%</em></div>`;}).join(''):`<div class="sd-empty">${lang==='en'?'No type data in this period.':'لا توجد بيانات أنواع في هذه الفترة.'}</div>`}</div></div>
+  </section>`;
+}
+function renderSales(){
+  const tabs=`<div class="sales-view-tabs"><button class="${salesView==='dashboard'?'active':''}" data-sales-view="dashboard">${ICONS.dashboard}${lang==='en'?'Sales dashboard':'لوحة المبيعات'}</button><button class="${salesView==='quotes'?'active':''}" data-sales-view="quotes">${ICONS.sales}${lang==='en'?'Quotations':'عروض الأسعار'}</button></div>`;
+  return `<div data-page="sales">${tabs}${salesView==='dashboard'?renderSalesDashboard():renderSalesQuotes()}</div>`;
+}
 
 let quoteLines = [];
 let editingQuoteIdx = null;
@@ -9385,6 +9523,12 @@ function postRenderHooks(page){
     });
   }
   if(page==='sales'){
+    document.querySelectorAll('[data-sales-view]').forEach(btn=>btn.addEventListener('click',()=>{
+      salesView=btn.dataset.salesView;
+      navigate('sales',{quiet:true});
+    }));
+  }
+  if(page==='sales' && salesView==='quotes'){
     renderQuoteRows();
     initQuoteColumnResizing();
     bindPlanToggleGroups();
