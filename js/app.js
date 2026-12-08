@@ -1958,18 +1958,26 @@ let quotations = withFirestoreSync(hasRemoteDataConfig ? [] : [
 
 function getQuoteStatusText(status){
   if(status==='review') return lang==='en'?'Under Review':'تحت المراجعة';
-  if(status==='approved') return lang==='en'?'Approved':'معتمد';
   if(status==='sent') return lang==='en'?'Sent':'تم الإرسال';
   if(status==='contracted') return lang==='en'?'Contracted':'تم التعاقد';
-  return status;
+  return lang==='en'?'Under Review':'تحت المراجعة';
 }
 
 function getQuoteStatusPill(status){
   if(status==='review') return 'pill-low';
-  if(status==='approved') return 'pill-ok';
   if(status==='sent') return 'pill-ok';
   if(status==='contracted') return 'pill-ok';
-  return 'pill-ok';
+  return 'pill-low';
+}
+
+/* A quotation is contracted only through creating its linked project. Older
+   records that already carry the contracted status remain protected too. */
+function quoteIsContracted(q){
+  return !!(q && (q.contractProjectId || q.status === 'contracted'));
+}
+function quoteDisplayStatus(q){
+  if(quoteIsContracted(q)) return 'contracted';
+  return q && q.status === 'sent' ? 'sent' : 'review';
 }
 
 // Bilingual salesperson names: stored in Arabic (the `<option>` value) so
@@ -1993,9 +2001,8 @@ function getSalespersonPhone(name){
 // (deep mutation of q alone wouldn't trigger the array's sync proxy).
 function setQuoteStatus(idx, status){
   const q = quotations[idx];
-  if(!q || !['review','approved','sent','contracted'].includes(status)) return;
-  q.status = status;
-  quotations[idx] = q;
+  if(!q || quoteIsContracted(q) || !['review','sent'].includes(status)) return;
+  quotations[idx] = {...q, status};
   renderQuoteRows(document.getElementById('quoteSearch')?.value||'', document.getElementById('quoteFilterStatus')?.value||'');
 }
 
@@ -2234,8 +2241,9 @@ function renderQuoteRows(filter='', statusF=''){
   const rows = quotations
     .map((q, idx)=>({q, idx}))
     .filter(({q}) => {
-      if(f && !(q.id+(q.customer||'')+(q.contactName||'')+getQuoteStatusText(q.status)).toLowerCase().includes(f)) return false;
-      if(statusF && q.status !== statusF) return false;
+      const displayStatus = quoteDisplayStatus(q);
+      if(f && !(q.id+(q.customer||'')+(q.contactName||'')+getQuoteStatusText(displayStatus)).toLowerCase().includes(f)) return false;
+      if(statusF && displayStatus !== statusF) return false;
       if(!quoteMatchesDateRange(q)) return false;
       if(!quoteMatchesType(q)) return false;
       return true;
@@ -2261,6 +2269,8 @@ function renderQuoteRows(filter='', statusF=''){
   const pageRows = pgWindow('quote', rows, sig);
   tbody.innerHTML = pageRows.map(({q, idx})=>{
     const open = openQuotePanels.has(q.id);
+    const displayStatus = quoteDisplayStatus(q);
+    const statusOptions = displayStatus === 'contracted' ? ['contracted'] : ['review','sent'];
     return `
     <tr class="data-quote-row ${selState.quote.has(idx)?'selected-row':''} ${open?'is-open':''}" data-qid="${q.id}" data-page-idx="${idx}">
       <td class="expand-col"><button type="button" class="expand-btn" onclick="toggleQuotePanel(this,'${q.id}')" aria-label="${lang==='en'?'Activity':'النشاط'}" title="${lang==='en'?'Who created/edited this quote':'من أنشأ وعدّل هذا العرض'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="15" height="15"><path d="M6 9l6 6 6-6"/></svg></button></td>
@@ -2271,7 +2281,7 @@ function renderQuoteRows(filter='', statusF=''){
       <td class="trace-cell">${quoteTraceHtml(q)}</td>
       <td>${q.date}</td>
       <td style="font-weight:700;color:var(--blue);">${lang==='en' ? q.total.toLocaleString('en',{minimumFractionDigits:2})+' '+RYAL : RYAL+' '+q.total.toLocaleString('en',{minimumFractionDigits:2})}</td>
-      <td><select class="pill ${getQuoteStatusPill(q.status)} pill-select" onchange="setQuoteStatus(${idx},this.value)" style="cursor:pointer;text-align:center;" title="${lang==='en'?'Change status':'تغيير الحالة'}">${['review','approved','sent','contracted'].map(s=>`<option value="${s}"${s===q.status?' selected':''}>${getQuoteStatusText(s)}</option>`).join('')}</select></td>
+      <td><select class="pill ${getQuoteStatusPill(displayStatus)} pill-select" onchange="setQuoteStatus(${idx},this.value)" ${displayStatus==='contracted'?'disabled':''} style="cursor:${displayStatus==='contracted'?'not-allowed':'pointer'};text-align:center;" title="${displayStatus==='contracted'?(lang==='en'?'Set automatically when its project is created':'تُحدد تلقائيًا عند إنشاء المشروع'):(lang==='en'?'Change status':'تغيير الحالة')}">${statusOptions.map(s=>`<option value="${s}"${s===displayStatus?' selected':''}>${getQuoteStatusText(s)}</option>`).join('')}</select></td>
       <td style="text-align:center;white-space:nowrap;">
         ${q.attachments && q.attachments.length
           ? q.attachments.map((a,i)=>`
@@ -2562,13 +2572,13 @@ if(!window.__liquidDDBound){
 function renderSales(){
   const L = STR[lang];
   const totalQuotes = quotations.length;
-  const approvedQuotes = quotations.filter(q=>q.status==='approved').length;
-  const reviewQuotes = quotations.filter(q=>q.status==='review').length;
+  const sentQuotes = quotations.filter(q=>quoteDisplayStatus(q)==='sent').length;
+  const reviewQuotes = quotations.filter(q=>quoteDisplayStatus(q)==='review').length;
   return `<div data-page="quote">
   ${liquidSortHTMLDefs()}
   <div class="kpi-strip">
     ${statCard(ICONS.sales,'var(--blue)','var(--blue-soft)',lang==='en'?'Total Quotations':'إجمالي عروض الأسعار',String(totalQuotes),'+0', true)}
-    ${statCard(ICONS.flag,'var(--green)','var(--green-soft)',lang==='en'?'Approved':'معتمد',String(approvedQuotes),'+0', true)}
+    ${statCard(ICONS.flag,'var(--green)','var(--green-soft)',lang==='en'?'Sent':'تم الإرسال',String(sentQuotes),'+0', true)}
     ${statCard(ICONS.issue,'var(--amber)','var(--amber-soft)',lang==='en'?'Under Review':'قيد المراجعة',String(reviewQuotes),'+0', true)}
   </div>
   <div class="toolbar">
@@ -3670,7 +3680,7 @@ function saveQuotation(){
   const now = new Date().toISOString();
   const parent = editingQuoteIdx !== null && quotations[editingQuoteIdx] ? quotations[editingQuoteIdx] : null;
   const prev = parent ? quoteVersionOf(parent, editingQuoteVersion) : null;
-  const status = prev?.status || 'review';
+  const status = quoteIsContracted(parent) ? 'contracted' : quoteDisplayStatus(prev);
   const saveAsNewVersion = !!(parent && document.querySelector('input[name="qSaveMode"]:checked')?.value === 'new');
   const existingVersions = parent ? quoteVersionsOf(parent) : [];
   const version = parent
@@ -3725,7 +3735,12 @@ function saveQuotation(){
       const at = versions.findIndex(v=>quoteVersionLabel(v.version)===version);
       if(at === -1) versions.push(q); else versions[at] = q;
     }
-    quotations[editingQuoteIdx] = {...q, versions};
+    quotations[editingQuoteIdx] = {
+      ...q,
+      versions,
+      contractProjectId: parent.contractProjectId || '',
+      contractedAt: parent.contractedAt || ''
+    };
   } else {
     quotations.unshift({...q, versions:[q]});
     pgReset('quote', '', '');   // a new quotation is prepended, show page 1
