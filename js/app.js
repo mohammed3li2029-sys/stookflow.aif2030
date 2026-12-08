@@ -2757,7 +2757,7 @@ function renderSalesDashboard(){
   const topClients=[...clients.values()].sort((a,b)=>b.value-a.value).slice(0,6);
   const icon=(name)=>`<span class="sd-icon">${ICONS[name]||ICONS.sales}</span>`;
   return `<section class="sales-dashboard" id="salesDashboardRoot" dir="${lang==='en'?'ltr':'rtl'}">
-    <div class="sd-bar"><div class="sd-seg">${periods.map(([days,label])=>`<button class="${salesDashPeriod===days?'on':''}" onclick="salesDashSetPeriod(${days})">${label}</button>`).join('')}</div><div class="sd-seg"><button class="${salesDashRep==='all'?'on':''}" onclick="salesDashSetRep('all')">${lang==='en'?'All salespeople':'كل المناديب'}</button>${reps.map(rep=>`<button class="${salesDashRep===rep.name?'on':''}" onclick="salesDashSetRep(${salesDashArg(rep.name)})">${salesDashAvatar(rep,true)}${salesDashEsc(rep.name)}</button>`).join('')}</div></div>
+    <div class="sd-bar sales-dashboard-filters">${planToggleGroupHTML('salesDashPeriodToggle',lang==='en'?'Period':'الفترة',String(salesDashPeriod),periods.map(([days,label])=>[String(days),label]))}${planToggleGroupHTML('salesDashRepToggle',lang==='en'?'Salesperson':'المندوب',salesDashRep,[['all',lang==='en'?'All salespeople':'كل المناديب'],...reps.map(rep=>[rep.name,getSalespersonLabel(rep.name)])])}</div>
     <div class="sd-kpis">
       <div class="sd-kpi">${icon('sales')}<span>${lang==='en'?'Total quotations':'إجمالي عروض الأسعار'}</span><b>${shown.length}</b><small>${salesDashCompact(total)} ${RYAL}</small></div>
       <div class="sd-kpi">${icon('wallet')}<span>${lang==='en'?'Open value':'قيد التفاوض'}</span><b>${salesDashCompact(open.reduce((s,q)=>s+Number(q.total||0),0))}</b><small>${open.length} ${lang==='en'?'open quotes':'عرض مفتوح'}</small></div>
@@ -6195,7 +6195,7 @@ function bindPlanToggleGroups(){
     group.querySelectorAll('.plan-toggle-item').forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);item.setAttribute('aria-checked',String(active));});
     placePlanToggleGlide(group,true);
     const value=button.dataset.value, filter=button.dataset.planFilter;
-    setTimeout(()=>{if(filter==='projPlanStatusToggle')projPlanSetStatus(value);if(filter==='projPlanPeriodToggle')projPlanSetPeriod(value);if(filter==='projPlanTypeToggle')projPlanSetType(value);if(filter==='projListStatusToggle')projListSetStatus(value);if(filter==='projListPeriodToggle')projListSetPeriod(value);if(filter==='projListTypeToggle')projListSetType(value);if(filter==='quoteTypeToggle')quoteSetType(value);},180);
+    setTimeout(()=>{if(filter==='projPlanStatusToggle')projPlanSetStatus(value);if(filter==='projPlanPeriodToggle')projPlanSetPeriod(value);if(filter==='projPlanTypeToggle')projPlanSetType(value);if(filter==='projListStatusToggle')projListSetStatus(value);if(filter==='projListPeriodToggle')projListSetPeriod(value);if(filter==='projListTypeToggle')projListSetType(value);if(filter==='quoteTypeToggle')quoteSetType(value);if(filter==='salesDashPeriodToggle')salesDashSetPeriod(value);if(filter==='salesDashRepToggle')salesDashSetRep(value);},180);
   }));
 }
 function projectPlanDate(project){
@@ -9533,6 +9533,7 @@ function postRenderHooks(page){
       salesView=btn.dataset.salesView;
       navigate('sales',{quiet:true});
     }));
+    if(salesView==='dashboard') bindPlanToggleGroups();
   }
   if(page==='sales' && salesView==='quotes'){
     renderQuoteRows();
