@@ -9181,7 +9181,7 @@ function deleteTask(idx){
 }
 
 
-const PAGES = ['dashboard','inventory','warehouses','sales','purchasing','issues','movements','reports','projects','documents','tasks','users','notifications','settings'];
+const PAGES = ['dashboard','sales','purchasing','projects','warehouses','inventory','issues','documents','reports','notifications','tasks','movements','users','settings'];
 
 // ---------------------------------------------------------------------------
 // SECTION PERMISSIONS
