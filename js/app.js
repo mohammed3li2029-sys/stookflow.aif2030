@@ -23,20 +23,67 @@ const hasRemoteDataConfig = !!(window.STOCKFLOW_SUPABASE_CONFIG &&
   window.STOCKFLOW_SUPABASE_CONFIG.url && window.STOCKFLOW_SUPABASE_CONFIG.anonKey);
 let _quotesLoadAlerted = false;
 function withFirestoreSync(arr, collectionName, idField){
+  const canSync = () => !_suppressBackendSync && window.StockFlowBackend && window.StockFlowBackend.enabled;
+  const syncCurrent = (target) => {
+    if(canSync()) window.StockFlowBackend.syncCollection(collectionName, target, idField);
+  };
+  const removeFromBackend = (items) => {
+    if(!canSync() || !window.StockFlowBackend.deleteRows) return;
+    const ids = (items || [])
+      .map(item => item && item[idField])
+      .filter(id => id !== undefined && id !== null && String(id).trim() !== '');
+    if(ids.length) window.StockFlowBackend.deleteRows(collectionName, ids);
+  };
   return new Proxy(arr, {
     set(target, prop, value){
+      const oldLength = target.length;
+      const removed = prop === 'length' && Number(value) < oldLength
+        ? target.slice(Math.max(0, Number(value))) : [];
       target[prop] = value;
-      if(!_suppressBackendSync && window.StockFlowBackend && window.StockFlowBackend.enabled && prop !== 'length'){
-        window.StockFlowBackend.syncCollection(collectionName, target, idField);
+      if(canSync()){
+        if(prop !== 'length') syncCurrent(target);
+        if(removed.length) removeFromBackend(removed);
       }
       return true;
     },
     deleteProperty(target, prop){
+      const removed = /^\d+$/.test(String(prop)) ? [target[prop]] : [];
       delete target[prop];
-      if(!_suppressBackendSync && window.StockFlowBackend && window.StockFlowBackend.enabled){
-        window.StockFlowBackend.syncCollection(collectionName, target, idField);
+      if(canSync()){
+        syncCurrent(target);
+        removeFromBackend(removed);
       }
       return true;
+    },
+    get(target, prop, receiver){
+      /* Array#splice/pop/shift modify several indexes internally. Capture the
+         exact removed records first, then send only their IDs to deleteRows.
+         This keeps intentional deletion working without ever pruning rows
+         merely because a browser's local list is incomplete. */
+      if(['pop', 'shift', 'splice'].includes(prop)){
+        return (...args) => {
+          let removed = [];
+          if(prop === 'pop' && target.length) removed = [target[target.length - 1]];
+          else if(prop === 'shift' && target.length) removed = [target[0]];
+          else if(prop === 'splice' && args.length){
+            const length = target.length;
+            let start = Number(args[0]);
+            if(!Number.isFinite(start)) start = 0;
+            start = start < 0 ? Math.max(length + Math.trunc(start), 0) : Math.min(Math.trunc(start), length);
+            let count = args.length === 1 ? length - start : Number(args[1]);
+            if(!Number.isFinite(count)) count = 0;
+            count = Math.max(0, Math.min(Math.trunc(count), length - start));
+            removed = target.slice(start, start + count);
+          }
+          const result = Array.prototype[prop].apply(target, args);
+          if(canSync()){
+            syncCurrent(target);
+            removeFromBackend(removed);
+          }
+          return result;
+        };
+      }
+      return Reflect.get(target, prop, receiver);
     }
   });
 }
@@ -5619,6 +5666,10 @@ async function deleteUser(idx){
   const L = STR[lang];
   const ok = await showConfirm(lang==='en'?`Delete user "${usersData[idx].name}"?`:`هل تريد حذف المستخدم "${usersData[idx].name}"؟`);
   if(!ok) return;
+  const removedUser = usersData[idx];
+  if(window.StockFlowBackend && window.StockFlowBackend.enabled && window.StockFlowBackend.deleteRows && removedUser && removedUser.email){
+    window.StockFlowBackend.deleteRows('users', [removedUser.email]);
+  }
   usersData.splice(idx, 1);
   syncLoginUsers();
   syncUsers();

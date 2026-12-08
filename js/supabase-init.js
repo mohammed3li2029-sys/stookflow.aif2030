@@ -18,10 +18,9 @@ const isConfigured = !!(cfg.url && cfg.anonKey &&
   !String(cfg.url).includes("REPLACE_ME") && !String(cfg.anonKey).includes("REPLACE_ME"));
 
 let supabase = null;
-/* A full-collection sync also prunes rows that are not present locally. It is
-   therefore only safe AFTER that collection has been successfully read from
-   Supabase in this browser session. Without this guard a transient read/RLS
-   failure could leave a partial in-memory list and then delete real rows. */
+/* A collection is only safe to write after it has been read successfully in
+   this browser session. This prevents a transient read/RLS failure from
+   letting a partial in-memory list overwrite real server records. */
 const successfullyLoadedTables = new Set();
 
 if (isConfigured) {
@@ -104,9 +103,11 @@ async function loadSystemActivityLogs() {
 }
 
 /**
- * Overwrite a Supabase table with the current contents of `items`.
- * Each item is stored as a JSONB blob keyed by a safe version of its
- * unique field (id/sku/name). Debounced so rapid edits don't spam writes.
+ * Upsert the current collection contents. Deliberately does not remove rows
+ * that are absent from the browser array: a browser cache, a partial load or
+ * an interrupted edit must never be able to erase unrelated live records.
+ * Deletion is handled only by deleteRows(), which is called for an explicit
+ * user deletion detected by the array wrapper in app.js.
  */
 const _timers = {};
 const _pendingSyncs = {};
@@ -122,29 +123,12 @@ async function _doSyncTable(table, items, idField) {
   const deduped = Array.from(
     rows.reduce((map, row) => map.set(row.id, row), new Map()).values()
   );
-  const ids = deduped.map(r => r.id);
-  // Upsert current rows, then remove any rows no longer present.
-  // Kept in separate try/catch blocks so a failure in one step (e.g. a
-  // statement timeout while pruning) can never discard the data that the
-  // other step already wrote to the database.
+  if (!deduped.length) return;
   try {
     const { error: upsertErr } = await supabase.from(table).upsert(deduped);
     if (upsertErr) throw upsertErr;
   } catch (err) {
     console.error(`[StockFlow] Failed to upsert Supabase table "${table}":`, err);
-  }
-  try {
-    let query = supabase.from(table).delete();
-    if (ids.length) {
-      query = query.not("id", "in", `(${ids.map(id => `"${id}"`).join(",")})`);
-    } else {
-      // Empty collection: prune everything (a NOT IN () would be invalid SQL).
-      query = query.neq("id", "___stockflow_prune_all___");
-    }
-    const { error: deleteErr } = await query;
-    if (deleteErr) throw deleteErr;
-  } catch (err) {
-    console.error(`[StockFlow] Failed to prune Supabase table "${table}":`, err);
   }
 }
 function syncCollection(table, items, idField) {
@@ -161,6 +145,27 @@ function syncCollection(table, items, idField) {
     delete _pendingSyncs[table];
     if (run) run();
   }, 500);
+}
+
+/** Delete only the exact IDs removed by a user action. This is intentionally
+ * separate from syncCollection() so a stale or incomplete local list can
+ * never be interpreted as an instruction to delete server data. */
+async function _doDeleteRows(table, ids) {
+  const safeIds = [...new Set((ids || []).map(safeKey).filter(Boolean))];
+  if (!safeIds.length) return;
+  try {
+    const { error } = await supabase.from(table).delete().in('id', safeIds);
+    if (error) throw error;
+  } catch (err) {
+    console.error(`[StockFlow] Failed to delete selected rows from Supabase table "${table}":`, err);
+  }
+}
+function deleteRows(table, ids) {
+  if (!supabase || !successfullyLoadedTables.has(table)) {
+    console.warn(`[StockFlow] Blocked unsafe delete for "${table}" because its current server data was not loaded successfully.`);
+    return;
+  }
+  _doDeleteRows(table, ids);
 }
 
 /**
@@ -318,6 +323,7 @@ window.StockFlowBackend = {
   loadCollection,
   loadSystemActivityLogs,
   syncCollection,
+  deleteRows,
   syncRow,
   updateOwnUserProfile,
   uploadFile,
