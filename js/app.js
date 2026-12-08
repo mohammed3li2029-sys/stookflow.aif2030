@@ -2944,18 +2944,7 @@ function openQuoteModal(idx=null, version=null){
         </div>
       </div>
       <div class="field-row">
-        <div class="field">
-          <label>${lang==='en'?'Validity (days)':'مدة العرض (أيام)'}</label>
-          <div class="q-validity-days" id="qValidity" data-value="${activeValidity}" role="radiogroup" aria-label="${lang==='en'?'Validity in days':'مدة العرض بالأيام'}">
-            ${Array.from({length:10},(_,i)=>{ const d=i+1; return `<button type="button" class="${d===activeValidity?'is-selected':''}" data-day="${d}" role="radio" aria-checked="${d===activeValidity}">${d}</button>`; }).join('')}
-          </div>
-        </div>
-        <div class="field">
-          <label>${lang==='en'?'Salesperson':'المندوب'}</label>
-          <div class="q-salesperson-options" id="qSalesperson" data-value="${activeSalesperson}" role="radiogroup" aria-label="${lang==='en'?'Salesperson':'المندوب'}">
-            ${Object.keys(SALESPERSON_NAMES).map(name=>`<button type="button" class="${name===activeSalesperson?'is-selected':''}" data-salesperson="${name}" role="radio" aria-checked="${name===activeSalesperson}">${getSalespersonLabel(name)}</button>`).join('')}
-          </div>
-        </div>
+        ${quotePickersMarkup(activeValidity, activeSalesperson)}
         <div class="field q-discount-field">
           <label><span aria-hidden="true">٪</span>${lang==='en'?'Discount':`الخصم`}</label>
           <div class="q-discount-input">
@@ -3066,6 +3055,13 @@ function closeQuoteModal(){
 }
 
 const QP_CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+function quotePickerInitials(name){const p=String(name||'').trim().split(/\s+/);return ((p[0]?.[0]||'')+(p[1]?.[0]||'')).toUpperCase();}
+function quotePickerHue(name){let h=0;for(let i=0;i<String(name||'').length;i++)h=(h*31+String(name)[i].charCodeAt(0))%360;return h;}
+function quotePickerExpiry(days){const d=new Date(document.getElementById('qDateTrig')?.dataset?.date||Date.now());d.setDate(d.getDate()+days);return d.toLocaleDateString(lang==='en'?'en-GB':'ar-SA',{day:'numeric',month:'short',year:'numeric'});}
+function quotePickersMarkup(validity, salesperson){
+  const validityLabel=lang==='en'?'Validity (days)':'مدة العرض (أيام)', repLabel=lang==='en'?'Salesperson':'المندوب';
+  return `<div class="field"><label>${validityLabel}</label><div class="qs qs-validity" id="qValidity" data-value="${validity}" role="radiogroup" aria-label="${validityLabel}"><div class="qs-days"><div class="qs-head"><button class="qs-step" type="button" data-qs-minus aria-label="${lang==='en'?'Decrease day':'إنقاص يوم'}"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><div class="qs-read"><div class="qs-num"><b>${validity}</b><span>${lang==='en'?(validity===1?'day':'days'):'أيام'}</span></div><div class="qs-exp">${lang==='en'?'Valid until:':'ينتهي العرض:'} <em>${quotePickerExpiry(validity)}</em></div></div><button class="qs-step" type="button" data-qs-plus aria-label="${lang==='en'?'Increase day':'زيادة يوم'}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="qs-slider"><div class="qs-track"><div class="qs-fill"></div></div><div class="qs-knob"></div><input class="qs-range" type="range" min="1" max="10" step="1" value="${validity}"></div><div class="qs-ticks">${Array.from({length:10},(_,i)=>{const d=i+1;return `<button class="qs-tick ${d===validity?'on':''}" type="button" data-day="${d}">${d}</button>`;}).join('')}</div></div></div></div><div class="field"><label>${repLabel}</label><div class="qs qs-salesperson" id="qSalesperson" data-value="${escapeHtml(salesperson)}" role="radiogroup" aria-label="${repLabel}"><div class="qs-reps">${Object.keys(SALESPERSON_NAMES).map(name=>`<label class="qs-rep"><input type="radio" name="qSalespersonChoice" value="${escapeHtml(name)}" ${name===salesperson?'checked':''}><span class="qs-card"><span class="qs-av" style="--h:${quotePickerHue(name)}">${quotePickerInitials(getSalespersonLabel(name))}</span><span class="qs-name">${escapeHtml(getSalespersonLabel(name))}</span><span class="qs-chk">${QP_CHECK_SVG}</span></span></label>`).join('')}</div></div></div>`;
+}
 function qValidityOptions(saved){
   const opts = Array.from({length:15}, (_,i)=>i+1);
   const s = parseInt(saved,10);
@@ -3081,23 +3077,26 @@ function qSetPickValue(kind, value, labelText){
   const id = kind === 'validity' ? 'qValidity' : kind === 'status' ? 'qStatus' : 'qSalesperson';
   const trig = document.getElementById(id);
   if(!trig) return;
-  if(kind === 'validity' && trig.classList.contains('q-validity-days')){
+  if(kind === 'validity' && trig.classList.contains('qs-validity')){
     const day = Math.min(Math.max(parseInt(value, 10) || 1, 1), 10);
     trig.dataset.value = day;
-    trig.querySelectorAll('[data-day]').forEach(btn=>{
+    const range=trig.querySelector('.qs-range'), slider=trig.querySelector('.qs-slider'), number=trig.querySelector('.qs-num b'), unit=trig.querySelector('.qs-num span'), expiry=trig.querySelector('.qs-exp em');
+    if(range) range.value=day;
+    if(slider) slider.style.setProperty('--p',(day-1)/9);
+    if(number){number.textContent=day;number.classList.remove('pop');void number.offsetWidth;number.classList.add('pop');}
+    if(unit) unit.textContent=lang==='en'?(day===1?'day':'days'):'أيام';
+    if(expiry) expiry.textContent=quotePickerExpiry(day);
+    trig.querySelectorAll('.qs-tick').forEach(btn=>{
       const selected = Number(btn.dataset.day) === day;
-      btn.classList.toggle('is-selected', selected);
-      btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+      btn.classList.toggle('on', selected);
     });
+    trig.querySelector('[data-qs-plus]')?.toggleAttribute('disabled',day>=10);
+    trig.querySelector('[data-qs-minus]')?.toggleAttribute('disabled',day<=1);
     return;
   }
-  if(kind === 'salesperson' && trig.classList.contains('q-salesperson-options')){
+  if(kind === 'salesperson' && trig.classList.contains('qs-salesperson')){
     trig.dataset.value = value;
-    trig.querySelectorAll('[data-salesperson]').forEach(btn=>{
-      const selected = btn.dataset.salesperson === value;
-      btn.classList.toggle('is-selected', selected);
-      btn.setAttribute('aria-checked', selected ? 'true' : 'false');
-    });
+    trig.querySelectorAll('input[type="radio"]').forEach(input=>input.checked=input.value===value);
     return;
   }
   trig.dataset.value = value;
@@ -3114,17 +3113,19 @@ function getQPickValue(id){
 }
 function wireQuoteValidityDays(){
   const control = document.getElementById('qValidity');
-  if(!control || !control.classList.contains('q-validity-days')) return;
-  control.querySelectorAll('[data-day]').forEach(btn=>{
+  if(!control || !control.classList.contains('qs-validity')) return;
+  qSetPickValue('validity',control.dataset.value,control.dataset.value);
+  control.querySelectorAll('.qs-tick').forEach(btn=>{
     btn.addEventListener('click', ()=> qSetPickValue('validity', btn.dataset.day, btn.dataset.day));
   });
+  control.querySelector('.qs-range')?.addEventListener('input',e=>qSetPickValue('validity',e.target.value,e.target.value));
+  control.querySelector('[data-qs-plus]')?.addEventListener('click',()=>qSetPickValue('validity',Number(control.dataset.value)+1,''));
+  control.querySelector('[data-qs-minus]')?.addEventListener('click',()=>qSetPickValue('validity',Number(control.dataset.value)-1,''));
 }
 function wireQuoteSalespersonOptions(){
   const control = document.getElementById('qSalesperson');
-  if(!control || !control.classList.contains('q-salesperson-options')) return;
-  control.querySelectorAll('[data-salesperson]').forEach(btn=>{
-    btn.addEventListener('click', ()=> qSetPickValue('salesperson', btn.dataset.salesperson, btn.textContent));
-  });
+  if(!control || !control.classList.contains('qs-salesperson')) return;
+  control.querySelectorAll('input[type="radio"]').forEach(input=>input.addEventListener('change',()=>qSetPickValue('salesperson',input.value,input.value)));
 }
 function renderQPop(p){
   p.pop.innerHTML = '';
