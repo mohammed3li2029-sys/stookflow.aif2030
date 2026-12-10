@@ -3221,6 +3221,7 @@ function openQuoteModal(idx=null, version=null){
   wireQuoteTermsEditor('qTerms');
   wireQuoteTermsEditor('qPayments');
   wireQuoteTermsEditor('qNotes');
+  initQuoteSpecificationAiToolbar();
 }
 
 /* Arrange the quotation header as two clear vertical columns. The DOM fields
@@ -3245,6 +3246,7 @@ function arrangeQuoteHeaderFields(){
 }
 
 function closeQuoteModal(){
+  removeQuoteSpecificationAiToolbar();
   const el = document.getElementById('quoteModalOverlay');
   if(!el || el.classList.contains('is-closing')) return;
   el.classList.remove('show');
@@ -3253,6 +3255,290 @@ function closeQuoteModal(){
   const removeNow = () => el.remove();
   el.addEventListener('animationend', removeNow, {once:true});
   setTimeout(removeNow, 180);
+}
+
+/* ── Specification selection AI toolbar ─────────────────────────────
+   This remains deliberately scoped to quote specification textareas.
+   A textarea keeps quotation data as plain text, which is what the quote
+   table, saved versions and PDF renderer all expect. */
+let quoteSpecAiToolbarState = null;
+
+function quoteSpecAiToolbarMarkup(){
+  const translate = lang==='en' ? 'Translate AI' : 'ترجمة AI';
+  const correct = lang==='en' ? 'Correct AI' : 'تصحيح AI';
+  const body = lang==='en' ? 'Body' : 'النص';
+  return `<div class="quote-spec-ai-toolbar" id="quoteSpecAiToolbar" role="toolbar" aria-label="${lang==='en'?'Selected text tools':'أدوات النص المحدد'}" data-side="bottom">
+    <i class="quote-spec-ai-caret" aria-hidden="true"></i>
+    <button class="quote-spec-ai-pill" type="button" data-quote-spec-ai="translate" data-label="${translate}" aria-label="${translate}">
+      <span class="quote-spec-ai-lead"><svg class="quote-spec-ai-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span class="quote-spec-ai-orb"></span></span>
+      <span class="quote-spec-ai-label">${translate}</span>
+    </button>
+    <span class="quote-spec-ai-separator" aria-hidden="true"></span>
+    <button class="quote-spec-ai-pill quote-spec-ai-correct" type="button" data-quote-spec-ai="correct" data-label="${correct}" aria-label="${correct}">
+      <span class="quote-spec-ai-lead"><svg class="quote-spec-ai-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7 7 0 1 0 7 7"/><path d="M19 3v5h-5"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg><span class="quote-spec-ai-orb"></span></span>
+      <span class="quote-spec-ai-label">${correct}</span>
+    </button>
+    <button class="quote-spec-ai-style" type="button" data-quote-spec-menu="block" aria-label="${lang==='en'?'Text style':'نمط النص'}"><span>${body}</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <span class="quote-spec-ai-separator" aria-hidden="true"></span>
+    <button class="quote-spec-ai-icon-button" type="button" data-quote-spec-command="bold" aria-label="${lang==='en'?'Bold':'عريض'}"><b>B</b></button>
+    <button class="quote-spec-ai-icon-button quote-spec-ai-italic" type="button" data-quote-spec-command="italic" aria-label="${lang==='en'?'Italic':'مائل'}">I</button>
+    <button class="quote-spec-ai-icon-button quote-spec-ai-underline" type="button" data-quote-spec-command="underline" aria-label="${lang==='en'?'Underline':'تسطير'}">U</button>
+    <button class="quote-spec-ai-icon-button quote-spec-ai-strike" type="button" data-quote-spec-command="strikeThrough" aria-label="${lang==='en'?'Strikethrough':'يتوسطه خط'}">S</button>
+    <span class="quote-spec-ai-separator" aria-hidden="true"></span>
+    <button class="quote-spec-ai-icon-button" type="button" data-quote-spec-menu="link" aria-label="${lang==='en'?'Add link':'إضافة رابط'}"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+    <button class="quote-spec-ai-icon-button quote-spec-ai-highlight" type="button" data-quote-spec-menu="highlight" aria-label="${lang==='en'?'Highlight':'تمييز'}"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
+    <button class="quote-spec-ai-icon-button" type="button" data-quote-spec-menu="comment" aria-label="${lang==='en'?'Comment':'تعليق'}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.9 9.9 0 0 1-4.2-1L3 20l1.4-4A8.5 8.5 0 1 1 21 11.5Z"/></svg></button>
+  </div>`;
+}
+
+function initQuoteSpecificationAiToolbar(){
+  removeQuoteSpecificationAiToolbar();
+  const modal = document.getElementById('quoteModalOverlay');
+  if(!modal) return;
+  document.body.insertAdjacentHTML('beforeend', quoteSpecAiToolbarMarkup());
+  const toolbar = document.getElementById('quoteSpecAiToolbar');
+  if(!toolbar) return;
+  const state = quoteSpecAiToolbarState = { modal, toolbar, field:null, busy:false, hideTimer:null };
+
+  const hide = () => {
+    if(state.busy) return;
+    toolbar.classList.remove('show');
+    state.field = null;
+  };
+  const place = field => {
+    const selection = window.getSelection();
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    if(state.busy || !field || !range || range.collapsed || !field.contains(range.commonAncestorContainer) || !field.isConnected){ hide(); return; }
+    state.field = field;
+    state.range = range.cloneRange();
+    toolbar.classList.add('show');
+    const r = field.getBoundingClientRect();
+    const tw = toolbar.offsetWidth, th = toolbar.offsetHeight, gap = 9, edge = 8;
+    const x = Math.max(edge, Math.min(window.innerWidth - tw - edge, r.left + (r.width / 2) - (tw / 2)));
+    let side = 'bottom', y = r.bottom + gap;
+    if(y + th > window.innerHeight - edge){ side = 'top'; y = r.top - th - gap; }
+    y = Math.max(edge, Math.min(window.innerHeight - th - edge, y));
+    toolbar.dataset.side = side;
+    toolbar.style.setProperty('--qst-x', x + 'px');
+    toolbar.style.setProperty('--qst-y', y + 'px');
+    toolbar.style.setProperty('--qst-caret', Math.max(20, Math.min(tw - 20, r.left + r.width / 2 - x)) + 'px');
+  };
+  const refresh = e => {
+    const field = e?.target?.closest?.('.quote-specification') || document.activeElement;
+    if(field?.matches?.('.quote-specification')) setTimeout(()=>place(field), 0);
+  };
+  modal.addEventListener('select', refresh, true);
+  modal.addEventListener('mouseup', refresh, true);
+  modal.addEventListener('keyup', refresh, true);
+  modal.addEventListener('input', e => { if(e.target.matches?.('.quote-specification')) place(e.target); }, true);
+  modal.addEventListener('mousedown', e => { if(!e.target.closest('.quote-specification')) setTimeout(hide, 0); }, true);
+  toolbar.addEventListener('mousedown', e => e.preventDefault());
+  toolbar.addEventListener('click', e => {
+    const button = e.target.closest('[data-quote-spec-ai]');
+    if(button) runQuoteSpecificationAi(button.dataset.quoteSpecAi);
+    const command = e.target.closest('[data-quote-spec-command]');
+    if(command) quoteSpecificationExec(command.dataset.quoteSpecCommand);
+    const menu = e.target.closest('[data-quote-spec-menu]');
+    if(menu) quoteSpecificationMenu(menu.dataset.quoteSpecMenu);
+  });
+  state.onViewportChange = () => { if(state.field) place(state.field); };
+  state.onOutsidePress = e => { if(!toolbar.contains(e.target) && !document.getElementById('quoteSpecAiPopover')?.contains(e.target)) quoteSpecificationClosePopover(); };
+  window.addEventListener('resize', state.onViewportChange);
+  window.addEventListener('scroll', state.onViewportChange, true);
+  document.addEventListener('mousedown', state.onOutsidePress, true);
+}
+
+function removeQuoteSpecificationAiToolbar(){
+  const state = quoteSpecAiToolbarState;
+  if(state){
+    window.removeEventListener('resize', state.onViewportChange);
+    window.removeEventListener('scroll', state.onViewportChange, true);
+    document.removeEventListener('mousedown', state.onOutsidePress, true);
+  }
+  document.getElementById('quoteSpecAiToolbar')?.remove();
+  document.getElementById('quoteSpecAiPopover')?.remove();
+  quoteSpecAiToolbarState = null;
+}
+
+function quoteSpecificationSaveField(field){
+  const idx = Number(field?.dataset?.quoteDescIndex);
+  if(Number.isInteger(idx) && quoteLines[idx]) quoteLines[idx].desc = quoteSpecificationSanitize(field.innerHTML);
+}
+
+function quoteSpecificationRestoreSelection(){
+  const state = quoteSpecAiToolbarState;
+  if(!state?.range || !state.field?.isConnected) return false;
+  state.field.focus({preventScroll:true});
+  const selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(state.range);
+  return true;
+}
+
+function quoteSpecificationExec(command, value=null){
+  const state = quoteSpecAiToolbarState;
+  if(!state || state.busy || !quoteSpecificationRestoreSelection()) return;
+  document.execCommand('styleWithCSS', false, command === 'hiliteColor');
+  document.execCommand(command, false, value);
+  quoteSpecificationSaveField(state.field);
+  const selection = window.getSelection();
+  if(selection?.rangeCount) state.range = selection.getRangeAt(0).cloneRange();
+}
+
+function quoteSpecificationClosePopover(){
+  document.getElementById('quoteSpecAiPopover')?.remove();
+}
+
+function quoteSpecificationOpenPopover(anchor, kind, html){
+  quoteSpecificationClosePopover();
+  const pop = document.createElement('div');
+  pop.id = 'quoteSpecAiPopover';
+  pop.className = `quote-spec-ai-popover quote-spec-ai-popover-${kind}`;
+  pop.innerHTML = html;
+  document.body.append(pop);
+  const rect = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, edge = 8;
+  const x = Math.max(edge, Math.min(window.innerWidth-w-edge, rect.left + rect.width/2-w/2));
+  /* Keep every text-control popup below the toolbar so it never covers
+     the selected specification text. */
+  const y = Math.min(window.innerHeight-h-edge, rect.bottom+9);
+  pop.style.left = x+'px'; pop.style.top = y+'px';
+  requestAnimationFrame(()=>pop.classList.add('show'));
+  pop.addEventListener('mousedown', e=>{ if(!e.target.matches('input')) e.preventDefault(); });
+  return pop;
+}
+
+function quoteSpecificationMenu(kind){
+  const state = quoteSpecAiToolbarState;
+  if(!state || state.busy) return;
+  const anchor = document.querySelector(`[data-quote-spec-menu="${kind}"]`);
+  if(!anchor) return;
+  if(kind === 'block'){
+    const choices = lang==='en' ? [['p','Body'],['h1','Heading 1'],['h2','Heading 2'],['h3','Heading 3']] : [['p','النص'],['h1','عنوان 1'],['h2','عنوان 2'],['h3','عنوان 3']];
+    const pop = quoteSpecificationOpenPopover(anchor, kind, `<div class="quote-spec-ai-pop-label">${lang==='en'?'Text style':'نمط النص'}</div>${choices.map(([tag,label])=>`<button type="button" class="quote-spec-ai-menu-item" data-qst-block="${tag}">${label}<svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg></button>`).join('')}`);
+    pop.querySelectorAll('[data-qst-block]').forEach(button=>button.addEventListener('click',()=>{ quoteSpecificationClosePopover(); quoteSpecificationExec('formatBlock', `<${button.dataset.qstBlock}>`); }));
+  }else if(kind === 'link'){
+    const pop = quoteSpecificationOpenPopover(anchor, kind, `<div class="quote-spec-ai-pop-input"><input id="qstLinkInput" type="url" placeholder="${lang==='en'?'Paste a link…':'ألصق الرابط…'}"><button type="button" data-qst-apply>${lang==='en'?'Apply':'إضافة'}</button></div>`);
+    const input = pop.querySelector('#qstLinkInput'), apply = pop.querySelector('[data-qst-apply]');
+    const save = ()=>{ const url=input.value.trim(); if(!url) return; const safe=/^(https?:|mailto:|tel:)/i.test(url)?url:'https://'+url.replace(/^\/+/, ''); quoteSpecificationClosePopover(); quoteSpecificationExec('createLink', safe); };
+    apply.addEventListener('click',save); input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save();}}); setTimeout(()=>input.focus(),30);
+  }else if(kind === 'highlight'){
+    const colors=['#fff0a6','#ffd0d9','#c9edda','#c9dcff','#dfcffd','#ffd9ad'];
+    const pop = quoteSpecificationOpenPopover(anchor, kind, `<div class="quote-spec-ai-swatches">${colors.map(color=>`<button type="button" style="--qst-color:${color}" data-qst-color="${color}" aria-label="${color}"></button>`).join('')}</div>`);
+    pop.querySelectorAll('[data-qst-color]').forEach(button=>button.addEventListener('click',()=>{ quoteSpecificationClosePopover(); quoteSpecificationExec('hiliteColor',button.dataset.qstColor); }));
+  }else if(kind === 'comment'){
+    const pop = quoteSpecificationOpenPopover(anchor, kind, `<div class="quote-spec-ai-pop-input"><input id="qstCommentInput" type="text" placeholder="${lang==='en'?'Add a comment…':'أضف تعليقاً…'}"><button type="button" data-qst-apply>${lang==='en'?'Add':'إضافة'}</button></div>`);
+    const input = pop.querySelector('#qstCommentInput'), apply = pop.querySelector('[data-qst-apply]');
+    const save = ()=>{ const note=input.value.trim(); if(!note || !quoteSpecificationRestoreSelection()) return; const selection=window.getSelection(), range=selection?.getRangeAt(0); if(!range||range.collapsed) return; const span=document.createElement('span'); span.className='quote-spec-comment';span.title=note; try{span.append(range.extractContents());range.insertNode(span);}catch(e){return;} quoteSpecificationSaveField(state.field); quoteSpecificationClosePopover(); };
+    apply.addEventListener('click',save); input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save();}}); setTimeout(()=>input.focus(),30);
+  }
+}
+
+function quoteSpecificationSanitize(html){
+  const allowed = new Set(['B','STRONG','I','EM','U','S','STRIKE','A','SPAN','BR','P','DIV','H1','H2','H3']);
+  const root = document.createElement('div'); root.innerHTML = String(html || '');
+  root.querySelectorAll('*').forEach(el=>{
+    if(!allowed.has(el.tagName)){ el.replaceWith(...el.childNodes); return; }
+    [...el.attributes].forEach(attr=>{
+      const name = attr.name.toLowerCase();
+      const keep = (el.tagName==='A' && name==='href' && /^(https?:|mailto:|tel:)/i.test(attr.value)) ||
+        (el.tagName==='SPAN' && (name==='class' || name==='title')) ||
+        (name==='style' && /^background-color:\s*#[0-9a-f]{3,8};?$/i.test(attr.value));
+      if(!keep) el.removeAttribute(attr.name);
+    });
+  });
+  return root.innerHTML;
+}
+
+function quoteSpecificationAiError(err){
+  console.error('[Quote specification AI]', err);
+  const raw = String(err?.message || err || '');
+  if(/API Key|key.*missing|unauthorized|401|403/i.test(raw)) return lang==='en' ? 'AI service key is not available.' : 'مفتاح خدمة الذكاء الاصطناعي غير متاح.';
+  return lang==='en' ? 'The AI request could not be completed. Please try again.' : 'تعذر إكمال طلب الذكاء الاصطناعي، حاول مرة أخرى.';
+}
+
+async function quoteSpecificationAiRequest(prompt){
+  const cfg = window.AI_CONFIG || {};
+  if(!cfg.apiKey && !cfg.proxyUrl) throw new Error('API Key missing');
+  const url = cfg.apiKey
+    ? `${cfg.apiBase || 'https://generativelanguage.googleapis.com/v1beta/models/'}${cfg.model || 'gemini-3.5-flash-lite'}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`
+    : `${cfg.proxyUrl}?model=${encodeURIComponent(cfg.model || 'gemini-3.5-flash-lite')}`;
+  const headers = {'Content-Type':'application/json'};
+  if(!cfg.apiKey){
+    const sb = window.STOCKFLOW_SUPABASE_CONFIG || {};
+    if(sb.anonKey) headers.apikey = sb.anonKey;
+  }
+  const response = await fetch(url, {
+    method:'POST', headers,
+    body:JSON.stringify({
+      contents:[{role:'user',parts:[{text:prompt}]}],
+      generationConfig:{maxOutputTokens:1024, temperature:0.1}
+    })
+  });
+  if(!response.ok) throw new Error(`AI request failed (${response.status})`);
+  const data = await response.json();
+  const output = data?.candidates?.[0]?.content?.parts?.map(part=>part.text || '').join('').trim();
+  if(!output) throw new Error('AI returned no text');
+  return output;
+}
+
+async function runQuoteSpecificationAi(action){
+  const state = quoteSpecAiToolbarState;
+  const field = state?.field;
+  if(!state || !field || state.busy) return;
+  const range = state.range?.cloneRange();
+  if(!range) return;
+  const selected = range.toString();
+  if(!selected.trim()) return;
+  state.busy = true;
+  state.toolbar.dataset.busy = '1';
+  state.toolbar.querySelectorAll('[data-quote-spec-ai]').forEach(button=>{
+    const working = button.dataset.quoteSpecAi === action;
+    button.disabled = true;
+    button.classList.toggle('working', working);
+    if(working) button.querySelector('.quote-spec-ai-label').innerHTML = (action==='translate' ? (lang==='en'?'Translating':'جارٍ الترجمة') : (lang==='en'?'Correcting':'جارٍ التصحيح')) + '<span class="quote-spec-ai-dots"><i></i><i></i><i></i></span>';
+  });
+  field.classList.add('quote-spec-ai-working');
+  const prompt = action === 'translate'
+    ? `Translate the following Arabic text into professional, clear English. Preserve technical terms, numbers, dimensions, units, codes and line breaks. Return only the translated text, with no introduction or quotation marks.\n\n${selected}`
+    : `Correct spelling, grammar and punctuation in the following text. Keep the same language (Arabic or English), meaning, technical terms, numbers, dimensions, units, codes and line breaks. Return only the corrected text, with no explanation or quotation marks.\n\n${selected}`;
+  try {
+    const result = await quoteSpecificationAiRequest(prompt);
+    range.deleteContents();
+    const text = document.createTextNode(result);
+    range.insertNode(text);
+    const updatedRange = document.createRange();
+    updatedRange.setStartBefore(text);
+    updatedRange.setEndAfter(text);
+    const idx = Number(field.dataset.quoteDescIndex);
+    if(Number.isInteger(idx) && quoteLines[idx]) quoteLines[idx].desc = quoteSpecificationSanitize(field.innerHTML);
+    field.focus({preventScroll:true});
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(updatedRange);
+    field.classList.remove('quote-spec-ai-working');
+    field.classList.add('quote-spec-ai-updated');
+    setTimeout(()=>field.classList.remove('quote-spec-ai-updated'), 720);
+    showToast(action==='translate' ? (lang==='en'?'Text translated successfully.':'تمت ترجمة النص بنجاح.') : (lang==='en'?'Text corrected successfully.':'تم تصحيح النص بنجاح.'));
+  }catch(err){
+    field.classList.remove('quote-spec-ai-working');
+    showToast(quoteSpecificationAiError(err));
+  }finally{
+    state.busy = false;
+    delete state.toolbar.dataset.busy;
+    state.toolbar.querySelectorAll('[data-quote-spec-ai]').forEach(button=>{
+      button.disabled = false;
+      button.classList.remove('working');
+      button.querySelector('.quote-spec-ai-label').textContent = button.dataset.label;
+    });
+    if(field.isConnected){
+      setTimeout(()=>{
+        if(quoteSpecAiToolbarState === state) {
+          state.toolbar.classList.remove('show');
+          state.field = null;
+        }
+      }, 100);
+    }
+  }
 }
 
 const QP_CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
@@ -3539,6 +3825,10 @@ function priceInc(idx, delta){
   quoteLines[idx].price = v;
   updateQuoteTotals();
 }
+function quoteSpecificationInitialHtml(value){
+  const text = String(value || '');
+  return /<\/?[a-z][^>]*>/i.test(text) ? quoteSpecificationSanitize(text) : escapeHtml(text).replace(/\n/g, '<br>');
+}
 function renderQuoteLines(){
   const body = document.getElementById('qLinesBody');
   if(!body) return;
@@ -3560,14 +3850,13 @@ function renderQuoteLines(){
           <div class="selector-popover" data-q-sel-popover role="listbox"></div>
         </div>
       </div></td>
-      <td><textarea rows="1" class="auto-grow" oninput="quoteLines[${idx}].desc=this.value; autoGrow(this)" placeholder="${lang==='en'?'Specifications':'المواصفات'}">${l.desc||''}</textarea></td>
+      <td><div class="quote-specification" contenteditable="true" role="textbox" aria-multiline="true" data-quote-desc-index="${idx}" data-placeholder="${lang==='en'?'Specifications':'المواصفات'}" oninput="quoteSpecificationSaveField(this)">${quoteSpecificationInitialHtml(l.desc)}</div></td>
       <td><div class="qty-cell"><button type="button" class="qty-btn" onclick="qtyInc(${idx},-1)">−</button><input type="number" id="qty-${idx}" value="${l.qty}" oninput="quoteLines[${idx}].qty=parseFloat(this.value)||0; updateQuoteTotals()" class="qty-input q-item-qty"><button type="button" class="qty-btn" onclick="qtyInc(${idx},1)">+</button></div></td>
       <td><input class="q-unit-input" value="${l.unit}" oninput="quoteLines[${idx}].unit=this.value" style="text-align:center;"></td>
       <td><div class="qty-cell"><button type="button" class="qty-btn" onclick="priceInc(${idx},-1)">−</button><input type="number" id="price-${idx}" value="${l.price}" oninput="quoteLines[${idx}].price=parseFloat(this.value)||0; updateQuoteTotals()" class="qty-input q-item-price" style="width:70px;"><button type="button" class="qty-btn" onclick="priceInc(${idx},1)">+</button></div></td>
       <td><button onclick="removeQuoteLine(${idx})" style="width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--red);cursor:pointer;display:flex;align-items:center;justify-content:center;" title="${lang==='en'?'Delete type':'حذف النوع'}">${ICONS.trash}</button></td>
     </tr>
   `).join('');
-  document.querySelectorAll('#qLinesBody .auto-grow').forEach(autoGrow);
   updateQuoteTotals();
   bindQuoteItemSelectors();
 }
