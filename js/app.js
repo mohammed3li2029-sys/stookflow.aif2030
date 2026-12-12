@@ -5111,6 +5111,47 @@ function canApprovePurchaseOrders(){
   return !!usersData.find(u=>normalizeUserEmail(u?.email)===email)?.purchaseApproval;
 }
 
+function poActionAvatar(actor, isCurrent=false, done=false){
+  const name = actor?.name || (lang==='en'?'Unknown':'غير معروف');
+  const email = normalizeUserEmail(actor?.email);
+  const user = usersData.find(u=>normalizeUserEmail(u?.email)===email);
+  const image = user?.image || null;
+  const initials = getInitials(name).slice(0,2).toUpperCase();
+  return `<span class="po-action-avatar${isCurrent?' is-current':''}${done?' is-done':''}" title="${escapeHtml(name)}">${image?`<img src="${image}" alt="">`:initials}<i>✓</i></span>`;
+}
+
+function showPurchaseOrderActionConfirm(po, action){
+  return new Promise(resolve=>{
+    const isReceive = action==='receive';
+    const current = poCurrentUserSnapshot();
+    const prepared = po.preparedBy || {name:lang==='en'?'Prepared by':'أعده مستخدم'};
+    const approved = po.approvedBy || null;
+    const actors = isReceive ? [prepared, approved, current].filter(Boolean) : [prepared, current];
+    const title = isReceive ? (lang==='en'?'Receive purchase order':'استلام طلب الشراء') : (lang==='en'?'Approve purchase order':'اعتماد طلب الشراء');
+    const subtitle = isReceive
+      ? (lang==='en'?`Add ${po.id} quantities to inventory`:`إضافة كميات ${po.id} إلى المخزون`)
+      : (lang==='en'?`Approve ${po.id}`:`اعتماد ${po.id}`);
+    const actionLabel = isReceive ? (lang==='en'?'Receive':'استلام') : (lang==='en'?'Approve':'اعتماد');
+    const doneLabel = isReceive ? (lang==='en'?'Received':'تم الاستلام') : (lang==='en'?'Approved':'تم الاعتماد');
+    const overlay=document.createElement('div');
+    overlay.className='modal-overlay show po-action-overlay';
+    overlay.style.zIndex='9999';
+    overlay.innerHTML=`<div class="po-action-card" dir="${lang==='en'?'ltr':'rtl'}">
+      <section class="po-action-paper"><b>${isReceive?(lang==='en'?'Receipt':'استلام'):(lang==='en'?'Approval':'اعتماد')}</b><div class="po-action-lines"><i></i><i></i><i></i><i></i><i></i></div><div class="po-action-signature"><svg viewBox="0 0 115 35" aria-hidden="true"><path d="M5 29 Q12 2 17 7 Q22 13 9 25 Q6 31 17 23 T24 25 Q29 31 33 20 Q36 16 36 25 T45 23 Q50 13 49 24 T58 24 Q63 17 64 23 T74 21 Q80 12 78 23 Q77 28 89 20 L100 12 Q105 8 103 14 L90 23"/></svg></div></section>
+      <section class="po-action-details"><div class="po-action-avatars">${actors.map((actor,i)=>poActionAvatar(actor,i===actors.length-1,i<actors.length-1)).join('')}</div><h1>${title}</h1><p>${subtitle}</p><div class="po-action-progress"><span class="po-action-bars">${actors.map((_,i)=>`<i class="${i<actors.length-1?'is-done':''}"></i>`).join('')}</span><span class="po-action-count">${Math.max(0,actors.length-1)} ${lang==='en'?'of':'من'} ${actors.length}</span></div><div class="po-action-buttons"><button type="button" class="po-action-cancel">${lang==='en'?'Cancel':'إلغاء'}</button><button type="button" class="po-action-confirm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 17 4-4 3 3 9-10 2 2-9 10H3m0 3h18"/></svg><span>${actionLabel}</span></button></div></section></div>`;
+    document.body.appendChild(overlay);
+    const close=value=>{overlay.remove();resolve(value);};
+    overlay.querySelector('.po-action-cancel').onclick=()=>close(false);
+    overlay.onclick=e=>{if(e.target===overlay)close(false);};
+    overlay.querySelector('.po-action-confirm').onclick=()=>{
+      const confirm=overlay.querySelector('.po-action-confirm');
+      confirm.disabled=true; overlay.querySelector('.po-action-card').classList.add('is-signing');
+      confirm.querySelector('span').textContent=lang==='en'?(isReceive?'Receiving':'Approving'):(isReceive?'جارٍ الاستلام':'جارٍ الاعتماد');
+      setTimeout(()=>{ overlay.querySelector('.po-action-card').classList.replace('is-signing','is-done'); overlay.querySelector('.po-action-count').textContent=`${actors.length} ${lang==='en'?'of':'من'} ${actors.length}`; confirm.querySelector('span').textContent=doneLabel; setTimeout(()=>close(true),420); },1050);
+    };
+  });
+}
+
 async function approvePurchaseOrder(idx){
   const po = purchaseOrders[idx];
   if(!po) return;
@@ -5122,7 +5163,7 @@ async function approvePurchaseOrder(idx){
     showToast(lang==='en'?'This purchase order is already approved.':'طلب الشراء معتمد بالفعل.');
     return;
   }
-  const ok = await showConfirm(lang==='en' ? `Approve purchase order ${po.id}?` : `هل تريد اعتماد طلب الشراء ${po.id}؟`, {title:lang==='en'?'Approve purchase order':'اعتماد طلب الشراء', confirmLabel:lang==='en'?'Approve':'اعتماد', tone:'success'});
+  const ok = await showPurchaseOrderActionConfirm(po, 'approve');
   if(!ok) return;
   po.status = 'approved';
   po.approvedBy = poCurrentUserSnapshot();
@@ -5141,10 +5182,7 @@ async function receivePurchaseOrder(idx){
     showToast(lang==='en'?'This purchase order cannot be received again.':'لا يمكن استلام طلب الشراء مرة أخرى.');
     return;
   }
-  const ok = await showConfirm(
-    lang==='en' ? `Receive ${po.id} and add its quantities to inventory?` : `هل تريد تأكيد استلام ${po.id} وإضافة كمياته إلى المخزون؟`,
-    {title:lang==='en'?'Receive purchase order':'استلام طلب الشراء', confirmLabel:lang==='en'?'Receive':'تم الاستلام', tone:'success'}
-  );
+  const ok = await showPurchaseOrderActionConfirm(po, 'receive');
   if(!ok) return;
   const warehouse = warehouseData[0]?.name || (lang==='en'?'Main Warehouse':'المستودع الرئيسي');
   (po.items||[]).forEach((line, lineIndex)=>{
