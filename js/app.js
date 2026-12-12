@@ -11458,6 +11458,57 @@ function openProfileModal(){
   document.getElementById('profileModalOverlay').classList.add('show');
 }
 function closeProfileModal(){document.getElementById('profileModalOverlay').classList.remove('show');}
+
+/* Uses the supplied cropper interaction before any profile image is uploaded.
+   The saved result stays circular and uses the existing secure upload path. */
+function openProfilePhotoCropper(file, onSaved=null){
+  if(!file || !file.type.startsWith('image/')) return;
+  document.getElementById('profilePhotoCropOverlay')?.remove();
+  const host=document.querySelector('#editView .edit-view') || document.body;
+  const overlay=document.createElement('div');
+  overlay.id='profilePhotoCropOverlay'; overlay.className='profile-crop-inline';
+  overlay.innerHTML=`<div class="profile-crop-shell" dir="ltr"><section class="profile-crop-editor"><header class="profile-crop-header"><button type="button" data-crop-replace title="Change photo">▣</button><span data-crop-hint>Drag to move, scroll to zoom</span><button type="button" data-crop-close aria-label="Close">×</button></header><div class="profile-crop-canvas-wrap" data-crop-area><canvas width="488" height="488"></canvas><div class="profile-crop-mask"><div class="profile-crop-grid"></div></div></div><div class="profile-crop-ruler"><div class="profile-crop-ticks">${Array.from({length:61},()=>'<i></i>').join('')}</div><input data-crop-zoom aria-label="Zoom" type="range" min="1" max="3" step=".01" value="1"></div><button type="button" class="profile-crop-save" data-crop-save>✓ &nbsp; ${lang==='en'?'Save photo':'حفظ الصورة'}</button></section><div class="profile-crop-result" hidden><div class="profile-crop-toast"><img class="profile-crop-thumb"><span>${lang==='en'?'Photo saved':'تم حفظ الصورة'}</span></div><button type="button" class="profile-crop-edit" data-crop-edit title="Edit photo">↗</button></div></div>`;
+  host.classList.add('is-cropping');
+  host.appendChild(overlay);
+  requestAnimationFrame(()=>udSetShellHeight(host));
+  const shell=overlay.querySelector('.profile-crop-shell'), canvas=overlay.querySelector('canvas'), ctx=canvas.getContext('2d');
+  const area=overlay.querySelector('[data-crop-area]'), zoomEl=overlay.querySelector('[data-crop-zoom]'), hint=overlay.querySelector('[data-crop-hint]');
+  const img=new Image(), objectUrl=URL.createObjectURL(file); let zoom=1,x=0,y=0,base=1,drag=null;
+  const close=(smooth=false)=>{
+    const finish=()=>{URL.revokeObjectURL(objectUrl);overlay.remove();host.classList.remove('is-cropping');requestAnimationFrame(()=>{udSetShellHeight(document.querySelector('#userDropdown .view.is-active') || host);setTimeout(()=>{const button=document.getElementById('udChangePhoto');if(button){button.classList.remove('is-saving');button.disabled=false;button.textContent=lang==='en'?'Change Photo':'تغيير الصورة';}},520);});};
+    if(!smooth){finish();return;}
+    const button=document.getElementById('udChangePhoto');
+    if(button){button.classList.add('is-saving');button.disabled=true;button.textContent=lang==='en'?'Saving photo':'جارٍ حفظ الصورة';}
+    const shell=document.getElementById('viewShell');
+    const startHeight=shell?.getBoundingClientRect().height || host.offsetHeight;
+    if(shell) shell.style.height=startHeight+'px';
+    /* Reveal the real Change Photo button behind the fading cropper. */
+    host.classList.remove('is-cropping');
+    overlay.classList.add('is-closing');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{const active=document.querySelector('#userDropdown .view.is-active') || host;if(shell) shell.style.height=active.offsetHeight+'px';}));
+    setTimeout(()=>{URL.revokeObjectURL(objectUrl);overlay.remove();setTimeout(()=>{if(button){button.classList.remove('is-saving');button.disabled=false;button.textContent=lang==='en'?'Change Photo':'تغيير الصورة';}},520);},480);
+  };
+  const draw=()=>{const w=img.width*base*zoom,h=img.height*base*zoom,maxX=Math.max(0,(w-400)/2),maxY=Math.max(0,(h-400)/2);x=Math.max(-maxX,Math.min(maxX,x));y=Math.max(-maxY,Math.min(maxY,y));ctx.clearRect(0,0,488,488);ctx.drawImage(img,244-w/2+x,244-h/2+y,w,h);overlay.querySelector('.profile-crop-ticks').style.transform=`translateX(${(1-zoom)*60}px)`;};
+  let gridTimer; const moving=()=>{area.classList.add('moving');clearTimeout(gridTimer);gridTimer=setTimeout(()=>area.classList.remove('moving'),650);};
+  const setZoom=value=>{moving();zoom=Math.max(1,Math.min(3,value));zoomEl.value=zoom;hint.textContent=zoom.toFixed(1)+'x';draw();};
+  img.onload=()=>{base=Math.max(488/img.width,488/img.height);zoom=1;x=y=0;draw();}; img.src=objectUrl;
+  area.onwheel=e=>{e.preventDefault();setZoom(zoom-e.deltaY*.002);}; zoomEl.oninput=e=>setZoom(+e.target.value);
+  area.onpointerdown=e=>{moving();drag=[e.clientX,e.clientY,x,y];area.setPointerCapture(e.pointerId);}; area.onpointermove=e=>{if(!drag)return;moving();x=drag[2]+(e.clientX-drag[0])*488/206;y=drag[3]+(e.clientY-drag[1])*488/206;draw();}; area.onpointerup=area.onpointercancel=()=>drag=null;
+  overlay.querySelector('[data-crop-close]').onclick=close;
+  overlay.querySelector('[data-crop-replace]').onclick=()=>{close();document.getElementById('profileImgFile').click();};
+  overlay.querySelector('[data-crop-edit]').onclick=()=>{overlay.querySelector('.profile-crop-editor').hidden=false;overlay.querySelector('.profile-crop-result').hidden=true;};
+  overlay.querySelector('[data-crop-save]').onclick=async()=>{
+    const save=overlay.querySelector('[data-crop-save]'); save.disabled=true; shell.classList.add('is-saving'); save.textContent=lang==='en'?'Saving…':'جارٍ الحفظ…';
+    const output=document.createElement('canvas');output.width=output.height=400;const out=output.getContext('2d');out.beginPath();out.arc(200,200,200,0,Math.PI*2);out.clip();out.drawImage(canvas,44,44,400,400,0,0,400,400);
+    try{
+      const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png')); const cropped=new File([blob],`profile-${Date.now()}.png`,{type:'image/png'}); const {url}=await uploadFileOrFallback(cropped,profileUploadFolder());
+      profileImgData=url;setProfilePreview(url); const thumb=overlay.querySelector('.profile-crop-thumb');thumb.src=output.toDataURL('image/png');overlay.querySelector('.profile-crop-editor').hidden=true;overlay.querySelector('.profile-crop-result').hidden=false;shell.classList.remove('is-saving');
+      /* Reveal the supplied "photo saved" transition first, then persist. */
+      if(typeof onSaved==='function') await onSaved(url);
+      setTimeout(()=>close(true),1450);
+    }catch(err){shell.classList.remove('is-saving');save.disabled=false;save.textContent='✓ '+(lang==='en'?'Save photo':'حفظ الصورة');showToast(lang==='en'?'Could not save the photo. Try again.':'تعذر حفظ الصورة، حاول مرة أخرى.');}
+  };
+}
 document.getElementById('profileCancel').addEventListener('click',closeProfileModal);
 document.getElementById('profileModalOverlay').addEventListener('click',e=>{if(e.target.id==='profileModalOverlay')closeProfileModal();});
 document.getElementById('profileImgUploadBtn').addEventListener('click',()=>document.getElementById('profileImgFile').click());
@@ -11465,9 +11516,7 @@ document.getElementById('profileImgFile').addEventListener('change', async e=>{
   const file=e.target.files[0];
   if(!file||!file.type.startsWith('image/')) return;
   e.target.value='';
-  const { url } = await uploadFileOrFallback(file, profileUploadFolder());
-  profileImgData = url;
-  setProfilePreview(profileImgData);
+  openProfilePhotoCropper(file);
 });
 document.getElementById('profileImgRemoveBtn').addEventListener('click',()=>{
   profileImgData=null;
@@ -11601,13 +11650,14 @@ document.getElementById('udPhotoInput').addEventListener('change', async functio
   const file = e.target.files[0];
   if(!file || !file.type.startsWith('image/')) return;
   e.target.value='';
-  const { url } = await uploadFileOrFallback(file, profileUploadFolder());
-  profileImgData = url;
-  profileData.image = url;
-  udSetAvatar(document.getElementById('udAvatar'));
-  udSetAvatar(document.getElementById('udEditAvatar'));
-  refreshTopbarProfile();
-  if(!await saveCurrentUserProfile()) refreshUserDropdown();
+  openProfilePhotoCropper(file, async url=>{
+    profileImgData = url;
+    profileData.image = url;
+    udSetAvatar(document.getElementById('udAvatar'));
+    udSetAvatar(document.getElementById('udEditAvatar'));
+    refreshTopbarProfile();
+    if(!await saveCurrentUserProfile()) refreshUserDropdown();
+  });
 });
 document.getElementById('udSave').addEventListener('click', async function(e){
   e.stopPropagation();
