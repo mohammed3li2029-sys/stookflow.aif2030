@@ -3093,9 +3093,14 @@ function openQuoteModal(idx=null, version=null){
       <div class="field-row">
         <div class="field">
           <label style="display:flex;align-items:center;gap:7px;">${lang==='en'?'Quote Number (AIF-F...)':'رقم العرض (AIF-F...)'} <span style="padding:2px 7px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:10px;font-weight:800;letter-spacing:.3px;">${lang==='en'?'Version':'الإصدار'} ${isEdit ? quoteVersionLabel(q.version) : '001'}</span></label>
-          <div style="display:flex;align-items:center;gap:5px;">
+          <div class="q-number-follow-row">
+           <div class="q-number-input-wrap">
             <span style="font-weight:700;color:var(--text-2);">AIF-F</span>
-            <input id="qIdSuffix" style="flex:1;" placeholder="25-19" value="${isEdit ? q.id.replace('AIF-F','') : ''}">
+            <input id="qIdSuffix" placeholder="25-19" value="${isEdit ? q.id.replace('AIF-F','') : ''}">
+           </div>
+           <div class="q-engineering-follow-wrap">
+             <input id="qEngineeringFollow" aria-label="${lang==='en'?'Engineering Follow-up No.':'رقم المتابعة الهندسية'}" placeholder="${lang==='en'?'Engineering Follow-up No. (optional)':'رقم المتابعة الهندسية (اختياري)'}" value="${isEdit ? (q.engineeringFollow||'') : ''}">
+           </div>
           </div>
           <div id="qIdSuffixError" style="display:none; margin-top:4px; font-size:11px; font-weight:700; color:#e53935;"></div>
         </div>
@@ -4028,6 +4033,7 @@ function scrollQuoteModalTo(el){
 }
 function saveQuotation(){
   const suffix = document.getElementById('qIdSuffix').value.trim();
+  const engineeringFollow = document.getElementById('qEngineeringFollow') ? document.getElementById('qEngineeringFollow').value.trim() : '';
   const customer = document.getElementById('qCustomer').value.trim();
   const contactName = document.getElementById('qContactName') ? document.getElementById('qContactName').value.trim() : '';
   const date = (document.getElementById('qDateTrig') ? document.getElementById('qDateTrig').dataset.value : '') || new Date().toISOString().split('T')[0];
@@ -4132,6 +4138,7 @@ function saveQuotation(){
     phone,
     email,
     address,
+    engineeringFollow,
     validity,
     salesperson,
     status,
@@ -4604,6 +4611,10 @@ function openQuoteView(idx, version=null){
               <span style="width:95px; font-weight:700; color:#1a237e; font-size:12px;">${isAr?'المبيعات:':'Salesperson:'}</span>
               <span style="font-size:12px;">${getSalespersonLabel(q.salesperson)}${getSalespersonPhone(q.salesperson) ? ' - ' + getSalespersonPhone(q.salesperson) : ''}</span>
             </div>
+            ${q.engineeringFollow ? `<div style="display:flex; margin-top:4px; align-items:center;">
+              <span style="width:95px; font-weight:700; color:#1a237e; font-size:12px;">${isAr?'رقم المتابعة:':'Engineering Follow-up:'}</span>
+              <span style="font-size:12px; font-weight:700; direction:ltr; unicode-bidi:plaintext;">${escapeHtml(q.engineeringFollow)}</span>
+            </div>` : ''}
           </div>
           
           <!-- Right: Customer Details -->
