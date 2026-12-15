@@ -3696,6 +3696,9 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 }
 .cw-sheet > :not(.cw-watermark){flex-shrink:0;}
 .cw-sheet>*{position:relative;z-index:1;}
+.cw-sheet[dir="ltr"]{direction:ltr;text-align:left;}
+.cw-sheet[dir="ltr"] .cw-doc-title{text-align:right;}
+.cw-sheet[dir="ltr"] .cw-rule{background:linear-gradient(270deg,var(--cw-navy),var(--cw-blue) 66%,transparent 66%);}
 .cw-head{display:flex;align-items:center;justify-content:space-between;gap:4mm;padding-bottom:3mm;}
 .cw-logo-box{position:relative;width:30mm;height:30mm;flex:0 0 auto;}
 .cw-logo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}

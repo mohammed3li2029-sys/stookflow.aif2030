@@ -7751,7 +7751,7 @@ function buildCraneSheet(p, w){
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(lang==='en'?'en-GB':'ar-SA');
   };
   const workNo = w.id || w.projectNo || '—';
-  return `<div class="cw-sheet" dir="rtl">
+  return `<div class="cw-sheet" dir="${lang==='en'?'ltr':'rtl'}" lang="${lang==='en'?'en':'ar'}">
     <header class="cw-head">
       <span class="cw-logo-box">
         <img class="cw-logo" src="assets/aif-logo.png" alt="شعار AIF" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
@@ -8254,11 +8254,12 @@ function docsNewWork(){
   overlay.innerHTML = `<div class="modal" style="max-width:420px;">
     <h3>${T.newWork}</h3>
     <div style="font-size:13px;color:var(--text-2);margin-bottom:10px;">${T.attachTo}</div>
-    ${selField({id:'cwNewOwner', label:T.project, value:presel === -1 ? 'none' : String(presel), hasClear:false,
+    <div class="field"><label for="cwProjectSearch">${lang==='en'?'Search projects':'البحث عن مشروع'}</label><input id="cwProjectSearch" type="search" placeholder="${lang==='en'?'Project name or contract number':'اسم المشروع أو رقم العقد'}"></div>
+    <div id="cwOwnerPicker">${selField({id:'cwNewOwner', label:T.project, value:presel === -1 ? 'none' : String(presel), hasClear:false,
       options:[
         ['none', T.noProject],
-        ...projects.map((p,i)=>[String(i), lang==='en'?p.name:(p.nameAr||p.name)])
-      ]})}
+        ...projects.map((p,i)=>[String(i), `${lang==='en'?(p.name||p.nameAr):(p.nameAr||p.name)} — ${lang==='en'?'Contract':'العقد'} ${p.contractNo||'—'}`])
+      ]})}</div>
     <div class="modal-actions">
       <button class="btn" onclick="this.closest('.modal-overlay').remove()">${T.cancel}</button>
       <button class="btn btn-primary" id="cwNewOwnerGo">${T.continue}</button>
@@ -8267,6 +8268,26 @@ function docsNewWork(){
   document.body.appendChild(overlay);
   wireSelFields();
   bindSelDismiss();
+  overlay.querySelector('#cwProjectSearch').addEventListener('input', event => {
+    const query = event.target.value.trim().toLocaleLowerCase();
+    const selected = overlay.querySelector('#cwNewOwner').value;
+    const matches = projects.map((project, index) => ({project, index}))
+      .filter(({project}) => [project.name, project.nameAr, project.contractNo].some(value => String(value||'').toLocaleLowerCase().includes(query)));
+    const picker = overlay.querySelector('#cwOwnerPicker');
+    const previousRoot = picker.querySelector('[data-sel-root]');
+    if(previousRoot) delete SEL_REG[previousRoot.dataset.selRoot];
+    const options = [['none', T.noProject], ...matches.map(({project, index}) => [
+      String(index),
+      `${lang==='en'?(project.name||project.nameAr):(project.nameAr||project.name)} — ${lang==='en'?'Contract':'العقد'} ${project.contractNo||'—'}`
+    ])];
+    picker.innerHTML = selField({
+      id:'cwNewOwner', label:T.project, hasClear:false,
+      value:options.some(option => option[0]===selected) ? selected : 'none',
+      options
+    });
+    wireSelFields();
+    picker.querySelector('.sel-trigger').click();
+  });
   document.getElementById('cwNewOwnerGo').onclick = () => {
     const v = document.getElementById('cwNewOwner').value;
     overlay.remove();
