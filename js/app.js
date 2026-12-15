@@ -2292,6 +2292,49 @@ function initQuoteColumnResizing(){
   [...table.querySelectorAll('thead th')].forEach((th,index)=>{if(index<2||index===10)return;const w=Number(saved[index]);if(w)th.style.width=w+'px';th.classList.add('quote-resizable-col');const h=document.createElement('span');h.className='quote-col-resize-handle';h.title=lang==='en'?'Drag to resize':'اسحب لتغيير العرض';h.onpointerdown=e=>{e.preventDefault();const x=e.clientX,base=th.getBoundingClientRect().width;const move=ev=>{const n=Math.max(72,Math.round(base+(ev.clientX-x)*(document.documentElement.dir==='rtl'?-1:1)));th.style.width=n+'px';saved[index]=n;};const end=()=>{try{localStorage.setItem('stockflow_quote_column_widths',JSON.stringify(saved))}catch(e){}window.removeEventListener('pointermove',move);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end,{once:true});};th.appendChild(h);});
 }
 
+// The quotation table originally introduced resizable columns.  Apply the
+// same familiar drag handle to every main data table while keeping a separate
+// saved layout for each section.
+function initPageTableColumnResizing(page){
+  const tables=[...document.querySelectorAll('.table-card table')].filter(table=>table.id!=='quotesTable' && table.querySelectorAll('thead th').length>2);
+  tables.forEach((table, tableIndex)=>{
+    if(table.dataset.resizeReady) return;
+    table.dataset.resizeReady='1';
+    const storageKey=`stockflow_${page}_table_column_widths_${table.id||tableIndex}`;
+    let saved={}; try{ saved=JSON.parse(localStorage.getItem(storageKey)||'{}'); }catch(e){}
+    const columns=[...table.querySelectorAll('thead th')];
+    columns.forEach((th,index)=>{
+      const isUtility=th.classList.contains('expand-col')||th.classList.contains('sel-check-col')||th.classList.contains('trace-cell')||index===columns.length-1;
+      if(isUtility) return;
+      const savedWidth=Number(saved[index]);
+      if(savedWidth) th.style.width=`${savedWidth}px`;
+      th.classList.add('table-resizable-col');
+      const handle=document.createElement('span');
+      handle.className='table-col-resize-handle';
+      handle.title=lang==='en'?'Drag to resize':'اسحب لتغيير العرض';
+      handle.onpointerdown=event=>{
+        event.preventDefault();
+        event.stopPropagation();
+        const startX=event.clientX;
+        const initialWidth=th.getBoundingClientRect().width;
+        const isRtl=getComputedStyle(table).direction==='rtl';
+        const move=moveEvent=>{
+          const width=Math.max(72,Math.round(initialWidth+(moveEvent.clientX-startX)*(isRtl?-1:1)));
+          th.style.width=`${width}px`;
+          saved[index]=width;
+        };
+        const end=()=>{
+          try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch(e){}
+          window.removeEventListener('pointermove',move);
+        };
+        window.addEventListener('pointermove',move);
+        window.addEventListener('pointerup',end,{once:true});
+      };
+      th.appendChild(handle);
+    });
+  });
+}
+
 function renderQuoteRows(filter='', statusF=''){
   const tbody = document.getElementById('quoteTbody');
   if(!tbody) return;
@@ -10225,6 +10268,7 @@ function postRenderHooks(page){
     document.getElementById('taskFilterProj')?.addEventListener('change',e=>{ taskFilterProject=e.target.value; navigate('tasks'); });
     document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{ taskView=b.dataset.view; navigate('tasks'); }));
   }
+  initPageTableColumnResizing(page);
 }
 
 /* ===================================================================
