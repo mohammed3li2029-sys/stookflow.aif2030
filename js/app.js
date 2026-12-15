@@ -7745,8 +7745,14 @@ function buildCraneSheet(p, w){
   const lastEdit = (w && Array.isArray(w.edits) && w.edits.length)
     ? w.edits.filter(e => e && e.name).slice(-1)[0]
     : null;
+  const auditDate = value => {
+    if(!value) return '';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(lang==='en'?'en-GB':'ar-SA');
+  };
+  const workNo = w.id || w.projectNo || '—';
   return `<div class="cw-sheet" dir="rtl">
-    <div class="cw-head">
+    <header class="cw-head">
       <span class="cw-logo-box">
         <img class="cw-logo" src="assets/aif-logo.png" alt="شعار AIF" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
         <span class="cw-logo-fb">AIF</span>
@@ -7755,12 +7761,11 @@ function buildCraneSheet(p, w){
         <b>${T.org}</b>
         <span>${T.orgEn}</span>
       </div>
-      <h1 class="cw-title">${T.title}</h1>
-    </div>
-    <hr class="cw-rule">
-    <div class="cw-grid">
-      <div class="cw-gl">${T.issueDate}</div><div class="cw-gf">${escapeHtml(w.issueDate||'')}</div>
-      <div class="cw-gl">${T.workDate}</div><div class="cw-gf">${escapeHtml(w.workDate||'')}</div>
+      <div class="cw-doc-title"><small>${lang==='en'?'OPERATIONS DOCUMENT':'نموذج تشغيلي'}</small><h1>${T.title}</h1><span>${lang==='en'?'Crane Work Sheet':'نموذج أعمال الكرين'}</span></div>
+    </header>
+    <div class="cw-rule"></div>
+    <div class="cw-document-meta"><div><span>${lang==='en'?'Work sheet no.':'رقم النموذج'}</span><b class="is-ltr">${escapeHtml(workNo)}</b></div><div><span>${T.issueDate}</span><b class="is-ltr">${escapeHtml(w.issueDate||'—')}</b></div><div><span>${T.workDate}</span><b class="is-ltr">${escapeHtml(w.workDate||'—')}</b></div></div>
+    <section class="cw-info-section"><div class="cw-section-title">${lang==='en'?'Work details':'بيانات العمل'}</div><div class="cw-grid">
       <div class="cw-gl">${T.projectNo}</div><div class="cw-gf is-ltr">${escapeHtml(w.projectNo||'')}</div>
       <div class="cw-gl">${T.supervisor}</div><div class="cw-gf">${escapeHtml(cwSupervisorLabel(w.supervisor))}</div>
       <div class="cw-gl">${T.projectName}</div><div class="cw-gf">${escapeHtml(w.projectName||'')}</div>
@@ -7769,8 +7774,8 @@ function buildCraneSheet(p, w){
       <div class="cw-gl">${T.weight}</div><div class="cw-gf">${escapeHtml(cwWeightLabel(w.weight))}</div>
       <div class="cw-gl">${T.driver}</div><div class="cw-gf">${escapeHtml(w.driver||'')}</div>
       <div class="cw-gl">${T.contact}</div><div class="cw-gf is-ltr">${escapeHtml(w.contact||'')}</div>
-    </div>
-    <div class="cw-tbl-wrap">
+    </div></section>
+    <section class="cw-tbl-wrap"><div class="cw-section-title">${T.items}</div>
       <table class="cw-tbl">
         <thead><tr>
           <th class="cw-th-idx">${T.no}</th><th>${T.desc}</th>
@@ -7779,15 +7784,9 @@ function buildCraneSheet(p, w){
         </tr></thead>
         <tbody>${rows}</tbody>
       </table>
-    </div>
-    <div class="cw-foot">
-      <span class="cw-foot-label">${T.preparedBy} :</span>
-      <span class="cw-foot-name">${escapeHtml(creator)}</span>
-      <span class="cw-avatar">${cwInitials(creator)}</span>
-      ${lastEdit ? `<span class="cw-foot-label" style="margin-inline-start:auto;">${T.editedBy} :</span>
-      <span class="cw-foot-name">${escapeHtml(lastEdit.name)}</span>
-      <span class="cw-avatar">${cwInitials(lastEdit.name)}</span>` : ''}
-    </div>
+    </section>
+    <img class="cw-watermark" src="assets/crane-watermark.png" alt="">
+    <footer class="cw-foot"><span>${T.preparedBy}: <b>${escapeHtml(creator||'—')}</b>${auditDate(w.createdAt||w.createdBy?.at)?` <em>(${auditDate(w.createdAt||w.createdBy?.at)})</em>`:''}</span>${lastEdit?`<span>${T.editedBy}: <b>${escapeHtml(lastEdit.name)}</b>${auditDate(lastEdit.at)?` <em>(${auditDate(lastEdit.at)})</em>`:''}</span>`:''}<span class="cw-foot-brand">AIF · ${lang==='en'?'Crane Operations':'عمليات الكرين'}</span></footer>
   </div>`;
 }
 
