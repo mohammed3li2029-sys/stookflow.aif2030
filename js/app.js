@@ -6865,8 +6865,9 @@ function openProjectDetail(idx){
 function renderProjInfoTab(p, L, end, remain, idx){
   const customerCategory = p.customerCategory==='individual' ? (lang==='en'?'Individual':'فردي') : p.customerCategory==='other' ? (lang==='en'?'Other':'غير ذلك') : (lang==='en'?'Company / Establishment':'مؤسسة أو شركة');
   return `<div class="row-2" style="grid-template-columns:1fr 1fr;">
-    <div class="card" style="margin-bottom:0;"><div class="card-head"><div class="card-title">${lang==='en'?'General Info':'معلومات عامة'}</div></div>
-      <div class="proj-info-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">${[
+    <div class="project-info-column">
+    <div class="card project-general-card"><div class="card-head"><div class="card-title">${lang==='en'?'General Info':'معلومات عامة'}</div></div>
+      <div class="proj-info-grid project-general-grid">${[
         [lang==='en'?'Quote number':'رقم العرض', p.id],[L.projectName, lang==='en'?p.name:p.nameAr],
         [L.client, lang==='en'?p.client:p.clientAr],[lang==='en'?'Client by':'العميل بواسطة', projectClientByLabel(p.clientBy, p.clientByOther)],[lang==='en'?'Client mobile number':'رقم جوال العميل', p.clientPhone],
         [L.type, lang==='en'?p.type:p.typeAr],[lang==='en'?'Customer category':'فئة العميل', customerCategory],[L.location, lang==='en'?p.location:p.locationAr],
@@ -6877,6 +6878,8 @@ function renderProjInfoTab(p, L, end, remain, idx){
         [L.status, getProjStatusLabel(p.status)],
       ].map(([k,v]) => `<div><span style="color:var(--text-2);font-size:11px;font-weight:600;">${k}</span><div style="font-weight:600;margin-top:2px;">${v||'—'}</div></div>`).join('')}</div>
     </div>
+    ${renderProjectLocationCard(p, L)}
+    </div>
     <div><div class="card" style="margin-bottom:12px;"><div class="card-head"><div class="card-title">${L.progress}</div></div>
       <div style="margin:10px 0;"><div style="height:12px;background:var(--surface-2);border-radius:6px;"><div style="width:${p.progress}%;height:100%;background:${remain<0?'var(--red)':p.progress>=80?'var(--green)':'var(--blue)'};border-radius:6px;"></div></div></div>
       <div style="display:flex;justify-content:space-between;font-size:12px;"><span>${p.progress}% ${lang==='en'?'Complete':'مكتمل'}</span><span style="color:${remain<0?'var(--red)':'var(--text-2)'};">${remain!==null?(remain<0?Math.abs(remain)+(lang==='en'?' days overdue':' أيام تأخير'):remain+' '+L.daysRemaining):'—'}</span></div>
@@ -6884,6 +6887,51 @@ function renderProjInfoTab(p, L, end, remain, idx){
     <div class="card" style="margin-bottom:12px;"><div class="card-head"><div class="card-title">${L.notes}</div></div><p style="font-size:13px;color:var(--text-2);margin:0;white-space:pre-wrap;">${lang==='en'?p.notes:p.notesAr||'—'}</p></div>
     ${renderProjectPaymentsCard(p, idx)}</div>
   </div>`;
+}
+
+function projectLocationUrl(p){
+  const raw = String(p?.locationUrl||'').trim();
+  if(/^https?:\/\//i.test(raw)) return raw;
+  if(raw && !/^javascript:/i.test(raw)) return `https://${raw}`;
+  const location = lang==='en' ? (p?.location||p?.locationAr||'') : (p?.locationAr||p?.location||'');
+  return location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}` : '';
+}
+
+function projectLocationEmbedUrl(p){
+  const rawLink = String(p?.locationUrl||'').trim();
+  if(!rawLink) return '';
+  const location = p?.locationAr || p?.location || '';
+  const mapUrl = projectLocationUrl(p);
+  try{
+    const parsed = new URL(mapUrl);
+    const isGoogleMap = /(^|\.)google\.[a-z.]+$/i.test(parsed.hostname) || /(^|\.)maps\.app\.goo\.gl$/i.test(parsed.hostname);
+    if(isGoogleMap && (/\/maps\/embed/i.test(parsed.pathname) || parsed.searchParams.get('output')==='embed')) return mapUrl;
+    const coordinates = mapUrl.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/)?.slice(1).join(',');
+    const place = mapUrl.match(/\/place\/([^/?#]+)/i)?.[1]?.replace(/\+/g,' ');
+    const query = parsed.searchParams.get('q') || parsed.searchParams.get('query') || parsed.searchParams.get('destination') || coordinates || place || location;
+    return query ? `https://www.google.com/maps?output=embed&q=${encodeURIComponent(query)}` : '';
+  }catch{ return location ? `https://www.google.com/maps?output=embed&q=${encodeURIComponent(location)}` : ''; }
+}
+
+function copyProjectLocation(value){
+  const text = String(value||'').trim();
+  if(!text) return;
+  const done = () => showToast(lang==='en'?'Location copied':'تم نسخ الموقع');
+  if(navigator.clipboard?.writeText){ navigator.clipboard.writeText(text).then(done).catch(()=>{}); return; }
+  const input=document.createElement('textarea'); input.value=text; document.body.appendChild(input); input.select(); document.execCommand('copy'); input.remove(); done();
+}
+
+function renderProjectLocationCard(p, L){
+  const location = lang==='en' ? (p.location||p.locationAr||'') : (p.locationAr||p.location||'');
+  const mapUrl = projectLocationUrl(p);
+  const embedUrl = projectLocationEmbedUrl(p);
+  const name = lang==='en' ? (p.name||p.nameAr||'—') : (p.nameAr||p.name||'—');
+  const note = p.contractNo ? `${lang==='en'?'Contract':'رقم العقد'}: ${p.contractNo}` : (lang==='en'?'Project location':'موقع المشروع');
+  return `<section class="project-location-card${embedUrl?' has-live-map':''}" aria-label="${lang==='en'?'Project location':'موقع المشروع'}">
+    <div class="project-location-map">${embedUrl ? `<iframe class="project-location-frame" src="${escapeHtml(embedUrl)}" title="${lang==='en'?'Project location map':'خريطة موقع المشروع'}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>` : `<div class="project-location-map-layer" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div><div class="project-location-gradient" aria-hidden="true"></div><span class="project-location-credit">${lang==='en'?'Map preview':'معاينة الموقع'}</span><span class="project-location-marker"><em></em></span><div class="project-location-controls"><button type="button" aria-label="${lang==='en'?'Zoom in':'تكبير'}" onclick="this.closest('.project-location-card').classList.add('is-zoomed')">+</button><button type="button" aria-label="${lang==='en'?'Zoom out':'تصغير'}" onclick="this.closest('.project-location-card').classList.remove('is-zoomed')">−</button></div>`}</div>
+    <div class="project-location-info"><span class="project-location-label">${lang==='en'?'Project location':'موقع المشروع'}</span><strong>${escapeHtml(name)}</strong><div class="project-location-address"><span>${escapeHtml(location|| (lang==='en'?'No location added yet':'لم تتم إضافة الموقع بعد'))}</span>${location?`<button type="button" class="project-location-copy" data-location="${escapeHtml(location)}" onclick="copyProjectLocation(this.dataset.location)" aria-label="${lang==='en'?'Copy location':'نسخ الموقع'}">${ICONS.copy||'⧉'}</button>`:''}</div><small>${escapeHtml(note)}</small></div>
+    ${mapUrl?`<a class="project-location-open" href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer">${ICONS.location||'⌖'}<span>${lang==='en'?'View location':'عرض الموقع'}</span></a>`:''}
+  </section>`;
 }
 
 function buildProjectPrintSheet(p){
@@ -8491,7 +8539,7 @@ function openProjectModal(idx=null){
   overlay.innerHTML = `<div class="modal modal-xl project-modal project-wizard"><div class="project-wizard-head"><div><h3>${isEdit ? L.editProject : L.newProject}</h3><small>${lang==='en'?'Complete the project details step by step':'أكمل بيانات المشروع خطوة بخطوة'}</small></div><span class="project-wizard-pill">${escapeHtml(p?.id||p?.quoteId||'PRJ')}</span></div><nav class="project-wizard-tabs">${[['الأساسيات','Basics'],['العميل','Client'],['الموقع والفريق','Location & team'],['العقد والجدول','Contract & schedule'],['الملاحظات والدفعات','Notes & payments'],['مراجعة','Review']].map((label,i)=>`<button type="button" class="project-wizard-tab" data-state="${i===0?'current':'todo'}"><i></i><span class="project-wizard-tab-label"><em>${i+1}</em><span>${lang==='en'?label[1]:label[0]}</span></span></button>`).join('')}</nav><div class="project-wizard-body">
     <section class="project-wizard-step"><div class="project-wizard-intro"><h4>${lang==='en'?'Project basics':'أساسيات المشروع'}</h4><p>${lang==='en'?'Start with the quotation, project name, and type.':'ابدأ برقم العرض واسم المشروع ونوعه.'}</p></div><div class="project-wizard-grid"><div class="field span-6"><label>${lang==='en'?'Quote number':'رقم العرض'}</label><input id="pmId" value="${p?p.id:''}" placeholder="${isEdit?'':lang==='en'?'Auto: PRJ-00'+projCounter:'تلقائي: PRJ-00'+projCounter}"><input id="pmLinkedQuoteId" type="hidden" value="${p?.quoteId||''}"><div id="pmQuoteMatch"></div></div><div class="field span-3"><label>${L.projectName} (AR)</label><input id="pmNameAr" value="${p?p.nameAr:''}"></div><div class="field span-3"><label>${L.projectName} (EN)</label><input id="pmName" dir="ltr" value="${p?p.name:''}"></div><div class="field span-6"><label>${L.type}</label><div class="project-type-options">${['STW','HNG','TSP','FDT','PTC','CPS','MZN'].map(type=>`<label class="project-type-option"><input type="radio" name="pmProjectType" value="${type}"${p&&(p.type===type||p.typeAr===type)?' checked':''}><span>${type}</span></label>`).join('')}</div></div></div></section>
     <section class="project-wizard-step" hidden><div class="project-wizard-intro"><h4>${lang==='en'?'Client details':'بيانات العميل'}</h4><p>${lang==='en'?'Customer and contact information.':'اسم العميل وطريقة التواصل معه.'}</p></div><div class="project-wizard-grid"><div class="field span-6"><label>${lang==='en'?'Client by':'العميل بواسطة'}</label><select id="pmClientBy"><option value=""${!p?.clientBy?' selected':''}>${lang==='en'?'Select...':'اختر...'}</option>${PROJECT_CLIENT_BY_OPTIONS.map(([value,ar,en])=>`<option value="${value}"${(p?.clientBy||'')===value?' selected':''}>${lang==='en'?en:ar}</option>`).join('')}</select><div id="pmClientByOtherWrap" style="margin-top:7px;display:${p?.clientBy==='other'?'':'none'};"><input id="pmClientByOther" value="${escapeHtml(p?.clientByOther||'')}" placeholder="${lang==='en'?'Enter name':'اكتب الاسم'}"></div></div><div class="field span-3"><label>${L.client} (AR)</label><input id="pmClientAr" value="${p?p.clientAr:''}"></div><div class="field span-3"><label>${L.client} (EN)</label><input id="pmClient" dir="ltr" value="${p?p.client:''}"></div><div class="field span-3"><label>${lang==='en'?'Customer category':'فئة العميل'}</label><select id="pmCustomerCategory"><option value="company"${(!p||p.customerCategory==='company'||!p.customerCategory)?' selected':''}>${lang==='en'?'Company / Establishment':'مؤسسة أو شركة'}</option><option value="individual"${p?.customerCategory==='individual'?' selected':''}>${lang==='en'?'Individual':'فردي'}</option><option value="other"${p?.customerCategory==='other'?' selected':''}>${lang==='en'?'Other':'غير ذلك'}</option></select></div><div class="field span-3"><label>${lang==='en'?'Client mobile number':'رقم جوال العميل'}</label><input id="pmClientPhone" type="tel" inputmode="tel" dir="ltr" value="${p?p.clientPhone||'':''}" placeholder="05XXXXXXXX"></div></div></section>
-    <section class="project-wizard-step" hidden><div class="project-wizard-intro"><h4>${lang==='en'?'Location and team':'الموقع والفريق'}</h4><p>${lang==='en'?'Project location and responsible team.':'موقع المشروع والجهات المسؤولة عنه.'}</p></div><div class="project-wizard-grid"><div class="field span-3"><label>${L.location} (AR)</label><input id="pmLocAr" value="${p?p.locationAr:''}"></div><div class="field span-3"><label>${L.location} (EN)</label><input id="pmLoc" dir="ltr" value="${p?p.location:''}"></div><div class="field span-2"><label>${lang==='en'?'Engineering tracking number':'رقم المتابعة الهندسي'}</label><input id="pmEngineeringTrackingNo" dir="ltr" value="${p?p.engineeringTrackingNo||'':''}"></div><div class="field span-2"><label>${lang==='en'?'Contractor name':'اسم المقاول'}</label><input id="pmManager" value="${p?p.manager:''}"></div><div class="field span-2"><label>${L.engineer}</label><input id="pmEngineer" value="${p?p.engineer:''}"></div></div></section>
+    <section class="project-wizard-step" hidden><div class="project-wizard-intro"><h4>${lang==='en'?'Location and team':'الموقع والفريق'}</h4><p>${lang==='en'?'Project location and responsible team.':'موقع المشروع والجهات المسؤولة عنه.'}</p></div><div class="project-wizard-grid"><div class="field span-3"><label>${L.location} (AR)</label><input id="pmLocAr" value="${p?p.locationAr:''}"></div><div class="field span-3"><label>${L.location} (EN)</label><input id="pmLoc" dir="ltr" value="${p?p.location:''}"></div><div class="field span-6"><label>${lang==='en'?'Location link':'رابط الموقع'}</label><input id="pmLocationUrl" type="url" dir="ltr" value="${escapeHtml(p?.locationUrl||'')}" placeholder="https://maps.google.com/..." autocomplete="url"></div><div class="field span-2"><label>${lang==='en'?'Engineering tracking number':'رقم المتابعة الهندسي'}</label><input id="pmEngineeringTrackingNo" dir="ltr" value="${p?p.engineeringTrackingNo||'':''}"></div><div class="field span-2"><label>${lang==='en'?'Contractor name':'اسم المقاول'}</label><input id="pmManager" value="${p?p.manager:''}"></div><div class="field span-2"><label>${L.engineer}</label><input id="pmEngineer" value="${p?p.engineer:''}"></div></div></section>
     <section class="project-wizard-step" hidden><div class="project-wizard-intro"><h4>${lang==='en'?'Contract and schedule':'العقد والجدول'}</h4><p>${lang==='en'?'Contract value and execution dates.':'قيمة العقد ومواعيد التنفيذ.'}</p></div><div class="project-wizard-grid"><div class="field span-2"><label>${L.contractNo}</label><input id="pmContractNo" dir="ltr" value="${p?p.contractNo:''}"></div><div class="field span-2"><label>${L.contractDate}</label><input type="date" id="pmContractDate" dir="ltr" value="${p?p.contractDate:''}"></div><div class="field span-2"><label>${L.contractValue} (SAR)</label><input type="number" id="pmContractValue" dir="ltr" value="${p?p.contractValue:''}"></div><div class="field span-2"><label>${L.startDate}</label><input type="date" id="pmStartDate" dir="ltr" value="${p?p.startDate:''}"></div><div class="field span-2"><label>${L.duration} (${lang==='en'?'days':'أيام'})</label><input type="number" id="pmDuration" dir="ltr" value="${p?p.duration:''}"></div><div class="field span-2"><label>${L.status}</label><select id="pmStatus">${PROJECT_STATUSES.map(s=>`<option value="${s}"${p&&p.status===s?' selected':''}>${getProjStatusLabel(s)}</option>`).join('')}</select></div></div></section>
     <section class="project-wizard-step" hidden><div class="project-wizard-intro"><h4>${lang==='en'?'Notes and payments':'الملاحظات والدفعات'}</h4><p>${lang==='en'?'Create the payment plan and add its notes.':'أنشئ خطة الدفعات وأضف ملاحظاتها.'}</p></div><div class="project-wizard-grid"><div class="field span-6"><div class="project-payment-plan"><div id="pmPaymentPlanRows">${projectPaymentPlanInputs(initialPaymentCount,initialPaymentPercents)}</div></div></div><div class="field span-6 project-notes-field"><label>${lang==='en'?'Payment notes':'ملاحظات الدفعات'}</label><textarea id="pmPayments" rows="3" placeholder="${lang==='en'?'Optional payment notes...':'ملاحظات إضافية للدفعات...'}">${p?p.payments||'':''}</textarea></div></div></section><section class="project-wizard-step" hidden><div class="project-wizard-intro"><h4>${lang==='en'?'Review project details':'مراجعة بيانات المشروع'}</h4><p>${lang==='en'?'Review all entries before saving the project.':'راجع جميع البيانات والملاحظات والدفعات قبل الحفظ.'}</p></div><div class="project-wizard-review" id="pmWizardReview"></div><div class="project-wizard-grid" style="margin-top:14px;"><div class="field span-3 project-notes-field"><label>${L.notes} (AR)</label><textarea id="pmNotesAr" rows="3">${p?p.notesAr||'':''}</textarea></div><div class="field span-3 project-notes-field"><label>${L.notes} (EN)</label><textarea id="pmNotes" dir="ltr" rows="3">${p?p.notes||'':''}</textarea></div></div></section></div><div class="project-wizard-actions"><button class="btn" type="button" onclick="this.closest('.modal-overlay').remove()">${lang==='en'?'Cancel':'إلغاء'}</button><span></span><button class="btn" type="button" id="pmWizardBack">${lang==='en'?'Back':'السابق'}</button><button class="btn btn-primary" type="button" id="pmWizardNext"></button></div></div>`;
   document.body.appendChild(overlay);
@@ -8540,7 +8588,7 @@ function saveProject(idx){
     p.clientPhone = get('pmClientPhone')||p.clientPhone; p.customerCategory = get('pmCustomerCategory')||p.customerCategory||'company';
     p.clientBy = get('pmClientBy'); p.clientByOther = p.clientBy==='other' ? get('pmClientByOther') : '';
     p.type = selectedType||p.type; p.typeAr = selectedType||p.typeAr;
-    p.location = get('pmLoc')||p.location; p.locationAr = get('pmLocAr')||p.locationAr;
+    p.location = get('pmLoc')||p.location; p.locationAr = get('pmLocAr')||p.locationAr; p.locationUrl = get('pmLocationUrl');
     p.engineeringTrackingNo = get('pmEngineeringTrackingNo')||p.engineeringTrackingNo; p.manager = get('pmManager')||p.manager;
     p.engineer = get('pmEngineer')||p.engineer; p.contractNo = get('pmContractNo')||p.contractNo;
     p.contractValue = parseFloat(get('pmContractValue'))||p.contractValue;
@@ -8553,7 +8601,7 @@ function saveProject(idx){
     projects.push({
       id: plannedProjectId, quoteId:quoteMatch?.quote.id||'',
       name, nameAr, client:get('pmClient'), clientAr:get('pmClientAr'), clientPhone:get('pmClientPhone'), customerCategory:get('pmCustomerCategory')||'company', clientBy:get('pmClientBy'), clientByOther:get('pmClientBy')==='other'?get('pmClientByOther'):'',
-      type:selectedType, typeAr:selectedType, location:get('pmLoc'), locationAr:get('pmLocAr'),
+      type:selectedType, typeAr:selectedType, location:get('pmLoc'), locationAr:get('pmLocAr'), locationUrl:get('pmLocationUrl'),
       engineeringTrackingNo:get('pmEngineeringTrackingNo'), manager:get('pmManager'), engineer:get('pmEngineer'),
       contractNo:get('pmContractNo'), contractFile:'', contractValue:parseFloat(get('pmContractValue'))||0,
       contractDate:get('pmContractDate'), startDate:get('pmStartDate'), duration:parseInt(get('pmDuration'))||30,
