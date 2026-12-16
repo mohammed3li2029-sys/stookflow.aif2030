@@ -349,6 +349,13 @@ function releaseDriveBlobs() {
   driveBlobs.forEach(promise=>promise.then(file=>URL.revokeObjectURL(file.url)).catch(()=>{}));
   driveBlobs.clear();
 }
+
+async function getAttachmentBlob(url) {
+  const resolved=driveFileId(url) ? (await driveFileBlob(url)).url : url;
+  const response=await fetch(resolved);
+  if(!response.ok) throw new Error("Unable to read attachment");
+  return response.blob();
+}
 if (supabase) supabase.auth.onAuthStateChange(()=>releaseDriveBlobs());
 
 // Images and download links keep stable, private references in saved records.
@@ -466,6 +473,7 @@ window.StockFlowBackend = {
   updateOwnUserProfile,
   saveQuoteAttachments,
   uploadFile,
+  getAttachmentBlob,
   deleteFile,
   isLegacyDataUrl,
   subscribeToTable
