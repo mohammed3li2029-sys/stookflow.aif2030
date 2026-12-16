@@ -274,6 +274,101 @@ function subscribeToTable(table, onChange) {
 
 const STORAGE_BUCKET = "stockflow-files";
 
+async function driveRequest(body) {
+  const session = await getSession();
+  if (!session?.access_token) throw new Error("Sign in required");
+  const headers = {Authorization:"Bearer "+session.access_token, apikey:cfg.anonKey};
+  if (!(body instanceof FormData)) headers["Content-Type"] = "application/json";
+  const response = await fetch(cfg.url+"/functions/v1/drive-files", {
+    method:"POST", headers,
+    body:body instanceof FormData ? body : JSON.stringify(body)
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(()=>({}));
+    throw new Error(result.error || "Drive operation failed");
+  }
+  return response;
+}
+
+function driveFileId(url) {
+  try {
+    const parsed = new URL(url);
+    const endpoint = new URL(cfg.url+"/functions/v1/drive-files");
+    return parsed.origin===endpoint.origin && parsed.pathname===endpoint.pathname
+      ? parsed.searchParams.get("file") : null;
+  } catch { return null; }
+}
+
+const driveBlobs = new Map();
+async function driveFileBlob(url) {
+  const id = driveFileId(url);
+  if (!id) throw new Error("Invalid Drive file");
+  if (!driveBlobs.has(id)) {
+    const pending = driveRequest({action:"read",id})
+      .then(response=>response.blob())
+      .then(blob=>({url:URL.createObjectURL(blob),type:blob.type}));
+    driveBlobs.set(id,pending);
+    pending.catch(()=>driveBlobs.delete(id));
+  }
+  return driveBlobs.get(id);
+}
+
+function releaseDriveBlobs() {
+  driveBlobs.forEach(promise=>promise.then(file=>URL.revokeObjectURL(file.url)).catch(()=>{}));
+  driveBlobs.clear();
+}
+if (supabase) supabase.auth.onAuthStateChange(()=>releaseDriveBlobs());
+
+// Images and download links keep stable, private references in saved records.
+// Their bytes are fetched with the current user's session only when displayed.
+const driveImages = new WeakMap();
+function loadDriveImages(root) {
+  const images = root instanceof HTMLImageElement ? [root] : root.querySelectorAll?.("img") || [];
+  for (const image of images) {
+    const url=image.getAttribute("src");
+    if (!driveFileId(url) || driveImages.get(image)===url) continue;
+    driveImages.set(image,url);
+    const placeholder="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+    image.src=placeholder;
+    driveFileBlob(url).then(file=>{
+      if(image.getAttribute("src")===placeholder && driveImages.get(image)===url) image.src=file.url;
+    }).catch(()=>{ image.alt="تعذر تحميل الصورة / Unable to load image"; });
+  }
+}
+const driveObserver = new MutationObserver(records=>{
+  for (const record of records) {
+    if(record.type==="attributes") loadDriveImages(record.target);
+    else record.addedNodes.forEach(node=>{ if(node instanceof Element) loadDriveImages(node); });
+  }
+});
+driveObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});
+loadDriveImages(document.body);
+
+document.addEventListener("click",async event=>{
+  const link=event.target.closest?.("a");
+  if(!link || !driveFileId(link.href)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const preview=!link.hasAttribute("download");
+  const popup=preview ? window.open("about:blank","_blank") : null;
+  if(popup) popup.opener=null;
+  try {
+    const file=await driveFileBlob(link.href);
+    const previewable=/^(application\/pdf|image\/(png|jpeg|gif|webp|bmp|avif))$/i.test(file.type);
+    if(popup && previewable) popup.location.replace(file.url);
+    else {
+      popup?.close();
+      const download=document.createElement("a");
+      download.href=file.url;
+      download.download=link.getAttribute("download")||link.textContent.trim()||"file";
+      download.click();
+    }
+  } catch {
+    popup?.close();
+    window.alert("تعذر فتح الملف. تحقق من صلاحية القسم والاتصال.\nUnable to open file. Check section access and connection.");
+  }
+},true);
+
 /**
  * Upload a File (from an <input type="file">) to Supabase Storage under
  * `folder/` (e.g. "inventory", "profile", "quotes", "projects"), using a
@@ -283,6 +378,15 @@ const STORAGE_BUCKET = "stockflow-files";
  */
 async function uploadFile(folder, file) {
   if (!supabase) return null;
+  const statusResponse = await driveRequest({action:"status"});
+  const driveStatus = await statusResponse.json();
+  if (driveStatus.connected) {
+    const form = new FormData();
+    form.append("folder", folder);
+    form.append("file", file);
+    const response = await driveRequest(form);
+    return response.json();
+  }
   const safeName = String(file.name || "file").replace(/[^\w.\-]+/g, "_");
   const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2,8)}_${safeName}`;
   const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(path, file, {

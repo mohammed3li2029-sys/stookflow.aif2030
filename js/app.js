@@ -120,7 +120,8 @@ async function uploadFileOrFallback(file, folder){
       const result = await window.StockFlowBackend.uploadFile(folder, file);
       if(result) return { url: result.url, path: result.path };
     }catch(err){
-      showToast(lang==='en' ? 'Upload failed, using local preview instead.' : 'فشل الرفع، تم استخدام معاينة محلية بدلاً منه.');
+      showToast(lang==='en' ? 'File upload failed. Please try again.' : 'تعذر حفظ المرفق. حاول مرة أخرى.');
+      throw err;
     }
   }
   // Demo mode, or upload failed: fall back to base64 (old behavior).
