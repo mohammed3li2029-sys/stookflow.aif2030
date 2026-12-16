@@ -6241,10 +6241,56 @@ function renderNotifications(){
 /* ===================================================================
    PAGE RENDER: SETTINGS
 =================================================================== */
+async function googleDriveConnectionRequest(action){
+  const session = await window.StockFlowBackend?.getSession();
+  if(!session?.access_token) throw new Error(lang==='en'?'Sign in again to connect Google Drive':'سجّل الدخول مجددًا لربط Google Drive');
+  const config = window.STOCKFLOW_SUPABASE_CONFIG;
+  const response = await fetch(config.url + '/functions/v1/drive-auth', {
+    method:'POST',
+    headers:{Authorization:'Bearer '+session.access_token, apikey:config.anonKey, 'Content-Type':'application/json'},
+    body:JSON.stringify({action})
+  });
+  const data = await response.json();
+  if(!response.ok) throw new Error(data.error || (lang==='en'?'Connection failed':'تعذر الاتصال'));
+  return data;
+}
+
+async function bindGoogleDriveConnection(){
+  const button = document.getElementById('connectGoogleDrive');
+  const status = document.getElementById('driveConnectionStatus');
+  if(!button || !status) return;
+  button.onclick = async () => {
+    button.disabled = true;
+    try{
+      const data = await googleDriveConnectionRequest('connect');
+      window.location.assign(data.url);
+    }catch(error){
+      status.textContent = error.message;
+      button.disabled = false;
+    }
+  };
+  try{
+    const data = await googleDriveConnectionRequest('status');
+    status.textContent = data.connected
+      ? (lang==='en'?'Connected to ':'متصل بحساب ') + data.account.account_email
+      : (data.configured ? (lang==='en'?'Ready to connect':'جاهز للربط') : (lang==='en'?'Google credentials are missing':'بيانات Google غير مكتملة'));
+    if(data.connected) button.textContent = lang==='en'?'Reconnect':'إعادة الربط';
+  }catch(error){
+    status.textContent = error.message;
+  }
+}
+
 function renderSettings(){
   const L = STR[lang];
   return `
   <div class="settings-grid">
+    ${isRootUser() ? `<div class="card">
+      <div class="card-title">Google Drive</div>
+      <div class="setting-row">
+        <div><div class="setting-title">${lang==='en'?'Factory file storage':'تخزين ملفات المصنع'}</div><div class="setting-sub" id="driveConnectionStatus" role="status">${lang==='en'?'Checking connection…':'جارٍ التحقق من الاتصال…'}</div></div>
+        <button type="button" class="btn btn-primary" id="connectGoogleDrive">${lang==='en'?'Connect Google Drive':'ربط Google Drive'}</button>
+      </div>
+    </div>` : ''}
     <div class="card">
       <div class="card-title" style="margin-bottom:6px;">${L.settings.appearance}</div>
       <div class="setting-row">
@@ -10214,6 +10260,7 @@ function postRenderHooks(page){
   }
   document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click', ()=>navigate(b.dataset.goto)));
   if(page==='settings'){
+    bindGoogleDriveConnection();
     document.getElementById('darkSwitch').addEventListener('click', toggleTheme);
     document.getElementById('setEn').addEventListener('click', ()=>{ if(lang!=='en'){lang='en';applyLang();} });
     document.getElementById('setAr').addEventListener('click', ()=>{ if(lang!=='ar'){lang='ar';applyLang();} });
