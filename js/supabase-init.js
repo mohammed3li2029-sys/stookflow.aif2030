@@ -236,6 +236,19 @@ async function updateOwnUserProfile(item) {
   if (!data) return { ok: false, error: new Error('Profile row was not found') };
   return { ok: true, data: data.data };
 }
+
+/** Confirm a committed attachment update without rewriting other quote fields. */
+async function saveQuoteAttachments(quoteId, attachments) {
+  if (!supabase || !successfullyLoadedTables.has("quotations")) {
+    throw new Error("Quotation data has not loaded");
+  }
+  const {data, error} = await supabase.rpc("save_quote_attachments", {
+    quote_id:safeKey(quoteId), attachments
+  });
+  if (error) throw error;
+  if (!data) throw new Error("Quotation attachment was not saved");
+  return data;
+}
 /** Run every pending debounced write immediately. Called when the page is
     being hidden/unloaded so a refresh or navigation that happens inside
     the debounce window doesn't silently drop the last edit. */
@@ -430,6 +443,7 @@ window.StockFlowBackend = {
   deleteRows,
   syncRow,
   updateOwnUserProfile,
+  saveQuoteAttachments,
   uploadFile,
   deleteFile,
   isLegacyDataUrl,
