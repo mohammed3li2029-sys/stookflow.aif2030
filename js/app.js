@@ -4432,19 +4432,20 @@ function mountQuoteFileCapsules(onlyQuoteId){
     const showFile=()=>{nameTxt.textContent=FILE_NAME;sizeTxt.textContent=FILE_SIZE;file.setAttribute('aria-label',(lang==='en'?'Download ':'تحميل ')+FILE_NAME);};
     const setEmpty=()=>{card.className='qcap-card empty';trash.classList.remove('open');busy=false;deleted=false;file.setAttribute('aria-label',ADD_TEXT);};
     const center=el=>{const r=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return{x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2};};
+    let displayedProgress=0;
     const renderProgress=progress=>{
-      const uploading=progress.phase==='uploading' && Number.isFinite(progress.fraction) && progress.fraction<1;
-      card.classList.toggle('real-progress',uploading);
-      card.classList.toggle('waiting',!uploading);
-      if(uploading){
-        const fraction=Math.max(0,Math.min(1,progress.fraction));
-        card.style.setProperty('--qcap-progress',String(176*(1-fraction)));
-        sizeTxt.textContent=Math.floor(fraction*100)+'%';
-      }else{
-        sizeTxt.textContent=progress.phase==='preparing'
-          ? (lang==='en'?'Preparing…':'جارٍ التجهيز…')
-          : (lang==='en'?'Saving…':'جارٍ الحفظ…');
+      // Reserve the final segment for Drive storage and the database commit.
+      // Network byte progress alone cannot confirm that the file is saved.
+      if(progress.phase==='complete') displayedProgress=1;
+      else if(progress.phase==='saving') displayedProgress=Math.max(displayedProgress,.9);
+      else if(progress.phase==='uploading' && Number.isFinite(progress.fraction)){
+        displayedProgress=Math.max(displayedProgress,Math.min(.9,Math.max(0,progress.fraction)*.9));
       }
+      card.classList.add('real-progress');
+      card.style.setProperty('--qcap-progress',String(176*(1-displayedProgress)));
+      sizeTxt.textContent=progress.phase==='saving'
+        ? (lang==='en'?'Saving…':'جارٍ الحفظ…')
+        : Math.floor(displayedProgress*100)+'%';
     };
     const onProgress=progress=>{
       const entry=pendingQuoteAttachments.get(quote.id);
@@ -4485,7 +4486,9 @@ function mountQuoteFileCapsules(onlyQuoteId){
       renderProgress({phase:'preparing'});
       try{
         await onAdd(f);
-        card.classList.remove('real-progress','waiting');
+        onProgress({phase:'complete'});
+        await sleep(reduce?0:140);
+        card.classList.remove('real-progress');
         sizeTxt.textContent=FILE_SIZE;
         card.classList.add('upok');
         await sleep(reduce?50:700);

@@ -4067,7 +4067,6 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 
 /* Compact table fit: keep the reference motion, with room for the Arabic label. */
 .qcap-card.up.real-progress .qcap-ring{stroke-dashoffset:var(--qcap-progress,176);transition:stroke-dashoffset 100ms linear;}
-.qcap-card.up.waiting .qcap-ring{stroke-dasharray:44 132;stroke-dashoffset:0;animation:qcap-spin 850ms linear infinite;transition:none;}
 .qcap-holder,.qcap-card{height:38px}.qcap-card.empty{max-width:112px}
 
 /* Keep the file capsule legible and consistent with the system dark theme. */
