@@ -114,10 +114,10 @@ function silentReplace(targetArray, items){
    Returns { url, path } — `path` is null in demo mode / on fallback,
    since there's nothing in Storage to delete later in that case.
 =================================================================== */
-async function uploadFileOrFallback(file, folder){
+async function uploadFileOrFallback(file, folder, onProgress){
   if(window.StockFlowBackend && window.StockFlowBackend.enabled){
     try{
-      const result = await window.StockFlowBackend.uploadFile(folder, file);
+      const result = await window.StockFlowBackend.uploadFile(folder, file, onProgress);
       if(result) return { url: result.url, path: result.path };
     }catch(err){
       showToast(lang==='en' ? 'File upload failed. Please try again.' : 'تعذر حفظ المرفق. حاول مرة أخرى.');
@@ -317,7 +317,15 @@ async function setupRealtimeSync(){
   ];
 
   arrayTables.forEach(([table, arr]) => {
-    const unsub = window.StockFlowBackend.subscribeToTable(table, () => {
+    const unsub = window.StockFlowBackend.subscribeToTable(table, payload => {
+      if(table==='quotations' && payload?.eventType==='UPDATE'){
+        const id=payload.new?.id;
+        const expected=quoteAttachmentEchoes.get(id);
+        if(expected && quoteAttachmentSignature(payload.new?.data?.attachments)===expected){
+          quoteAttachmentEchoes.delete(id);
+          return;
+        }
+      }
       _debouncedReload(table, async () => {
         const items = await window.StockFlowBackend.loadCollection(table);
         if(!items) return;
@@ -4381,6 +4389,10 @@ function quoteFileCapsuleMarkup(){
 }
 
 const pendingQuoteAttachments = new Map();
+const quoteAttachmentEchoes = new Map();
+function quoteAttachmentSignature(attachments){
+  return JSON.stringify((attachments||[]).map(file=>[file.name,file.data,file.type,file.size]));
+}
 window.addEventListener('beforeunload', event => {
   if(!pendingQuoteAttachments.size) return;
   event.preventDefault();
@@ -4390,17 +4402,28 @@ window.addEventListener('beforeunload', event => {
 async function persistQuoteAttachments(quoteId, attachments){
   const backend = window.StockFlowBackend;
   if(backend?.enabled){
-    const saved = await backend.saveQuoteAttachments(quoteId, attachments);
-    attachments = saved.attachments;
+    const signature=quoteAttachmentSignature(attachments);
+    quoteAttachmentEchoes.set(quoteId,signature);
+    try{
+      const saved = await backend.saveQuoteAttachments(quoteId, attachments);
+      attachments = saved.attachments;
+    }catch(error){
+      quoteAttachmentEchoes.delete(quoteId);
+      throw error;
+    }
+    setTimeout(()=>{
+      if(quoteAttachmentEchoes.get(quoteId)===signature) quoteAttachmentEchoes.delete(quoteId);
+    },30000);
   }
   const current = quotations.find(item=>item.id===quoteId);
   if(current) current.attachments = attachments;
 }
 
-function mountQuoteFileCapsules(){
+function mountQuoteFileCapsules(onlyQuoteId){
   document.querySelectorAll('#quoteTbody tr.data-quote-row').forEach(row=>{
     const quoteIdx=Number(row.dataset.pageIdx), quote=quotations[quoteIdx], cell=row.children[9];
     if(!quote||!cell)return;
+    if(onlyQuoteId && quote.id!==onlyQuoteId)return;
     cell.innerHTML=quoteFileCapsuleMarkup();
     const stage=cell.querySelector('.qcap-stage'),card=stage.querySelector('.qcap-card'),ico=stage.querySelector('.qcap-ico'),trash=stage.querySelector('.qcap-trash'),file=stage.querySelector('.qcap-file'),picker=stage.querySelector('.qcap-picker'),nameTxt=stage.querySelector('.qcap-fname b'),sizeTxt=stage.querySelector('.qcap-fname small'),addTxt=stage.querySelector('.qcap-add-text'),delTxt=stage.querySelector('.qcap-deleted-text');
     const attachment=Array.isArray(quote.attachments)&&quote.attachments.length?quote.attachments[0]:null;
@@ -4409,8 +4432,29 @@ function mountQuoteFileCapsules(){
     const showFile=()=>{nameTxt.textContent=FILE_NAME;sizeTxt.textContent=FILE_SIZE;file.setAttribute('aria-label',(lang==='en'?'Download ':'تحميل ')+FILE_NAME);};
     const setEmpty=()=>{card.className='qcap-card empty';trash.classList.remove('open');busy=false;deleted=false;file.setAttribute('aria-label',ADD_TEXT);};
     const center=el=>{const r=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return{x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2};};
+    const renderProgress=progress=>{
+      const uploading=progress.phase==='uploading' && Number.isFinite(progress.fraction) && progress.fraction<1;
+      card.classList.toggle('real-progress',uploading);
+      card.classList.toggle('waiting',!uploading);
+      if(uploading){
+        const fraction=Math.max(0,Math.min(1,progress.fraction));
+        card.style.setProperty('--qcap-progress',String(176*(1-fraction)));
+        sizeTxt.textContent=Math.floor(fraction*100)+'%';
+      }else{
+        sizeTxt.textContent=progress.phase==='preparing'
+          ? (lang==='en'?'Preparing…':'جارٍ التجهيز…')
+          : (lang==='en'?'Saving…':'جارٍ الحفظ…');
+      }
+    };
+    const onProgress=progress=>{
+      const entry=pendingQuoteAttachments.get(quote.id);
+      if(!entry)return;
+      entry.progress=progress;
+      entry.render?.(progress);
+    };
     const onAdd=async f=>{
-      const uploaded=await uploadFileOrFallback(f,'quotes');
+      const uploaded=await uploadFileOrFallback(f,'quotes',onProgress);
+      onProgress({phase:'saving'});
       await persistQuoteAttachments(quote.id,[{name:f.name,data:uploaded.url,type:f.type,size:fmt(f.size)}]);
       FILE_URL=uploaded.url;
     };
@@ -4424,6 +4468,8 @@ function mountQuoteFileCapsules(){
       showFile();
       card.classList.remove('empty');
       card.classList.add('up');
+      pending.render=renderProgress;
+      renderProgress(pending.progress);
     }
     async function add(f){
       if(busy||pendingQuoteAttachments.has(quote.id)||!card.classList.contains('empty'))return;
@@ -4432,12 +4478,15 @@ function mountQuoteFileCapsules(){
       FILE_SIZE=fmt(f.size);
       const preview=URL.createObjectURL(f);
       FILE_URL=preview;
-      pendingQuoteAttachments.set(quote.id,{name:FILE_NAME,size:FILE_SIZE});
+      pendingQuoteAttachments.set(quote.id,{name:FILE_NAME,size:FILE_SIZE,progress:{phase:'preparing'},render:renderProgress});
       showFile();
       card.classList.add('up');
       card.classList.remove('empty');
+      renderProgress({phase:'preparing'});
       try{
-        await Promise.all([onAdd(f),sleep(reduce?50:980)]);
+        await onAdd(f);
+        card.classList.remove('real-progress','waiting');
+        sizeTxt.textContent=FILE_SIZE;
         card.classList.add('upok');
         await sleep(reduce?50:700);
         card.classList.remove('up','upok');
@@ -4450,7 +4499,7 @@ function mountQuoteFileCapsules(){
         pendingQuoteAttachments.delete(quote.id);
         busy=false;
         if(!card.isConnected && currentPage==='sales' && salesView==='quotes'){
-          renderQuoteRows(document.getElementById('quoteSearch')?.value||'',document.getElementById('quoteFilterStatus')?.value||'');
+          mountQuoteFileCapsules(quote.id);
         }
       }
     }

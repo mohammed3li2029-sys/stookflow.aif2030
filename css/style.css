@@ -4066,6 +4066,8 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .qcap-card.up .qcap-g-file{opacity:0;transform:scale(.6)}.qcap-card.up .qcap-g-up{opacity:1;transform:none}.qcap-card.up .qcap-ring{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset 900ms linear}.qcap-card.upok .qcap-g-up{opacity:0;transform:scale(.6)}.qcap-card.upok .qcap-g-ok{opacity:1;transform:none}.qcap-card.up.upok .qcap-ring{opacity:0;transition:opacity 200ms}.qcap-fly{position:absolute;left:0;top:0;width:16px;height:16px;pointer-events:none;z-index:5;color:var(--qcap-ink);will-change:transform}.qcap-fly svg{width:16px;height:16px}@media (prefers-reduced-motion:reduce){.qcap-card,.qcap-file,.qcap-ico,.qcap-trash,.qcap-lid,.qcap-fname,.qcap-deleted-text,.qcap-ico>svg{transition-duration:1ms!important}.qcap-card.busy .qcap-spin{animation:none}}
 
 /* Compact table fit: keep the reference motion, with room for the Arabic label. */
+.qcap-card.up.real-progress .qcap-ring{stroke-dashoffset:var(--qcap-progress,176);transition:stroke-dashoffset 100ms linear;}
+.qcap-card.up.waiting .qcap-ring{stroke-dasharray:44 132;stroke-dashoffset:0;animation:qcap-spin 850ms linear infinite;transition:none;}
 .qcap-holder,.qcap-card{height:38px}.qcap-card.empty{max-width:112px}
 
 /* Keep the file capsule legible and consistent with the system dark theme. */

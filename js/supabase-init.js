@@ -279,7 +279,7 @@ function subscribeToTable(table, onChange) {
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table },
-      () => onChange()
+      payload => onChange(payload)
     )
     .subscribe();
   return () => { try { supabase.removeChannel(channel); } catch (e) {} };
@@ -287,11 +287,30 @@ function subscribeToTable(table, onChange) {
 
 const STORAGE_BUCKET = "stockflow-files";
 
-async function driveRequest(body) {
+async function driveRequest(body, onProgress) {
   const session = await getSession();
   if (!session?.access_token) throw new Error("Sign in required");
   const headers = {Authorization:"Bearer "+session.access_token, apikey:cfg.anonKey};
   if (!(body instanceof FormData)) headers["Content-Type"] = "application/json";
+  if(body instanceof FormData && onProgress){
+    return new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest();
+      xhr.open("POST",cfg.url+"/functions/v1/drive-files");
+      Object.entries(headers).forEach(([key,value])=>xhr.setRequestHeader(key,value));
+      xhr.upload.onprogress=event=>onProgress({
+        phase:"uploading", fraction:event.lengthComputable ? event.loaded/event.total : null
+      });
+      xhr.upload.onload=()=>onProgress({phase:"saving"});
+      xhr.onload=()=>{
+        if(xhr.status>=200 && xhr.status<300){
+          resolve(new Response(xhr.responseText,{status:xhr.status,headers:{"Content-Type":"application/json"}}));
+        }else reject(new Error("Drive upload failed"));
+      };
+      xhr.onerror=()=>reject(new Error("Drive upload failed"));
+      xhr.onabort=()=>reject(new Error("Drive upload interrupted"));
+      xhr.send(body);
+    });
+  }
   const response = await fetch(cfg.url+"/functions/v1/drive-files", {
     method:"POST", headers,
     body:body instanceof FormData ? body : JSON.stringify(body)
@@ -389,18 +408,20 @@ document.addEventListener("click",async event=>{
  * if Supabase isn't configured (caller should fall back to demo/local
  * behavior in that case).
  */
-async function uploadFile(folder, file) {
+async function uploadFile(folder, file, onProgress) {
   if (!supabase) return null;
+  onProgress?.({phase:"preparing"});
   const statusResponse = await driveRequest({action:"status"});
   const driveStatus = await statusResponse.json();
   if (driveStatus.connected) {
     const form = new FormData();
     form.append("folder", folder);
     form.append("file", file);
-    const response = await driveRequest(form);
+    const response = await driveRequest(form,onProgress);
     return response.json();
   }
   const safeName = String(file.name || "file").replace(/[^\w.\-]+/g, "_");
+  onProgress?.({phase:"saving"});
   const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2,8)}_${safeName}`;
   const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(path, file, {
     cacheControl: "3600",
