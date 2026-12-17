@@ -8204,10 +8204,14 @@ function renderDocuments(){
   const L = STR[lang];
   return `<div data-page="docs">
     ${liquidSortHTMLDefs()}
+    <div class="docs-page-header">
     <div class="docs-page-tabs" id="docsPageTabs" role="tablist">
       <button class="docs-page-tab ${docsTab==='crane'?'active':''}" role="tab" aria-selected="${docsTab==='crane'}" onclick="docsSetTab('crane')">${lang==='en'?'Crane Works':'أعمال الكرين'} <span>${allCraneWorks('crane').length}</span></button>
       <button class="docs-page-tab ${docsTab==='truck'?'active':''}" role="tab" aria-selected="${docsTab==='truck'}" onclick="docsSetTab('truck')">${lang==='en'?'Shipping Material Truck':'شحن المواد بالشاحنات'} <span>${allCraneWorks('truck').length}</span></button>
       <button class="docs-page-tab ${docsTab==='delivery'?'active':''}" role="tab" aria-selected="${docsTab==='delivery'}" onclick="docsSetTab('delivery')">${lang==='en'?'Delivery Notices':'إشعارات التسليم'} <span>${deliveryNotices.length}</span></button><i class="docs-page-tab-glide" aria-hidden="true"></i>
+    </div>
+    ${docsTab==='crane'||docsTab==='truck'?`<img class="docs-page-illustration" src="assets/${docsTab==='truck'?'truck':'crane'}-watermark.png" alt="${docsTab==='truck'?(lang==='en'?'Material transport truck':'شاحنة نقل المواد'):(lang==='en'?'Crane':'كرين')}" decoding="async">`:''}
+    ${docsTab==='delivery'?`<img class="docs-page-illustration docs-delivery-illustration" src="assets/delivery-notice-illustration.png" alt="${lang==='en'?'Delivery notice and materials':'إشعار تسليم المواد'}" decoding="async">`:''}
     </div>
     ${docsTab === 'delivery' ? renderDeliveryNotices() : `
     <div class="docs-toolbar">
