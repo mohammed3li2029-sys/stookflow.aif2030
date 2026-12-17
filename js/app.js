@@ -7294,8 +7294,8 @@ function getCraneWorks(p){
   return p.works;
 }
 
-function craneText(){
-  return lang==='en' ? {
+function craneText(kind='crane'){
+  const text = lang==='en' ? {
     newWork:'New Work Sheet', editWork:'Edit Work Sheet', works:'Crane Works', noWorks:'No work sheets yet',
     issueDate:'Issue Date', workDate:'Work Date', projectNo:'Project No.', supervisor:'Site Supervisor',
     projectName:'Project Name', workType:'Work Type', location:'Work Location', weight:'Crane Weight',
@@ -7320,6 +7320,15 @@ function craneText(){
     workDateCol:'تاريخ العمل', locationCol:'موقع العمل', typeCol:'نوع العمل', nameCol:'اسم المشروع',
     descPh:'وصف العمل...', actions:'إجراءات'
   };
+  if(kind==='truck') return {...text,isTruck:true,
+    title:lang==='en'?'Shipping Material Truck':'شحن المواد بالشاحنات',
+    newWork:lang==='en'?'New Truck Shipment':'شحنة جديدة',
+    editWork:lang==='en'?'Edit Truck Shipment':'تعديل الشحنة',
+    weight:lang==='en'?'Truck Cargo Type':'نوع حمولة الشاحنة',
+    plate:lang==='en'?'Plate No.':'رقم اللوحة',
+    saved:lang==='en'?'Shipment saved!':'تم حفظ الشحنة!',
+    updated:lang==='en'?'Shipment updated!':'تم تعديل الشحنة!'};
+  return text;
 }
 
 function renderCraneWorksList(p, idx){
@@ -7337,7 +7346,7 @@ function renderCraneWorksList(p, idx){
     ${pageRows.map(({w, i}) => `<tr>
       <td>${i + 1}</td>
       <td>${escapeHtml(w.projectName||'—')}</td>
-      <td>${escapeHtml(cwWorkTypeLabel(w.workType)||'—')}</td>
+      <td>${escapeHtml((w.documentType==='truck'?truckCargoSummary(w):cwWorkTypeLabel(w.workType))||'—')}</td>
       <td>${escapeHtml(w.location||'—')}</td>
       <td>${escapeHtml(w.workDate||'—')}</td>
       <td><span class="cat-tag">${(w.items||[]).length}</span></td>
@@ -7356,6 +7365,28 @@ function pgRefreshCraneWorks(){
   if(!body || currentProjectIdx == null) return;
   const p = projects[currentProjectIdx];
   if(p) body.innerHTML = renderProjDocsTab(p, currentProjectIdx, STR[lang].projects);
+}
+
+const TRUCK_CARGO_TYPES = [
+  ['steel-structure','Steel Structure','هياكل حديدية'],
+  ['equipment','Equipment','معدات'],
+  ['forklift','Forklift','رافعة شوكية'],
+  ['roof-materials','Roof Materials','مواد الأسقف']
+];
+function truckCargoLabel(value){
+  const option=TRUCK_CARGO_TYPES.find(item=>item[0]===value);
+  return option ? option[lang==='en'?1:2] : '';
+}
+function truckCargoSummary(work){
+  const label=truckCargoLabel(work.cargoType);
+  return label && work.cargoType==='roof-materials' && work.roofType
+    ? label+' — '+work.roofType : label;
+}
+function toggleTruckRoofType(value){
+  const field=document.getElementById('cwRoofTypeField');
+  if(!field)return;
+  field.hidden=value!=='roof-materials';
+  if(field.hidden)selSetValue('cwRoofType','');
 }
 
 function cwField(id, label, val, type, extra){
@@ -7454,9 +7485,9 @@ function cwItemRow(it, n, T){
   return `<tr>
     <td class="cw-ri">${n}</td>
     <td><input type="text" data-f="desc" value="${escapeHtml(it.desc||'')}" placeholder="${T.descPh}"></td>
-    <td><input type="time" data-f="start" value="${escapeHtml(it.start||'')}"></td>
+    ${T.isTruck?'':`<td><input type="time" data-f="start" value="${escapeHtml(it.start||'')}"></td>
     <td><input type="time" data-f="end" value="${escapeHtml(it.end||'')}"></td>
-    <td><input type="text" data-f="hours" value="${escapeHtml(it.hours||'')}" placeholder="0" inputmode="decimal"></td>
+    <td><input type="text" data-f="hours" value="${escapeHtml(it.hours||'')}" placeholder="0" inputmode="decimal"></td>`}
     <td class="cw-rdel"><button type="button" title="${T.del}" onclick="cwRemoveRow(this)">${ICONS.x}</button></td>
   </tr>`;
 }
@@ -7473,7 +7504,7 @@ function cwRenumberRows(){
 function cwAddRow(){
   const body = document.getElementById('cwItemsBody');
   if(!body) return;
-  body.insertAdjacentHTML('beforeend', cwItemRow({}, body.querySelectorAll('tr').length+1, craneText()));
+  body.insertAdjacentHTML('beforeend', cwItemRow({}, body.querySelectorAll('tr').length+1, craneText(body.dataset.documentType)));
   cwWireRows();
   cwRenumberRows();
   const rows = body.querySelectorAll('tr');
@@ -7770,23 +7801,25 @@ function collectCraneForm(){
   const body = document.getElementById('cwItemsBody');
   const items = body ? [...body.querySelectorAll('tr')].map(tr => {
     const v = f => tr.querySelector(`[data-f="${f}"]`)?.value?.trim() || '';
-    return { desc:v('desc'), start:v('start'), end:v('end'), hours:v('hours') };
+    return body.dataset.documentType==='truck' ? {desc:v('desc')} : { desc:v('desc'), start:v('start'), end:v('end'), hours:v('hours') };
   }).filter(it => it.desc || it.start || it.end || it.hours) : [];
   return {
     issueDate:g('cwIssueDate'), workDate:g('cwWorkDate'), projectNo:g('cwProjectNo'),
     supervisor:g('cwSupervisor'), projectName:g('cwProjectName'), workType:g('cwWorkType'),
     location:g('cwLocation'), weight:g('cwWeight'), driver:g('cwDriver'),
-    contact:g('cwContact'), preparedBy:g('cwPreparedBy'), items
+    contact:g('cwContact'), plateNumber:g('cwPlateNumber'), preparedBy:g('cwPreparedBy'), items,
+    ...(body?.dataset.documentType==='truck'?{cargoType:g('cwCargoType'),roofType:g('cwCargoType')==='roof-materials'?g('cwRoofType'):''}:{})
   };
 }
 
-function showCraneWorkModal(idx, wi){
+function showCraneWorkModal(idx, wi, kind='crane'){
   const standalone = idx === -1;
   const p = standalone ? null : projects[idx];
   if(!standalone && !p) return;
   const works = standalone ? standaloneWorks : getCraneWorks(p);
-  const T = craneText();
   const editing = (wi!==undefined && wi!==null) ? works[wi] : null;
+  kind = editing ? (editing.documentType||'crane') : kind;
+  const T = craneText(kind);
   const today = new Date().toISOString().split('T')[0];
   // "Prepared by" is stamped from the signed-in account: the current user on
   // create, the original creator when editing. Never typed by hand.
@@ -7811,11 +7844,13 @@ function showCraneWorkModal(idx, wi){
       ${cwField('cwProjectNo', T.projectNo, w.projectNo, 'text', 'dir="ltr"')}
       ${selField({id:'cwSupervisor', label:T.supervisor, value:cwSupervisorValue(w.supervisor), options:cwSupervisorOptions(), format:cwSupervisorLabel})}
       ${cwField('cwProjectName', T.projectName, w.projectName, 'text')}
-      ${selField({id:'cwWorkType', label:T.workType, value:cwWorkTypeValue(w.workType), options:cwWorkTypeOptions()})}
+      ${T.isTruck?'':selField({id:'cwWorkType', label:T.workType, value:cwWorkTypeValue(w.workType), options:cwWorkTypeOptions()})}
       ${cwField('cwLocation', T.location, w.location, 'text')}
-      ${selField({id:'cwWeight', label:T.weight, value:cwWeightValue(w.weight), options:cwTonsOptions()})}
+      ${T.isTruck?selField({id:'cwCargoType',label:T.weight,value:w.cargoType||'',options:TRUCK_CARGO_TYPES.map(option=>[option[0],option[lang==='en'?1:2]]),onChange:toggleTruckRoofType}):selField({id:'cwWeight', label:T.weight, value:cwWeightValue(w.weight), options:cwTonsOptions()})}
+      ${T.isTruck?`<div id="cwRoofTypeField"${w.cargoType==='roof-materials'?'':' hidden'}>${selField({id:'cwRoofType',label:lang==='en'?'Roof Material Type':'نوع مواد الأسقف',value:w.roofType||'',options:[['CS','CS'],['SP','SP']]})}</div>`:''}
       ${cwField('cwDriver', T.driver, w.driver, 'text')}
       ${cwField('cwContact', T.contact, w.contact, 'tel', 'dir="ltr"')}
+      ${T.isTruck?cwField('cwPlateNumber',T.plate,w.plateNumber,'text'):''}
       ${cwField('cwPreparedBy', T.preparedBy, creatorName, 'text', 'readonly class="cw-ro"')}
     </div>
     <div class="cw-items-bar">
@@ -7824,8 +7859,8 @@ function showCraneWorkModal(idx, wi){
     </div>
     <div class="cw-items-wrap">
       <table class="cw-items">
-        <thead><tr><th>${T.no}</th><th>${T.desc}</th><th>${T.start}</th><th>${T.end}</th><th>${T.hours}</th><th></th></tr></thead>
-        <tbody id="cwItemsBody">${items.map((it,i) => cwItemRow(it, i+1, T)).join('')}</tbody>
+        <thead><tr><th>${T.no}</th><th>${T.desc}</th>${T.isTruck?'':`<th>${T.start}</th><th>${T.end}</th><th>${T.hours}</th>`}<th></th></tr></thead>
+        <tbody id="cwItemsBody" data-document-type="${kind}">${items.map((it,i) => cwItemRow(it, i+1, T)).join('')}</tbody>
       </table>
     </div>
     <div class="modal-actions">
@@ -7840,6 +7875,7 @@ function showCraneWorkModal(idx, wi){
   setTimeout(() => document.getElementById('cwProjectName')?.focus(), 50);
   document.getElementById('cwSave')?.addEventListener('click', () => {
     const data = collectCraneForm();
+    data.documentType=kind;
     if(!data.projectName){ showToast(T.needName); return; }
     const now = new Date().toISOString();
     const who = cwActorName();
@@ -7857,7 +7893,7 @@ function showCraneWorkModal(idx, wi){
       Object.assign(editing, data, { updatedAt: now });
     } else {
       works.push(Object.assign({
-        id:'CW-'+Date.now().toString(36).toUpperCase(),
+        id:(T.isTruck?'TRK-':'CW-')+Date.now().toString(36).toUpperCase(),
         createdAt: now,
         createdBy: currentActorStamp(who, now),
         edits: []
@@ -7906,14 +7942,14 @@ function cwInitials(name){
 }
 
 function buildCraneSheet(p, w){
-  const T = craneText();
+  const T = craneText(w.documentType);
   const items = (w.items && w.items.length) ? w.items : [{}];
   const rows = items.map((it,i) => `<tr>
       <td class="cw-td-idx">${i+1}</td>
       <td>${escapeHtml(it.desc||'')}</td>
-      <td class="cw-td-time">${escapeHtml(it.start||'')}</td>
+      ${T.isTruck?'':`<td class="cw-td-time">${escapeHtml(it.start||'')}</td>
       <td class="cw-td-time">${escapeHtml(it.end||'')}</td>
-      <td class="cw-td-hours">${escapeHtml(it.hours||'')}</td>
+      <td class="cw-td-hours">${escapeHtml(it.hours||'')}</td>`}
     </tr>`).join('');
   const creator = cwCreatorOf(w);
   const lastEdit = (w && Array.isArray(w.edits) && w.edits.length)
@@ -7925,7 +7961,13 @@ function buildCraneSheet(p, w){
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(lang==='en'?'en-GB':'ar-SA');
   };
   const workNo = w.id || w.projectNo || '—';
-  return `<div class="cw-sheet" dir="${lang==='en'?'ltr':'rtl'}" lang="${lang==='en'?'en':'ar'}">
+  const truckInfo = [
+    [T.projectNo,w.projectNo], [T.supervisor,cwSupervisorLabel(w.supervisor)],
+    [T.projectName,w.projectName], [T.weight,truckCargoLabel(w.cargoType)],
+    ...(w.cargoType==='roof-materials'?[[lang==='en'?'Roof Material Type':'نوع مواد الأسقف',w.roofType]]:[]),
+    [T.location,w.location], [T.plate,w.plateNumber], [T.driver,w.driver], [T.contact,w.contact]
+  ];
+  return `<div class="cw-sheet${T.isTruck?' truck-sheet':''}" dir="${lang==='en'?'ltr':'rtl'}" lang="${lang==='en'?'en':'ar'}">
     <header class="cw-head">
       <span class="cw-logo-box">
         <img class="cw-logo" src="assets/aif-logo.png" alt="شعار AIF" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
@@ -7935,11 +7977,12 @@ function buildCraneSheet(p, w){
         <b>${T.org}</b>
         <span>${T.orgEn}</span>
       </div>
-      <div class="cw-doc-title"><small>${lang==='en'?'OPERATIONS DOCUMENT':'نموذج تشغيلي'}</small><h1>${T.title}</h1><span>${lang==='en'?'Crane Work Sheet':'نموذج أعمال الكرين'}</span></div>
+      <div class="cw-doc-title"><small>${lang==='en'?'OPERATIONS DOCUMENT':'نموذج تشغيلي'}</small><h1>${T.title}</h1><span>${T.isTruck?(lang==='en'?'Material Shipment':'نموذج شحن المواد'):(lang==='en'?'Crane Work Sheet':'نموذج أعمال الكرين')}</span></div>
     </header>
     <div class="cw-rule"></div>
     <div class="cw-document-meta"><div><span>${lang==='en'?'Work sheet no.':'رقم النموذج'}</span><b class="is-ltr">${escapeHtml(workNo)}</b></div><div><span>${T.issueDate}</span><b class="is-ltr">${escapeHtml(w.issueDate||'—')}</b></div><div><span>${T.workDate}</span><b class="is-ltr">${escapeHtml(w.workDate||'—')}</b></div></div>
     <section class="cw-info-section"><div class="cw-section-title">${lang==='en'?'Work details':'بيانات العمل'}</div><div class="cw-grid">
+      ${T.isTruck?truckInfo.map(([label,value],index)=>`<div class="cw-gl">${label}</div><div class="cw-gf"${index===truckInfo.length-1 && truckInfo.length%2?' style="grid-column:span 3;"':''}>${escapeHtml(value||'—')}</div>`).join(''):`
       <div class="cw-gl">${T.projectNo}</div><div class="cw-gf is-ltr">${escapeHtml(w.projectNo||'')}</div>
       <div class="cw-gl">${T.supervisor}</div><div class="cw-gf">${escapeHtml(cwSupervisorLabel(w.supervisor))}</div>
       <div class="cw-gl">${T.projectName}</div><div class="cw-gf">${escapeHtml(w.projectName||'')}</div>
@@ -7948,19 +7991,20 @@ function buildCraneSheet(p, w){
       <div class="cw-gl">${T.weight}</div><div class="cw-gf">${escapeHtml(cwWeightLabel(w.weight))}</div>
       <div class="cw-gl">${T.driver}</div><div class="cw-gf">${escapeHtml(w.driver||'')}</div>
       <div class="cw-gl">${T.contact}</div><div class="cw-gf is-ltr">${escapeHtml(w.contact||'')}</div>
+      `}
     </div></section>
     <section class="cw-tbl-wrap"><div class="cw-section-title">${T.items}</div>
       <table class="cw-tbl">
         <thead><tr>
           <th class="cw-th-idx">${T.no}</th><th>${T.desc}</th>
-          <th class="cw-th-time">${T.start}</th><th class="cw-th-time">${T.end}</th>
-          <th class="cw-th-hours">${T.hours}</th>
+          ${T.isTruck?'':`<th class="cw-th-time">${T.start}</th><th class="cw-th-time">${T.end}</th>
+          <th class="cw-th-hours">${T.hours}</th>`}
         </tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </section>
-    <img class="cw-watermark" src="assets/crane-watermark.png" alt="">
-    <footer class="cw-foot"><span>${T.preparedBy}: <b>${escapeHtml(creator||'—')}</b>${auditDate(w.createdAt||w.createdBy?.at)?` <em>(${auditDate(w.createdAt||w.createdBy?.at)})</em>`:''}</span>${lastEdit?`<span>${T.editedBy}: <b>${escapeHtml(lastEdit.name)}</b>${auditDate(lastEdit.at)?` <em>(${auditDate(lastEdit.at)})</em>`:''}</span>`:''}<span class="cw-foot-brand">AIF · ${lang==='en'?'Crane Operations':'عمليات الكرين'}</span></footer>
+    <img class="cw-watermark${T.isTruck?' truck-watermark':''}" src="assets/${T.isTruck?'truck':'crane'}-watermark.png" alt="">
+    <footer class="cw-foot"><span>${T.preparedBy}: <b>${escapeHtml(creator||'—')}</b>${auditDate(w.createdAt||w.createdBy?.at)?` <em>(${auditDate(w.createdAt||w.createdBy?.at)})</em>`:''}</span>${lastEdit?`<span>${T.editedBy}: <b>${escapeHtml(lastEdit.name)}</b>${auditDate(lastEdit.at)?` <em>(${auditDate(lastEdit.at)})</em>`:''}</span>`:''}<span class="cw-foot-brand">AIF · ${T.isTruck?(lang==='en'?'Material Shipping':'شحن المواد'):(lang==='en'?'Crane Operations':'عمليات الكرين')}</span></footer>
   </div>`;
 }
 
@@ -8057,7 +8101,8 @@ function printCraneWork(idx, wi){
   };
   window.addEventListener('afterprint', cleanup);
   setTimeout(cleanup, 60000);   // guard: some browsers skip afterprint
-  setTimeout(() => window.print(), 80);
+  Promise.all([...host.querySelectorAll('img')].map(image=>image.decode().catch(()=>{})))
+    .then(()=>{ if(!done) requestAnimationFrame(()=>window.print()); });
 }
 
 /* ===================================================================
@@ -8075,7 +8120,7 @@ function printCraneWork(idx, wi){
    nav icon; the nav CSS sizes it to 18x18. */
 
 function docsText(){
-  return lang==='en' ? {
+  const text = lang==='en' ? {
     nav:'Documents', title:'Documents', sub:'Crane work sheets from all projects',
     newWork:'New Work Sheet', works:'Work Sheets', search:'Search…',
     allProjects:'All projects', project:'Project', workType:'Work Type', location:'Location',
@@ -8102,6 +8147,13 @@ function docsText(){
     continue:'متابعة', cancel:'إلغاء',
     added:'تمت إضافة العمل.', copied:'تم النسخ.', openProject:'فتح المشروع'
   };
+  if(docsTab==='truck') return {...text,
+    workType:lang==='en'?'Cargo Type':'نوع الحمولة',
+    newWork:lang==='en'?'New Truck Shipment':'شحنة جديدة',
+    noWorks:lang==='en'?'No truck shipments yet':'لا توجد شحنات بعد',
+    statSheets:lang==='en'?'Shipments':'الشحنات',
+    plate:lang==='en'?'Plate No.':'رقم اللوحة'};
+  return text;
 }
 
 let docsFilter = { q:'', proj:'all' };
@@ -8111,14 +8163,14 @@ let docsTab = 'crane';
    the existing per-record handlers (preview / edit / delete / print) can be
    reused as-is. Standalone sheets (no project) use idx = -1 and p = null.
    Newest work date first. */
-function allCraneWorks(){
+function allCraneWorks(kind=docsTab==='truck'?'truck':'crane'){
   const out = [];
   projects.forEach((p, idx) => {
     getCraneWorks(p).forEach((w, wi) => out.push({ p, idx, w, wi }));
   });
   standaloneWorks.forEach((w, wi) => out.push({ p:null, idx:-1, w, wi }));
   out.sort((a,b) => String(b.w.workDate||b.w.createdAt||'').localeCompare(String(a.w.workDate||a.w.createdAt||'')));
-  return out;
+  return out.filter(({w})=>(w.documentType||'crane')===kind);
 }
 
 function docsTotalHours(w){
@@ -8140,8 +8192,8 @@ function docsMatches(row, T){
   const p = row.p, w = row.w;
   // both the stored value and the label in the active language, so searching
   // "خزانات" works in Arabic and "tanks" works in English
-  const hay = [w.projectName, w.workType, cwWorkTypeLabel(w.workType), w.location, w.supervisor, cwSupervisorLabel(w.supervisor), w.driver, w.contact,
-               w.projectNo, w.preparedBy, p ? p.id : '',
+  const hay = [w.projectName, w.workType, cwWorkTypeLabel(w.workType), truckCargoSummary(w), w.location, w.supervisor, cwSupervisorLabel(w.supervisor), w.driver, w.contact,
+               w.projectNo, w.plateNumber, w.preparedBy, p ? p.id : '', p?.contractNo,
                p ? (lang==='en' ? p.name : (p.nameAr||p.name)) : T.noProject,
                (w.items||[]).map(it => it.desc).join(' ')].join(' ').toLowerCase();
   return hay.includes(q);
@@ -8153,7 +8205,8 @@ function renderDocuments(){
   return `<div data-page="docs">
     ${liquidSortHTMLDefs()}
     <div class="docs-page-tabs" id="docsPageTabs" role="tablist">
-      <button class="docs-page-tab ${docsTab==='crane'?'active':''}" role="tab" aria-selected="${docsTab==='crane'}" onclick="docsSetTab('crane')">${lang==='en'?'Crane Works':'أعمال الكرين'} <span>${allCraneWorks().length}</span></button>
+      <button class="docs-page-tab ${docsTab==='crane'?'active':''}" role="tab" aria-selected="${docsTab==='crane'}" onclick="docsSetTab('crane')">${lang==='en'?'Crane Works':'أعمال الكرين'} <span>${allCraneWorks('crane').length}</span></button>
+      <button class="docs-page-tab ${docsTab==='truck'?'active':''}" role="tab" aria-selected="${docsTab==='truck'}" onclick="docsSetTab('truck')">${lang==='en'?'Shipping Material Truck':'شحن المواد بالشاحنات'} <span>${allCraneWorks('truck').length}</span></button>
       <button class="docs-page-tab ${docsTab==='delivery'?'active':''}" role="tab" aria-selected="${docsTab==='delivery'}" onclick="docsSetTab('delivery')">${lang==='en'?'Delivery Notices':'إشعارات التسليم'} <span>${deliveryNotices.length}</span></button><i class="docs-page-tab-glide" aria-hidden="true"></i>
     </div>
     ${docsTab === 'delivery' ? renderDeliveryNotices() : `
@@ -8172,7 +8225,7 @@ function renderDocuments(){
           onChange:v => docsSetProj(v)})}
       </div>
       <div class="sort-control liquid-sort">
-        ${liquidSortHTML('docsSort', LSORT.docs, sortState.docs)}
+        ${liquidSortHTML('docsSort', docsSortOptions(), sortState.docs)}
       </div>
       ${quoteDateRangePickerHTML()}
       <button class="btn" id="docs-selModeBtn" onclick="toggleSelMode('docs')">${ICONS.checkSquare} <span class="sel-btn-text">${L.sel.selectMode}</span></button>
@@ -8203,7 +8256,7 @@ function docsUpdateResults(){
   if(statsEl) statsEl.innerHTML = `<div class="docs-stats">
     <div class="docs-stat"><div class="docs-stat-n">${all.length}</div><div class="docs-stat-l">${T.statSheets}</div></div>
     <div class="docs-stat"><div class="docs-stat-n">${projectsWithWorks}</div><div class="docs-stat-l">${T.statProjects}</div></div>
-    <div class="docs-stat"><div class="docs-stat-n">${docsFmtHours(totalHours)}</div><div class="docs-stat-l">${T.statHours}</div></div>
+    ${docsTab==='truck'?'':`<div class="docs-stat"><div class="docs-stat-n">${docsFmtHours(totalHours)}</div><div class="docs-stat-l">${T.statHours}</div></div>`}
   </div>`;
 
   const resEl = document.getElementById('docsResults');
@@ -8214,11 +8267,11 @@ function docsUpdateResults(){
     renderPager('docs', 0);
     return;
   }
-  const pageRows = pgWindow('docs', rows, [docsFilter.q, docsFilter.proj, quoteDateStart, quoteDateEnd, sortState.docs, selMode.docs, lang].join('|'));
+  const pageRows = pgWindow('docs', rows, [docsTab, docsFilter.q, docsFilter.proj, quoteDateStart, quoteDateEnd, sortState.docs, selMode.docs, lang].join('|'));
   resEl.innerHTML = `<div class="table-card"><table class="docs-table"><thead><tr>
     <th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="docsCheckAll" onchange="toggleAllSel('docs')"></th>
     <th>${T.issueDate}</th><th>${T.project}</th><th>${T.workType}</th><th class="trace-cell"></th><th>${T.workDate}</th>
-    <th>${T.location}</th><th>${T.supervisor}</th><th>${T.items}</th><th>${T.hours}</th>
+    <th>${T.location}</th><th>${T.supervisor}</th><th>${T.items}</th><th>${docsTab==='truck'?T.plate:T.hours}</th>
     <th style="text-align:left;">${T.actions}</th></tr></thead><tbody>
     ${pageRows.map(r=>{
       const { p, idx, w, wi } = r;
@@ -8228,13 +8281,13 @@ function docsUpdateResults(){
         <td style="white-space:nowrap;">${escapeHtml(w.issueDate||'—')}</td>
         <td><div style="font-weight:700;">${escapeHtml(w.projectName || (p ? (lang==='en'?p.name:p.nameAr||p.name) : T.noProject) || '—')}</div>
             <div style="font-size:10px;color:var(--text-3);">${escapeHtml(w.projectNo || (p ? p.id : (w.projectName ? T.noProject : '')))}</div></td>
-        <td>${escapeHtml(cwWorkTypeLabel(w.workType)||'—')}</td>
+        <td>${escapeHtml((docsTab==='truck'?truckCargoSummary(w):cwWorkTypeLabel(w.workType))||'—')}</td>
         <td class="trace-cell">${docsTraceHtml(w)}</td>
         <td style="white-space:nowrap;">${escapeHtml(w.workDate||'—')}</td>
         <td>${escapeHtml(w.location||'—')}</td>
         <td>${escapeHtml(cwSupervisorLabel(w.supervisor)||'—')}</td>
         <td><span class="cat-tag">${(w.items||[]).length}</span></td>
-        <td style="font-weight:700;white-space:nowrap;">${hours ? docsFmtHours(hours) : '—'}</td>
+        <td style="font-weight:700;white-space:nowrap;">${docsTab==='truck'?escapeHtml(w.plateNumber||'—'):(hours ? docsFmtHours(hours) : '—')}</td>
         <td><div class="row-actions dw-actions dw-3">
           <button title="${T.preview}" onclick="openCranePreview(${idx},${wi})">${ICONS.eye}</button>
           <button title="${T.edit}" onclick="showCraneWorkModal(${idx},${wi})">${ICONS.edit}</button>
@@ -8247,9 +8300,11 @@ function docsUpdateResults(){
 }
 
 function docsSetTab(tab){
-  docsTab = tab === 'delivery' ? 'delivery' : 'crane';
+  docsTab = ['crane','truck','delivery'].includes(tab) ? tab : 'crane';
+  selState.docs.clear();
+  if(docsTab==='truck' && sortState.docs==='hours') sortState.docs='default';
   navigate('documents', {quiet:true});
-  if(docsTab === 'crane') docsUpdateResults();
+  if(docsTab !== 'delivery') docsUpdateResults();
 }
 function placeDocsPageTabGlide(){
   const group=document.getElementById('docsPageTabs'),active=group?.querySelector('.docs-page-tab.active'),glide=group?.querySelector('.docs-page-tab-glide');
@@ -8269,9 +8324,13 @@ function docsSortRows(rows){
     if(sv==='id') return String(A.id||'').localeCompare(String(B.id||''));
     if(sv==='project') return projName(a).localeCompare(projName(b));
     if(sv==='hours') return docsTotalHours(A)-docsTotalHours(B);
-    if(sv==='worktype') return String(cwWorkTypeLabel(A.workType)||'').localeCompare(String(cwWorkTypeLabel(B.workType)||''));
+    if(sv==='worktype') return String(docsTab==='truck'?truckCargoSummary(A):cwWorkTypeLabel(A.workType)||'').localeCompare(String(docsTab==='truck'?truckCargoSummary(B):cwWorkTypeLabel(B.workType)||''));
     return 0;
   });
+}
+
+function docsSortOptions(){
+  return docsTab==='truck' ? LSORT.docs.filter(option=>option.v!=='hours') : LSORT.docs;
 }
 
 /* The docs table is re-rendered on every filter change, so selection-mode
@@ -8419,6 +8478,7 @@ function printDeliveryNotice(id){const n=deliveryNotices.find(x=>x.id===id);if(!
    With zero projects the list only offers the standalone option. */
 function docsNewWork(){
   const T = docsText();
+  const kind=docsTab==='truck'?'truck':'crane';
   const presel = (docsFilter.proj !== 'all' && docsFilter.proj !== 'none')
     ? parseInt(docsFilter.proj, 10) : -1;
   const overlay = document.createElement('div');
@@ -8465,7 +8525,7 @@ function docsNewWork(){
   document.getElementById('cwNewOwnerGo').onclick = () => {
     const v = document.getElementById('cwNewOwner').value;
     overlay.remove();
-    showCraneWorkModal(v === 'none' ? -1 : parseInt(v, 10));
+    showCraneWorkModal(v === 'none' ? -1 : parseInt(v, 10),undefined,kind);
   };
 }
 
@@ -10145,7 +10205,7 @@ function postRenderHooks(page){
     bindSharedDateRangePicker(()=>{if(docsTab==='delivery') dnFilter(document.getElementById('dnSearch')?.value||''); else docsUpdateResults();});
     wireSelFields();
     bindSelDismiss();
-    liquidSortBind('docsSort', LSORT.docs, v=>{
+    liquidSortBind('docsSort', docsSortOptions(), v=>{
       sortState.docs = v;
       saveSortState();
       docsUpdateResults();

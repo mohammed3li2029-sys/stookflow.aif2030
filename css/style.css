@@ -3695,6 +3695,8 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
   margin:3mm auto;
 }
 .cw-sheet > :not(.cw-watermark){flex-shrink:0;}
+.cw-watermark.truck-watermark{opacity:.26;}
+.truck-sheet .cw-doc-title h1{font-size:12pt;white-space:normal;max-width:50mm;line-height:1.4;}
 .cw-sheet>*{position:relative;z-index:1;}
 .cw-sheet[dir="ltr"]{direction:ltr;text-align:left;}
 .cw-sheet[dir="ltr"] .cw-doc-title{text-align:right;}
