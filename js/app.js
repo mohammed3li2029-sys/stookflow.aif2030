@@ -4743,6 +4743,16 @@ function duplicateQuotation(idx){
     }, 50);
   }, 280);
 }
+function quoteCatalogueCover(q){
+  const first = q?.items?.[0];
+  const type = String(first?.name || first?.type || '').trim().toUpperCase();
+  return ['HNG','FDT','PTC','CPS'].includes(type) ? type.toLowerCase() : 'general';
+}
+function quoteCataloguePage(q, closing=false){
+  const image = closing ? 'closing' : quoteCatalogueCover(q);
+  const extension = image === 'hng' ? 'webp' : 'jpeg';
+  return `<div class="quote-catalogue-page" aria-hidden="true"><img src="assets/catalogue/${image}.${extension}" alt=""></div>`;
+}
 function openQuoteView(idx, version=null){
   const parentQuote = quotations[idx];
   const q = version ? quoteVersionOf(parentQuote, version) : parentQuote;
@@ -4755,7 +4765,7 @@ function openQuoteView(idx, version=null){
   const flexEnd = isAr ? 'flex-end' : 'flex-start';
   
   const viewHTML = `
-  <div class="modal-overlay show" id="quoteViewOverlay" data-theme="light" style="background:rgba(0,0,0,0.85);">
+  <div class="modal-overlay show quote-catalogue-print" id="quoteViewOverlay" data-theme="light" style="background:rgba(0,0,0,0.85);">
     <!-- Actions Bar (Hidden during print) -->
     <div class="po-print-actions" style="position:fixed; top:20px; inset-inline-end:20px; z-index:1000; display:flex; gap:10px;">
       <button class="btn" onclick="closeQuoteView()" style="background:#fff;">✕ ${L.notif.viewAll||(isAr?'إغلاق':'Close')}</button>
@@ -4765,6 +4775,7 @@ function openQuoteView(idx, version=null){
     </div>
     <div class="modal modal-xl" style="padding:0; overflow:auto; background:#fff; color:#1a1a1a; border-radius:0; width:95%; max-width:210mm; min-height:auto; height:auto; margin:10px auto; position:relative; box-shadow:0 0 50px rgba(0,0,0,0.5); transform-origin:top center;">
       
+      ${quoteCataloguePage(q)}
       <!-- QUOTATION DOCUMENT START -->
       <div id="printableQuote" style="padding:30px 30px 140px; font-family:'Tajawal','Inter',sans-serif; color:#1a1a1a; direction:${dir}; text-align:${al}; background:#fff; position:relative; min-height:297mm;">
         
@@ -4921,6 +4932,7 @@ function openQuoteView(idx, version=null){
         </div>
 
         <!-- Terms + Signature (kept together across pages) -->
+        <div class="quote-ending-group">
         <div class="terms-signature-group" style="page-break-inside:avoid; break-inside:avoid;">
 
         <!-- Terms -->
@@ -4946,7 +4958,7 @@ function openQuoteView(idx, version=null){
         </div>
 
         <!-- Footer (Fixed at bottom of A4) -->
-        <div style="position:absolute; bottom:30px; left:30px; right:30px; border-top:2px solid #e0e0e0; padding-top:12px; display:flex; justify-content:space-between; align-items:center; font-size:10px; color:#666;">
+        <div class="quote-document-footer" style="position:absolute; bottom:30px; left:30px; right:30px; border-top:2px solid #e0e0e0; padding-top:12px; display:flex; justify-content:space-between; align-items:center; font-size:10px; color:#666;">
               <div style="display:flex; align-items:center; gap:16px;">
               <div style="display:flex; flex-direction:column; gap:4px;">
               ${footerContactRow('00966144320699', 'phone')}
@@ -4970,7 +4982,9 @@ function openQuoteView(idx, version=null){
            </div>
         </div>
       </div>
+      </div>
       <!-- QUOTATION DOCUMENT END -->
+      ${quoteCataloguePage(q, true)}
       
     </div>
   </div>
@@ -5042,7 +5056,7 @@ function openQuoteView(idx, version=null){
         background: white !important;
         color: black !important;
       }
-      #printableQuote > div:last-child { 
+      #printableQuote .quote-document-footer {
         position: fixed !important; 
         bottom: 0 !important; 
         left: 0 !important; 
@@ -5084,15 +5098,40 @@ function openQuoteView(idx, version=null){
   },150);
 }
 
-function printQuotation(idx, version=null){
+async function printQuotation(idx, version=null){
   const parentQuote = quotations[idx];
   const q = version ? quoteVersionOf(parentQuote, version) : parentQuote;
   if(!q) return;
+  const overlay = document.getElementById('quoteViewOverlay');
+  if(!overlay || overlay.dataset.printPending) return;
+  overlay.dataset.printPending = 'true';
+  try {
+    await Promise.all(Array.from(overlay.querySelectorAll('img')).map(img => {
+      if(img.complete) return img.naturalWidth ? Promise.resolve() : Promise.reject(new Error('Image unavailable'));
+      return new Promise((resolve, reject) => {
+        img.addEventListener('load', resolve, {once:true});
+        img.addEventListener('error', reject, {once:true});
+      });
+    }));
+    await Promise.all(Array.from(overlay.querySelectorAll('img')).map(img =>
+      typeof img.decode === 'function' ? img.decode() : Promise.resolve()
+    ));
+    if(document.fonts?.ready) await document.fonts.ready;
+  } catch(error) {
+    delete overlay.dataset.printPending;
+    showToast(lang === 'ar' ? 'تعذر تحميل صور الطباعة، حاول مرة أخرى' : 'Print images could not load. Please try again.');
+    return;
+  }
+  if(!overlay.isConnected){ delete overlay.dataset.printPending; return; }
+  // Retain this state until the preview closes so returning from print cannot
+  // restart its entrance animation when the screen media rules apply again.
+  overlay.classList.add('quote-print-ready');
   const originalTitle = document.title;
   const fileName = quoteFileName(q.customer || q.contactName, q.id, q.version || '001');
   document.title = fileName;
   setTimeout(() => {
     window.print();
+    delete overlay.dataset.printPending;
     setTimeout(() => {
       document.title = originalTitle;
     }, 500);

@@ -1348,6 +1348,46 @@ html[dir="rtl"] .toast{transform:translateX(50%);}
 .po-sig-box{border-top:2px solid var(--border);padding-top:10px;text-align:center;font-size:11.5px;color:var(--text-2);}
 .po-doc-footer{text-align:center;font-size:11px;color:var(--text-2);margin-top:20px;padding-top:14px;border-top:1px solid var(--border);}
 
+/* Catalogue artwork belongs only to printed/exported quotations. */
+.quote-catalogue-page{display:none;}
+.quote-ending-group{display:contents;}
+/* Keep the screen preview settled across print-media transitions. */
+#quoteViewOverlay.quote-print-ready:not(.closing),
+#quoteViewOverlay.quote-print-ready:not(.closing) .modal{
+  animation:none !important;opacity:1 !important;transform:none !important;
+}
+@media print{
+  #quoteViewOverlay.quote-catalogue-print{animation:none !important;opacity:1 !important;}
+  #quoteViewOverlay.quote-catalogue-print .modal{animation:none !important;transform:none !important;}
+  #quoteViewOverlay.quote-catalogue-print .quote-catalogue-page{
+    display:block !important;position:relative;width:210mm;height:297mm;
+    margin:0 !important;padding:0 !important;overflow:hidden;
+    break-inside:avoid;page-break-inside:avoid;
+  }
+  #quoteViewOverlay.quote-catalogue-print .quote-catalogue-page:first-of-type{
+    break-after:page;page-break-after:always;
+  }
+  #quoteViewOverlay.quote-catalogue-print .quote-catalogue-page:last-child{
+    break-before:page;page-break-before:always;
+  }
+  #quoteViewOverlay.quote-catalogue-print .quote-catalogue-page img{
+    display:block;width:100%;height:100%;object-fit:contain;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  #quoteViewOverlay.quote-catalogue-print #printableQuote{
+    min-width:0 !important;padding-bottom:140px !important;
+  }
+  /* A fixed footer would repeat on the two artwork pages as well. */
+  #quoteViewOverlay.quote-catalogue-print .quote-ending-group{
+    display:block;break-inside:avoid;page-break-inside:avoid;
+  }
+  #quoteViewOverlay.quote-catalogue-print #printableQuote .quote-document-footer{
+    position:absolute !important;bottom:3mm !important;
+    left:30px !important;right:30px !important;margin-top:0 !important;
+    break-inside:avoid;page-break-inside:avoid;
+  }
+}
+
 /* ─── Print styles ─── */
 @media print{
   body > *:not(#poViewModalOverlay):not(#quoteViewOverlay):not(#issueViewOverlay):not(#cwPrintHost):not(#dnPrintHost):not(#mfPrintHost){ display:none !important; }
