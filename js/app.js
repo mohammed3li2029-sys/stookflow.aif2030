@@ -4376,6 +4376,8 @@ function dwConfirm(btn){
     } else if(wpage==='crane'){
       // the widget itself is the confirmation, so skip the modal
       deleteCraneWorkDirect(idx, parseInt(w.dataset.wsub, 10));
+    } else if(wpage==='delivery'){
+      deleteDeliveryNoticeDirect(w.dataset.wsub);
     } else if(wpage==='project-material-form'){
       const formIndex = parseInt(w.dataset.wsub, 10);
       const project = projects[idx];
@@ -5312,25 +5314,25 @@ function poActionAvatar(actor, isCurrent=false, done=false){
   return `<span class="po-action-avatar${isCurrent?' is-current':''}${done?' is-done':''}" title="${escapeHtml(name)}">${image?`<img src="${image}" alt="">`:initials}<i>✓</i></span>`;
 }
 
-function showPurchaseOrderActionConfirm(po, action){
+function showPurchaseOrderActionConfirm(po, action, options={}){
   return new Promise(resolve=>{
     const isReceive = action==='receive';
     const current = poCurrentUserSnapshot();
     const prepared = po.preparedBy || {name:lang==='en'?'Prepared by':'أعده مستخدم'};
     const approved = po.approvedBy || null;
     const actors = isReceive ? [prepared, approved, current].filter(Boolean) : [prepared, current];
-    const title = isReceive ? (lang==='en'?'Receive purchase order':'استلام طلب الشراء') : (lang==='en'?'Approve purchase order':'اعتماد طلب الشراء');
-    const subtitle = isReceive
+    const title = options.title || (isReceive ? (lang==='en'?'Receive purchase order':'استلام طلب الشراء') : (lang==='en'?'Approve purchase order':'اعتماد طلب الشراء'));
+    const subtitle = options.subtitle || (isReceive
       ? (lang==='en'?`Add ${po.id} quantities to inventory`:`إضافة كميات ${po.id} إلى المخزون`)
-      : (lang==='en'?`Approve ${po.id}`:`اعتماد ${po.id}`);
+      : (lang==='en'?`Approve ${po.id}`:`اعتماد ${po.id}`));
     const actionLabel = isReceive ? (lang==='en'?'Receive':'استلام') : (lang==='en'?'Approve':'اعتماد');
     const doneLabel = isReceive ? (lang==='en'?'Received':'تم الاستلام') : (lang==='en'?'Approved':'تم الاعتماد');
     const overlay=document.createElement('div');
     overlay.className='modal-overlay show po-action-overlay';
-    overlay.style.zIndex='9999';
+    overlay.style.zIndex=String(options.zIndex||9999);
     overlay.innerHTML=`<div class="po-action-card" dir="${lang==='en'?'ltr':'rtl'}">
       <section class="po-action-paper"><b>${isReceive?(lang==='en'?'Receipt':'استلام'):(lang==='en'?'Approval':'اعتماد')}</b><div class="po-action-lines"><i></i><i></i><i></i><i></i><i></i></div><div class="po-action-signature"><svg viewBox="0 0 115 35" aria-hidden="true"><path d="M5 29 Q12 2 17 7 Q22 13 9 25 Q6 31 17 23 T24 25 Q29 31 33 20 Q36 16 36 25 T45 23 Q50 13 49 24 T58 24 Q63 17 64 23 T74 21 Q80 12 78 23 Q77 28 89 20 L100 12 Q105 8 103 14 L90 23"/></svg></div></section>
-      <section class="po-action-details"><div class="po-action-avatars">${actors.map((actor,i)=>poActionAvatar(actor,i===actors.length-1,i<actors.length-1)).join('')}</div><h1>${title}</h1><p>${subtitle}</p><div class="po-action-progress"><span class="po-action-bars">${actors.map((_,i)=>`<i class="${i<actors.length-1?'is-done':''}"></i>`).join('')}</span><span class="po-action-count">${Math.max(0,actors.length-1)} ${lang==='en'?'of':'من'} ${actors.length}</span></div><div class="po-action-buttons"><button type="button" class="po-action-cancel">${lang==='en'?'Cancel':'إلغاء'}</button><button type="button" class="po-action-confirm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 17 4-4 3 3 9-10 2 2-9 10H3m0 3h18"/></svg><span>${actionLabel}</span></button></div></section></div>`;
+      <section class="po-action-details"><div class="po-action-avatars">${actors.map((actor,i)=>poActionAvatar(actor,i===actors.length-1,i<actors.length-1)).join('')}</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p><div class="po-action-progress"><span class="po-action-bars">${actors.map((_,i)=>`<i class="${i<actors.length-1?'is-done':''}"></i>`).join('')}</span><span class="po-action-count">${Math.max(0,actors.length-1)} ${lang==='en'?'of':'من'} ${actors.length}</span></div><div class="po-action-buttons"><button type="button" class="po-action-cancel">${lang==='en'?'Cancel':'إلغاء'}</button><button type="button" class="po-action-confirm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 17 4-4 3 3 9-10 2 2-9 10H3m0 3h18"/></svg><span>${actionLabel}</span></button></div></section></div>`;
     document.body.appendChild(overlay);
     const close=value=>{overlay.remove();resolve(value);};
     overlay.querySelector('.po-action-cancel').onclick=()=>close(false);
@@ -8447,6 +8449,54 @@ function dnNumber(){
   return `DN-${yy}-${String(deliveryNotices.length+1).padStart(3,'0')}`;
 }
 function dnCreator(n){ return (n.createdBy && n.createdBy.name) || n.preparedBy || cwActorName(); }
+function dnContentSnapshot(n){
+  return JSON.stringify([n.number||'',n.date||'',n.customer||'',n.projectNo||'',n.projectId||'',n.contact||'',n.location||'',n.phone||'',(n.items||[]).map(it=>[it.desc||'',it.qty||'',it.notes||it.unit||''])]);
+}
+const dnLocalApprovals=new Map();
+function dnIsLocalDemo(){
+  const {protocol,hostname}=window.location;
+  return (protocol==='file:' || ['localhost','127.0.0.1','[::1]'].includes(hostname)) && !window.StockFlowBackend?.enabled;
+}
+function dnWithLocalApproval(n){
+  const local=dnLocalApprovals.get(n.id);
+  return !n.approvedBy && dnIsLocalDemo() && local?.snapshot===dnContentSnapshot(n) ? {...n,...local.approval} : n;
+}
+function canApproveDeliveryNotices(){return isRootUser() || currentUserPerms.includes('documents');}
+function dnApprovalLabel(n){n=dnWithLocalApproval(n);return n.approvedBy?.localTest ? (lang==='en'?'Local test approved':'اعتماد تجريبي محلي') : n.approvedBy ? (lang==='en'?'Approved':'معتمد') : (lang==='en'?'Awaiting approval':'بانتظار الاعتماد');}
+function dnApprovalButton(n){
+  n=dnWithLocalApproval(n);
+  if(n.approvedBy || !canApproveDeliveryNotices()) return '';
+  return `<button type="button" class="dn-approve-btn" title="${lang==='en'?'Approve delivery notice':'اعتماد إشعار التسليم'}" onclick="approveDeliveryNotice('${escapeHtml(n.id)}')">${ICONS.checkSquare}<span>${lang==='en'?'Approve':'اعتماد'}</span></button>`;
+}
+async function approveDeliveryNotice(id){
+  if(!canApproveDeliveryNotices()) return;
+  const notice=deliveryNotices.find(n=>n.id===id);if(!notice || dnWithLocalApproval(notice).approvedBy)return;
+  const localTest=dnIsLocalDemo();
+  const actor=poCurrentUserSnapshot();
+  if(!actor.signature && !localTest){showToast(lang==='en'?'Ask the administrator to add your signature in User Management first.':'اطلب من مدير النظام إضافة توقيعك في إدارة المستخدمين أولاً.');return;}
+  const snapshot=dnContentSnapshot(notice);
+  const creator=dnCreator(notice);
+  const prepared={name:creator,email:notice.createdBy?.email||usersData.find(u=>u.name===creator)?.email||''};
+  const message=localTest ? (lang==='en'?'Local test only · Not saved to the database':'تجربة محلية فقط · لا تُحفظ في قاعدة البيانات') : (lang==='en'?`Approve ${notice.number||notice.id}`:`اعتماد ${notice.number||notice.id}`);
+  const ok=await showPurchaseOrderActionConfirm({id:notice.number||notice.id,preparedBy:prepared},'approve',{title:lang==='en'?'Approve delivery notice':'اعتماد إشعار التسليم',subtitle:message,zIndex:10001});
+  if(!ok)return;
+  const current=deliveryNotices.find(n=>n.id===id);
+  if(!current || dnWithLocalApproval(current).approvedBy)return;
+  if(localTest && !dnIsLocalDemo())return;
+  if(dnContentSnapshot(current)!==snapshot){showToast(lang==='en'?'The notice changed. Review it before approving again.':'تم تعديل الإشعار. راجعه قبل إعادة الاعتماد.');return;}
+  const now=new Date().toISOString();
+  if(localTest){
+    // Session-only display data, excluded from every persistent collection.
+    dnLocalApprovals.set(id,{snapshot,approval:{approvedBy:{...actor,localTest:true},approvedAt:now}});
+  }else{
+    Object.assign(current,{approvedBy:{...actor},approvedAt:now,updatedAt:now});
+    syncDeliveryNotices();
+  }
+  const previewOpen=!!document.getElementById('dnPreviewOverlay');
+  if(previewOpen){closeDeliveryPreview();openDeliveryPreview(id);}
+  if(currentPage==='documents')navigate('documents',{quiet:true});
+  showToast(localTest ? (lang==='en'?'Local test approval only.':'تم الاعتماد للتجربة المحلية فقط.') : (lang==='en'?'Delivery notice approved.':'تم اعتماد إشعار التسليم.'));
+}
 function dnItemRow(it, i, T){
   it = it || {};
   return `<tr><td class="cw-ri">${i}</td><td><input data-dn="desc" value="${escapeHtml(it.desc||'')}" placeholder="${T.item}"></td><td><input data-dn="qty" value="${escapeHtml(it.qty||'')}" inputmode="decimal"></td><td><input data-dn="notes" value="${escapeHtml(it.notes||it.unit||'')}" placeholder="${T.notes}"></td><td class="cw-rdel"><button type="button" title="${T.delete}" onclick="dnRemoveRow(this)">${ICONS.x}</button></td></tr>`;
@@ -8470,7 +8520,7 @@ function renderDeliveryNotices(){
 }
 function deliveryNoticeRows(rows,T){
   if(!rows.length) return `<div class="empty-state">${ICONS.inbox}<div>${T.no}</div><button class="btn-mini" style="margin-top:12px" onclick="showDeliveryNoticeModal()">+ ${T.new}</button></div>`;
-  return `<div class="table-card"><table class="docs-table"><thead><tr><th>${T.noticeNo}</th><th>${T.date}</th><th>${T.customer}</th><th>${T.location}</th><th>${T.items}</th><th class="trace-cell"></th><th style="text-align:left">${T.action}</th></tr></thead><tbody>${rows.map(n=>`<tr><td style="font-weight:800;direction:ltr;text-align:right">${escapeHtml(n.number||n.id)}</td><td>${escapeHtml(n.date||'—')}</td><td style="font-weight:700">${escapeHtml(n.customer||'—')}</td><td>${escapeHtml(n.location||'—')}</td><td><span class="cat-tag">${(n.items||[]).length}</span></td><td class="trace-cell">${traceTrailHtml(dnCreator(n),n.createdAt,n.edits,{created:T.created,edited:T.modified})}</td><td><div class="row-actions dw-actions dw-3"><button title="${T.preview}" onclick="openDeliveryPreview('${escapeHtml(n.id)}')">${ICONS.eye}</button><button title="${T.edit}" onclick="showDeliveryNoticeModal('${escapeHtml(n.id)}')">${ICONS.edit}</button><button title="${T.delete}" onclick="deleteDeliveryNotice('${escapeHtml(n.id)}')">${ICONS.trash}</button></div></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-card"><table class="docs-table"><thead><tr><th>${T.noticeNo}</th><th>${T.date}</th><th>${T.customer}</th><th>${T.location}</th><th>${T.items}</th><th>${lang==='en'?'Approval':'الاعتماد'}</th><th class="trace-cell"></th><th style="text-align:left">${T.action}</th></tr></thead><tbody>${rows.map(n=>`<tr><td style="font-weight:800;direction:ltr;text-align:right">${escapeHtml(n.number||n.id)}</td><td>${escapeHtml(n.date||'—')}</td><td style="font-weight:700">${escapeHtml(n.customer||'—')}</td><td>${escapeHtml(n.location||'—')}</td><td><span class="cat-tag">${(n.items||[]).length}</span></td><td><span class="pill ${n.approvedBy?'pill-ok':'pill-low'}">${dnApprovalLabel(n)}</span></td><td class="trace-cell">${traceTrailHtml(dnCreator(n),n.createdAt,n.edits,{created:T.created,edited:T.modified})}</td><td><div class="row-actions dn-row-actions">${dnApprovalButton(n)}<div class="row-actions dw-actions dw-3"><button title="${T.preview}" onclick="openDeliveryPreview('${escapeHtml(n.id)}')">${ICONS.eye}</button><button title="${T.edit}" onclick="showDeliveryNoticeModal('${escapeHtml(n.id)}')">${ICONS.edit}</button>${dwHtml(0,'delivery',escapeHtml(n.id))}</div></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 function dnFilter(value){
   const q=String(value||'').trim().toLowerCase(), T=deliveryText();
@@ -8481,42 +8531,150 @@ function dnCollect(){
   const get=id=>document.getElementById(id)?.value?.trim()||'';
   const body=document.getElementById('dnItemsBody');
   const items=body?[...body.querySelectorAll('tr')].map(tr=>({desc:tr.querySelector('[data-dn="desc"]')?.value.trim()||'',qty:tr.querySelector('[data-dn="qty"]')?.value.trim()||'',notes:tr.querySelector('[data-dn="notes"]')?.value.trim()||''})).filter(x=>x.desc||x.qty||x.notes):[];
-  return {number:get('dnNumber'),date:get('dnDate'),customer:get('dnCustomer'),projectNo:get('dnProjectNo'),contact:get('dnContact'),location:get('dnLocation'),phone:get('dnPhone'),responsible:get('dnResponsible'),responsiblePhone:get('dnResponsiblePhone'),shipper:get('dnShipper'),driver:get('dnDriver'),driverPhone:get('dnDriverPhone'),items};
+  return {number:get('dnNumber'),date:get('dnDate'),customer:get('dnCustomer'),projectNo:get('dnProjectNo'),projectId:get('dnLinkedProject'),contact:get('dnContact'),location:get('dnLocation'),phone:get('dnPhone'),items};
 }
-function showDeliveryNoticeModal(id){
+function dnProjectDefaults(projectId){
+  const p=projects.find(project=>String(project.id)===projectId);
+  if(!p)return {};
+  return {projectId:String(p.id),projectNo:p.contractNo||'',customer:lang==='en'?(p.name||p.nameAr||''):(p.nameAr||p.name||''),contact:lang==='en'?(p.client||p.clientAr||''):(p.clientAr||p.client||''),phone:p.clientPhone||'',location:lang==='en'?(p.location||p.locationAr||''):(p.locationAr||p.location||'')};
+}
+function showDeliveryProjectPicker(){
+  const T=deliveryText(), D=docsText();
+  const overlay=document.createElement('div');overlay.className='modal-overlay show';overlay.style.cssText='z-index:9999;';
+  const projectOptions=query=>[['none',D.noProject],...projects.filter(p=>[p.name,p.nameAr,p.contractNo].some(value=>String(value||'').toLocaleLowerCase().includes(query))).map(p=>[String(p.id),`${lang==='en'?(p.name||p.nameAr):(p.nameAr||p.name)} — ${lang==='en'?'Contract':'العقد'} ${p.contractNo||'—'}`])];
+  const pickerHTML=(value,options)=>selField({id:'dnNewProject',label:D.project,value,hasClear:false,options});
+  const cleanup=()=>{const root=overlay.querySelector('[data-sel-root]');if(root)delete SEL_REG[root.dataset.selRoot];overlay.remove();};
+  overlay.onclick=event=>{if(event.target===overlay)cleanup();};
+  overlay.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${T.new}" style="max-width:420px;">
+    <h3>${T.new}</h3><div style="font-size:13px;color:var(--text-2);margin-bottom:10px;">${lang==='en'?'Attach the delivery notice to a project, or leave it standalone.':'اربط إشعار التسليم بمشروع، أو اتركه بدون مشروع.'}</div>
+    <div class="field"><label for="dnProjectSearch">${lang==='en'?'Search projects':'البحث عن مشروع'}</label><input id="dnProjectSearch" type="search" placeholder="${lang==='en'?'Project name or contract number':'اسم المشروع أو رقم العقد'}"></div>
+    <div id="dnProjectPicker">${pickerHTML('none',projectOptions(''))}</div>
+    <div class="modal-actions"><button class="btn" id="dnProjectCancel">${T.cancel}</button><button class="btn btn-primary" id="dnProjectContinue">${D.continue}</button></div></div>`;
+  document.body.appendChild(overlay);wireSelFields();bindSelDismiss();
+  overlay.querySelector('#dnProjectCancel').onclick=cleanup;
+  overlay.querySelector('#dnProjectSearch').oninput=event=>{
+    const selected=overlay.querySelector('#dnNewProject').value;
+    const options=projectOptions(event.target.value.trim().toLocaleLowerCase());
+    const retained=projectOptions('').find(option=>option[0]===selected);
+    if(retained&&!options.some(option=>option[0]===selected))options.push(retained);
+    const picker=overlay.querySelector('#dnProjectPicker'),root=picker.querySelector('[data-sel-root]');if(root)delete SEL_REG[root.dataset.selRoot];
+    picker.innerHTML=pickerHTML(selected,options);wireSelFields();picker.querySelector('.sel-trigger')?.click();
+  };
+  overlay.querySelector('#dnProjectContinue').onclick=()=>{
+    const selected=overlay.querySelector('#dnNewProject').value;
+    if(selected!=='none'&&!projects.some(p=>String(p.id)===selected)){showToast(lang==='en'?'The project is no longer available. Choose another project.':'المشروع لم يعد متاحًا. اختر مشروعًا آخر.');return;}
+    cleanup();showDeliveryNoticeModal(null,selected==='none'?null:selected);
+  };
+}
+function showDeliveryNoticeModal(id, projectId){
+  if(!id && projectId===undefined){showDeliveryProjectPicker();return;}
   const T=deliveryText(), existing=id?deliveryNotices.find(n=>n.id===id):null, today=new Date().toISOString().slice(0,10);
-  const n=existing||{number:dnNumber(),date:today,items:[{}]}; const items=n.items?.length?n.items:[{}];
+  if(id&&!existing)return;
+  const n=existing||{number:dnNumber(),date:today,...dnProjectDefaults(projectId),items:[{}]}; const items=n.items?.length?n.items:[{}];
   const overlay=document.createElement('div'); overlay.className='modal-overlay show'; overlay.style.cssText='z-index:9999;overflow-y:auto;'; overlay.onclick=e=>{if(e.target===overlay) overlay.remove();};
-  overlay.innerHTML=`<div class="modal cw-modal-wide"><h3>${existing?T.edit:T.new}</h3><div class="cw-form-grid dn-form-grid">
-    ${cwField('dnNumber',T.noticeNo,n.number,'text','dir="ltr"')}${cwField('dnDate',T.date,n.date,'date')}${cwField('dnCustomer',T.customer,n.customer,'text')}${cwField('dnProjectNo',lang==='en'?'Project No.':'رقم المشروع',n.projectNo,'text','dir="ltr"')}${cwField('dnLocation',T.location,n.location,'text')}${cwField('dnContact',T.contact,n.contact,'text')}${cwField('dnPhone',lang==='en'?'Mobile No.':'رقم الجوال',n.phone,'tel','dir="ltr"')}${cwField('dnResponsible',lang==='en'?'Our responsible':'المسؤول لدينا',n.responsible,'text')}${cwField('dnResponsiblePhone',lang==='en'?'Responsible mobile':'رقم جوال المسؤول',n.responsiblePhone,'tel','dir="ltr"')}${cwField('dnShipper',lang==='en'?'Materials shipped by':'تم شحن المواد بواسطة',n.shipper,'text')}${cwField('dnDriver',T.driver,n.driver,'text')}${cwField('dnDriverPhone',lang==='en'?'Driver mobile':'جوال السائق',n.driverPhone,'tel','dir="ltr"')}
-    </div><div class="cw-items-bar"><span class="cw-items-title">${T.items}</span><button type="button" class="btn-mini" onclick="dnAddRow()">+ ${T.add}</button></div><div class="cw-items-wrap"><table class="cw-items dn-items"><thead><tr><th>#</th><th>${T.item}</th><th>${T.qty}</th><th>${T.notes}</th><th></th></tr></thead><tbody id="dnItemsBody">${items.map((it,i)=>dnItemRow(it,i+1,T)).join('')}</tbody></table></div>
-    <div class="modal-actions"><button class="btn" onclick="this.closest('.modal-overlay').remove()">${T.cancel}</button><button class="btn btn-primary" id="dnSave">${T.save}</button></div></div>`;
+  overlay.innerHTML=`<div class="modal cw-modal-wide dn-editor" role="dialog" aria-modal="true" aria-label="${existing?T.edit:T.new}">
+    <header class="dn-editor-head"><span class="dn-editor-symbol">${ICONS.reports}</span><div><h3>${existing?T.edit:T.new}</h3><p>${lang==='en'?'Delivery details and materials':'بيانات التسليم والمواد'}</p></div><button type="button" class="dn-editor-close" aria-label="${lang==='en'?'Close':'إغلاق'}" onclick="this.closest('.modal-overlay').remove()">${ICONS.x}</button></header>
+    <input type="hidden" id="dnLinkedProject" value="${escapeHtml(n.projectId||'')}">
+    <div class="dn-editor-body"><section class="dn-form-section"><h4>${lang==='en'?'Notice details':'بيانات الإشعار'}</h4><div class="cw-form-grid dn-form-grid">
+      ${cwField('dnNumber',T.noticeNo,n.number,'text','dir="ltr"')}${cwField('dnProjectNo',lang==='en'?'Project No.':'رقم المشروع',n.projectNo,'text','dir="ltr"')}${cwField('dnDate',T.date,n.date,'date')}
+    </div></section><section class="dn-form-section"><h4>${lang==='en'?'Customer details':'بيانات العميل'}</h4><div class="cw-form-grid dn-customer-grid">
+      ${cwField('dnCustomer',T.customer,n.customer,'text')}${cwField('dnContact',T.contact,n.contact,'text')}${cwField('dnPhone',lang==='en'?'Mobile No.':'رقم الجوال',n.phone,'tel','dir="ltr"')}${cwField('dnLocation',T.location,n.location,'text')}
+    </div></section><section class="dn-form-section"><div class="cw-items-bar"><h4>${T.items}</h4><button type="button" class="btn-mini" onclick="dnAddRow()">+ ${T.add}</button></div><div class="cw-items-wrap"><table class="cw-items dn-items"><thead><tr><th>#</th><th>${T.item}</th><th>${T.qty}</th><th>${T.notes}</th><th></th></tr></thead><tbody id="dnItemsBody">${items.map((it,i)=>dnItemRow(it,i+1,T)).join('')}</tbody></table></div></section>
+    <p class="dn-editor-hint">${lang==='en'?'Shipping, driver and receipt boxes are printed blank for handwriting.':'خانات الشحن والسائق والاستلام تظهر في الطباعة فارغة للكتابة اليدوية.'}</p>${existing?.approvedBy?`<p class="dn-editor-warning">${lang==='en'?'Changing the notice details requires a new approval.':'تعديل بيانات الإشعار يستلزم إعادة الاعتماد.'}</p>`:''}</div>
+    <div class="modal-actions dn-editor-actions"><button class="btn" onclick="this.closest('.modal-overlay').remove()">${T.cancel}</button><button class="btn btn-primary" id="dnSave">${T.save}</button></div></div>`;
   document.body.appendChild(overlay); document.getElementById('dnCustomer')?.focus();
-  document.getElementById('dnSave').onclick=()=>{const data=dnCollect(); if(!data.customer){showToast(T.needCustomer);return;} const now=new Date().toISOString(), who=cwActorName();
-    if(existing){existing.edits=Array.isArray(existing.edits)?existing.edits:[]; if(who) existing.edits.push({name:who,at:now}); Object.assign(existing,data,{updatedAt:now});}
+  const originalSnapshot=dnContentSnapshot(n);
+  overlay.querySelector('#dnSave').onclick=()=>{const data=dnCollect(); if(!data.customer){showToast(T.needCustomer);return;} if(!data.items.length || data.items.some(it=>!it.desc || !(Number(it.qty)>0))){showToast(lang==='en'?'Enter a description and a positive quantity for each item.':'أدخل البيان وكمية أكبر من صفر لكل بند.');return;} const now=new Date().toISOString(), who=cwActorName();
+    if(existing){const current=deliveryNotices.find(item=>item.id===id);if(!current)return;if(dnContentSnapshot(current)!==originalSnapshot){showToast(lang==='en'?'The notice was changed elsewhere. Reopen it before saving.':'تم تعديل الإشعار من مكان آخر. أعد فتحه قبل الحفظ.');return;}current.edits=Array.isArray(current.edits)?current.edits:[]; if(who) current.edits.push({name:who,at:now}); const changed=dnContentSnapshot(data)!==originalSnapshot;Object.assign(current,data,{updatedAt:now},changed?{approvedBy:null,approvedAt:null}:{});}
     else deliveryNotices.push(Object.assign({id:'DN-'+Date.now().toString(36).toUpperCase(),createdAt:now,createdBy:{name:who,at:now},edits:[],preparedBy:who},data));
     syncDeliveryNotices(); overlay.remove(); navigate('documents',{quiet:true}); showToast(existing?T.updated:T.saved);
   };
 }
 async function deleteDeliveryNotice(id){
-  const T=deliveryText(); if(!await showConfirm(lang==='en'?'Delete this delivery notice?':'هل تريد حذف إشعار التسليم؟')) return;
-  const i=deliveryNotices.findIndex(n=>n.id===id); if(i<0)return; deliveryNotices.splice(i,1); syncDeliveryNotices(); navigate('documents',{quiet:true}); showToast(T.removed);
+  if(!canDeleteRecords()){denyDeletePermission();return;}
+  if(!await showConfirm(lang==='en'?'Delete this delivery notice?':'هل تريد حذف إشعار التسليم؟')) return;
+  deleteDeliveryNoticeDirect(id);
+}
+function deleteDeliveryNoticeDirect(id){
+  if(!canDeleteRecords()){denyDeletePermission();return;}
+  const i=deliveryNotices.findIndex(n=>n.id===id);if(i<0)return;
+  deliveryNotices.splice(i,1);dnLocalApprovals.delete(id);syncDeliveryNotices();
+  if(currentPage==='documents')navigate('documents',{quiet:true});
+  showToast(deliveryText().removed);
+}
+function dnApprovalDate(value){
+  const date=new Date(value);
+  if(!value || Number.isNaN(date.getTime())) return null;
+  const locale=lang==='en'?'en-GB':'ar-SA';
+  return {
+    day:new Intl.DateTimeFormat(locale,{weekday:'long',timeZone:'Asia/Riyadh'}).format(date),
+    date:new Intl.DateTimeFormat(locale,{year:'numeric',month:'2-digit',day:'2-digit',calendar:'gregory',timeZone:'Asia/Riyadh'}).format(date),
+    time:new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Riyadh'}).format(date)
+  };
 }
 function buildDeliverySheet(n){
-  const T=deliveryText(), en=lang==='en', items=n.items?.length?n.items:[{}], creator=dnCreator(n);
-  /* The supplied factory form uses a centred letterhead, a boxed 4×4 data
-     block and a long ruled item area. Blank rows deliberately remain visible
-     so a short delivery prints with the same page balance as the paper form. */
-  const printRows=items;
-  const cell=(label,value,ltr='')=>`<td class="dn-meta-label">${label}</td><td class="dn-meta-value ${ltr}">${escapeHtml(value||'')}</td>`;
-  return `<div class="dn-sheet ${en?'is-en':''}" dir="${en?'ltr':'rtl'}"><div class="dn-top-rule"></div><div class="dn-letterhead"><span class="cw-logo-box"><img class="cw-logo" src="assets/aif-logo.png" onerror="this.style.display='none'"><span class="cw-logo-fb">AIF</span></span><div class="dn-form-title"><b>${en?'Delivery Notice':'إشعار تسليم'}</b><strong>${en?'Issued':'صادر'} <em>(OUT)</em></strong></div><div class="dn-company"><b>${en?'Abu Duhair Iron Factory':'مصنع أبو ظهير للحديد'}</b><span>Abu Duhair Iron Factory</span></div></div><div class="dn-blue-rule"></div><table class="dn-meta"><tbody><tr>${cell(T.customer,n.customer)}${cell(en?'Project No.':'رقم المشروع',n.projectNo)}</tr><tr>${cell(T.location,n.location)}${cell(T.date,n.date)}</tr><tr>${cell(T.contact,n.contact)}${cell(en?'Our responsible':'المسؤول لدينا',n.responsible)}</tr><tr>${cell(en?'Mobile No.':'رقم الجوال',n.phone,'is-ltr')}${cell(en?'Responsible mobile':'رقم جوال المسؤول',n.responsiblePhone,'is-ltr')}</tr></tbody></table><table class="dn-table"><thead><tr><th>${en?'#':'م'}</th><th>${en?'Description':'البيان / الوصف'}</th><th>${T.qty}</th><th>${T.notes}</th></tr></thead><tbody>${printRows.map((it,i)=>`<tr><td>${it.desc||it.qty||it.notes?i+1:''}</td><td>${escapeHtml(it.desc||'')}</td><td>${escapeHtml(it.qty||'')}</td><td>${escapeHtml(it.notes||it.unit||'')}</td></tr>`).join('')}</tbody></table><div class="dn-bottom"><table class="dn-confirm"><thead><tr><th colspan="6">${en?'Materials shipped by...':'تم شحن البضاعة بواسطة...'}</th></tr></thead><tbody><tr><th>${en?'Name:':'الاسم:'}</th><td>${escapeHtml(n.shipper||'')}</td><th>${en?'Signature:':'التوقيع:'}</th><td></td><th>${en?'Date:':'التاريخ:'}</th><td></td></tr></tbody></table><table class="dn-confirm"><thead><tr><th colspan="6">${en?'Driver / Carrier details...':'بيانات السائق / الموصل...'}</th></tr></thead><tbody><tr><th>${en?'Driver name:':'اسم السائق:'}</th><td>${escapeHtml(n.driver||'')}</td><th>${en?'Driver mobile:':'جوال السائق:'}</th><td class="is-ltr">${escapeHtml(n.driverPhone||'')}</td><th>${en?'Residence No.:':'رقم الإقامة:'}</th><td></td></tr><tr><th colspan="2">${en?'Vehicle plate No.:':'رقم لوحة المركبة:'}</th><td colspan="3"></td><th>${en?'Signature:':'التوقيع:'}</th></tr></tbody></table><table class="dn-confirm"><thead><tr><th colspan="6">${en?'Goods received by...':'تم استلام البضاعة بواسطة...'}</th></tr></thead><tbody><tr><th>${en?'Name:':'الاسم:'}</th><td></td><th>${en?'Stamp / signature:':'الختم / التوقيع:'}</th><td></td><th>${en?'Date:':'التاريخ:'}</th><td></td></tr></tbody></table><div class="dn-disclaimer"><b>${en?'The materials listed above have been received by the customer.':'تم استلام المواد الموضحة أعلاه من قبل العميل.'}</b><span>${en?'Abu Duhair Iron Factory bears no liability for any damage that may arise after receipt.':'يخلي مصنع أبو ظهير للحديد مسؤوليته الكاملة عن أي أضرار قد تنتج مستقبلاً بعد الاستلام.'}</span></div><div class="dn-footer"><div>☎ 0144320699<br>✉ info@abuduhair.com.sa<br>◉ www.abuduhair.com.sa</div><div><b>${en?'Kingdom of Saudi Arabia':'المملكة العربية السعودية'}</b><br>${en?'Northern Region - Tabuk':'المنطقة الشمالية - تبوك'}<br>${en?'Industrial City':'المدينة الصناعية'}</div></div></div></div>`;
+  n=dnWithLocalApproval(n);
+  const T=deliveryText(), en=lang==='en', items=n.items||[], approval=n.approvedBy, approved=dnApprovalDate(n.approvedAt);
+  const text=(english,arabic)=>en?english:arabic;
+  const field=(label,value)=>`<div class="cw-gl">${label}</div><div class="cw-gf">${escapeHtml(value||'—')}</div>`;
+  const line=label=>`<div class="dn-write-field"><span>${label}</span><i></i></div>`;
+  const box=(title,labels,extra='')=>`<section class="dn-manual-box"><div class="cw-section-title">${title}</div><div class="dn-write-grid ${extra}">${labels.map(line).join('')}</div></section>`;
+  const lastEdit=(n.edits||[]).slice(-1)[0];
+  return `<div class="cw-sheet dn-sheet dn-modern-sheet" dir="${en?'ltr':'rtl'}" lang="${en?'en':'ar'}">
+    <header class="cw-head">
+      <span class="cw-logo-box"><img class="cw-logo" src="assets/aif-logo.png" alt="AIF" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="cw-logo-fb">AIF</span></span>
+      <div class="cw-org"><b>${text('Abu Duhair Iron Factory','مصنع أبو ظهير للحديد')}</b><span>Abu Duhair Iron Factory</span></div>
+      <div class="cw-doc-title"><small>${text('DELIVERY DOCUMENT','مستند تسليم')}</small><h1>${text('Delivery Note','إشعار تسليم')}</h1><span>${text('OUT · Material delivery','صادر · تسليم المواد')}</span></div>
+    </header><div class="cw-rule"></div>
+    <div class="cw-document-meta"><div><span>${T.noticeNo}</span><b dir="ltr">${escapeHtml(n.number||n.id)}</b></div><div><span>${text('Project No.','رقم المشروع')}</span><b dir="ltr">${escapeHtml(n.projectNo||'—')}</b></div><div><span>${T.date}</span><b dir="ltr">${escapeHtml(formatPhaseDate(n.date)||n.date||'—')}</b></div></div>
+    <section class="cw-info-section"><div class="cw-section-title">${text('Delivery details','بيانات التسليم')}</div><div class="cw-grid dn-details-grid">
+      ${field(T.customer,n.customer)}${field(T.contact,n.contact)}
+      <div class="cw-gl">${T.location}</div><div class="cw-gf dn-address">${escapeHtml(n.location||'—')}</div>
+      <div class="cw-gl">${text('Mobile No.','رقم الجوال')}</div><div class="cw-gf is-ltr">${escapeHtml(n.phone||'—')}</div>
+    </div></section>
+    <section class="cw-tbl-wrap"><table class="cw-tbl dn-material-table"><thead><tr><th class="cw-th-idx">#</th><th>${text('Description','البيان / الوصف')}</th><th class="dn-qty-col">${T.qty}</th><th class="dn-notes-col">${T.notes}</th></tr></thead><tbody>${items.map((it,i)=>`<tr><td class="cw-td-idx">${i+1}</td><td>${escapeHtml(it.desc||'')}</td><td class="dn-qty-value">${escapeHtml(it.qty||'')}</td><td>${escapeHtml(it.notes||it.unit||'')}</td></tr>`).join('')}</tbody></table></section>
+    <section class="dn-system-approval"><div class="cw-section-title">${approval?.localTest?text('Local test approval','اعتماد تجريبي محلي'):text('System approval','الاعتماد من النظام')}</div>
+      <div class="dn-approval-content"><div><span>${text('Approved by','اعتمد بواسطة')}</span><b>${escapeHtml(approval?.name||'—')}</b></div>
+      <div class="dn-signature">${approval?.signature?`<img src="${escapeHtml(approval.signature)}" alt="${text('Approver signature','توقيع المعتمد')}">`:`<span>${approval?.localTest?text('Test without signature','تجربة بدون توقيع'):text('Awaiting approval','بانتظار الاعتماد')}</span>`}</div>
+      <div><span>${text('Day / date / time','اليوم / التاريخ / الوقت')}</span><b>${approved?escapeHtml(approved.day):'—'}</b><small>${approved?escapeHtml(approved.date+' · '+approved.time):''}</small></div></div>
+    </section>
+    <div class="dn-handwriting">
+      ${box(text('Goods dispatched by','تم شحن البضاعة بواسطة'),[text('Name','الاسم'),text('Signature','التوقيع'),text('Date','التاريخ')])}
+      ${box(text('Driver / carrier details','بيانات السائق / الموصل'),[text('Driver name','اسم السائق'),text('Driver mobile','جوال السائق'),text('ID / Iqama No.','رقم الهوية / الإقامة'),text('Vehicle plate No.','رقم لوحة المركبة'),text('Signature & date','التوقيع والتاريخ')],'dn-driver-lines')}
+      <div class="dn-receipt-note">${text('The materials listed above have been received by the customer. AIF disclaims liability for damages arising after receipt.','تم استلام المواد الموضحة أعلاه من قبل العميل. يخلي المصنع مسؤوليته عن الأضرار التي قد تنتج بعد الاستلام.')}</div>
+      ${box(text('Goods received by','تم استلام البضاعة بواسطة'),[text('Name','الاسم'),text('Stamp / signature','الختم / التوقيع'),text('Date','التاريخ')])}
+    </div>
+    <footer class="cw-foot dn-sheet-footer"><div><span>${T.created}: <b>${escapeHtml(dnCreator(n))}</b></span>${lastEdit?`<span>${T.modified}: <b>${escapeHtml(lastEdit.name||'—')}</b></span>`:''}</div><div><span>www.abuduhair.com.sa · info@abuduhair.com.sa</span><span>${text('Tabuk · Saudi Arabia','تبوك · المملكة العربية السعودية')}</span></div><b class="cw-foot-brand">AIF · ${text('Delivery','التسليم')}</b></footer>
+  </div>`;
 }
 let dnFitHandler=null;
 function fitDeliveryPreview(){const s=document.getElementById('dnPreviewScroll'),h=document.getElementById('dnPreviewHolder'),sheet=h?.querySelector('.dn-sheet');if(!s||!h||!sheet)return;sheet.style.transform='none';const w=sheet.offsetWidth,ht=sheet.offsetHeight,scale=Math.min(1,(s.clientWidth-24)/w);sheet.style.transformOrigin='top left';sheet.style.transform=`scale(${scale})`;h.style.width=Math.round(w*scale)+'px';h.style.height=Math.round(ht*scale)+'px';}
-function openDeliveryPreview(id){const n=deliveryNotices.find(x=>x.id===id);if(!n)return;const T=deliveryText(),o=document.createElement('div');o.className='modal-overlay show';o.id='dnPreviewOverlay';o.style.cssText='z-index:10000;overflow-y:auto;';o.onclick=e=>{if(e.target===o)closeDeliveryPreview();};o.innerHTML=`<div class="modal cw-preview-modal"><div class="cw-preview-bar"><div class="cw-preview-title">${escapeHtml(n.number||T.title)}</div><div class="cw-preview-actions"><button class="btn-mini" onclick="editDeliveryFromPreview('${escapeHtml(id)}')">${T.edit}</button><button class="btn btn-primary btn-mini" onclick="printDeliveryNotice('${escapeHtml(id)}')">${T.print}</button><button class="btn-mini" onclick="closeDeliveryPreview()">${lang==='en'?'Close':'إغلاق'}</button></div></div><div class="cw-preview-scroll" id="dnPreviewScroll"><div id="dnPreviewHolder" class="cw-preview-holder">${buildDeliverySheet(n)}</div></div></div>`;document.body.appendChild(o);dnFitHandler=fitDeliveryPreview;window.addEventListener('resize',dnFitHandler);requestAnimationFrame(fitDeliveryPreview);}
+function openDeliveryPreview(id){const n=deliveryNotices.find(x=>x.id===id);if(!n)return;closeDeliveryPreview();const T=deliveryText(),o=document.createElement('div');o.className='modal-overlay show';o.id='dnPreviewOverlay';o.style.cssText='z-index:10000;overflow-y:auto;';o.onclick=e=>{if(e.target===o)closeDeliveryPreview();};o.innerHTML=`<div class="modal cw-preview-modal"><div class="cw-preview-bar"><div class="cw-preview-title">${escapeHtml(n.number||T.title)}</div><div class="cw-preview-actions">${dnApprovalButton(n)}<button class="btn-mini" onclick="editDeliveryFromPreview('${escapeHtml(id)}')">${T.edit}</button><button class="btn btn-primary btn-mini" onclick="printDeliveryNotice('${escapeHtml(id)}')">${T.print}</button><button class="btn-mini" onclick="closeDeliveryPreview()">${lang==='en'?'Close':'إغلاق'}</button></div></div><div class="cw-preview-scroll" id="dnPreviewScroll"><div id="dnPreviewHolder" class="cw-preview-holder">${buildDeliverySheet(n)}</div></div></div>`;document.body.appendChild(o);dnFitHandler=fitDeliveryPreview;window.addEventListener('resize',dnFitHandler);requestAnimationFrame(fitDeliveryPreview);}
 function closeDeliveryPreview(){if(dnFitHandler)window.removeEventListener('resize',dnFitHandler);dnFitHandler=null;document.getElementById('dnPreviewOverlay')?.remove();}
 function editDeliveryFromPreview(id){closeDeliveryPreview();setTimeout(()=>showDeliveryNoticeModal(id),80);}
-function printDeliveryNotice(id){const n=deliveryNotices.find(x=>x.id===id);if(!n)return;let h=document.getElementById('dnPrintHost');if(!h){h=document.createElement('div');h.id='dnPrintHost';document.body.appendChild(h);}const st=document.createElement('style');st.textContent='@page{size:A4;margin:0;}';document.head.appendChild(st);h.innerHTML=buildDeliverySheet(n);let done=false;const clean=()=>{if(done)return;done=true;h.innerHTML='';st.remove();window.removeEventListener('afterprint',clean);};window.addEventListener('afterprint',clean);setTimeout(clean,60000);setTimeout(()=>window.print(),80);}
+async function printDeliveryNotice(id){
+  const n=deliveryNotices.find(x=>x.id===id);if(!n)return;
+  let host=document.getElementById('dnPrintHost');
+  if(!host){host=document.createElement('div');host.id='dnPrintHost';document.body.appendChild(host);}
+  if(host.dataset.printing==='1')return;
+  host.dataset.printing='1';
+  const style=document.createElement('style');style.textContent='@page{size:A4;margin:0;}';document.head.appendChild(style);
+  host.innerHTML=buildDeliverySheet(n);
+  let done=false,cleanupTimer;
+  const clean=()=>{if(done)return;done=true;clearTimeout(cleanupTimer);host.innerHTML='';delete host.dataset.printing;style.remove();window.removeEventListener('afterprint',clean);};
+  try{
+    // Logo and saved signature must finish loading before the print snapshot.
+    await Promise.all([...host.querySelectorAll('img')].map(img=>img.complete?Promise.resolve():new Promise(resolve=>{
+      const timer=setTimeout(finish,5000);
+      function finish(){clearTimeout(timer);img.removeEventListener('load',finish);img.removeEventListener('error',finish);resolve();}
+      img.addEventListener('load',finish,{once:true});img.addEventListener('error',finish,{once:true});
+    })));
+    if(document.fonts?.ready)await document.fonts.ready;
+    window.addEventListener('afterprint',clean);
+    cleanupTimer=setTimeout(clean,60000);
+    window.print();
+  }catch(error){clean();showToast(lang==='en'?'Could not open printing. Please try again.':'تعذر فتح الطباعة. حاول مرة أخرى.');}
+}
 
 /* A work sheet can either belong to a project or stand on its own (idx = -1).
    Offer both every time; when a project filter is active it is preselected.

@@ -1,0 +1,33 @@
+/* Delivery editor follows the app theme; print shares the crane sheet palette. */
+.dn-editor{padding:0!important;max-height:92vh;display:flex;flex-direction:column;overflow:hidden!important}
+.dn-editor-head{display:flex;gap:12px;align-items:center;padding:20px 24px;border-bottom:1px solid var(--border)}
+.dn-editor-head h3{margin:0;font-size:17px}.dn-editor-head p{margin:5px 0 0;color:var(--text-2);font-size:12px}
+.dn-editor-symbol{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--blue-soft);color:var(--blue);flex:none}.dn-editor-symbol svg{width:23px;height:23px}
+.dn-editor-close{margin-inline-start:auto;border:1px solid var(--border);border-radius:50%;width:32px;height:32px;background:var(--surface-2);color:var(--text);display:grid;place-items:center;cursor:pointer}.dn-editor-close svg{width:16px;height:16px}
+.dn-editor-body{padding:20px 24px;overflow:auto;min-height:0}
+.dn-form-section{border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;background:var(--surface)}
+.dn-form-section h4{margin:0 0 14px;font-size:13px;color:var(--text)}.dn-form-section .cw-items-bar{margin:0 0 12px}.dn-form-section .cw-items-bar h4{margin:0}
+.dn-editor .dn-form-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.dn-editor .dn-customer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dn-editor-hint,.dn-editor-warning{font-size:12px;line-height:1.7;color:var(--text-2);margin:10px 0 0}.dn-editor-warning{color:var(--red)}
+.dn-editor-actions{margin:0!important;padding:14px 24px;border-top:1px solid var(--border);background:var(--surface);flex:none}
+.dn-row-actions{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.dn-approve-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:8px;background:var(--green-soft);color:var(--green);padding:6px 10px;font-family:inherit;font-weight:700;font-size:11px;cursor:pointer;white-space:nowrap}
+.dn-approve-btn svg{width:15px;height:15px}.row-actions .dn-approve-btn{width:auto;min-width:30px}.row-actions .dn-approve-btn span{display:none}
+.dn-modern-sheet{padding:11mm 10mm 8mm;color:#152235}
+.dn-modern-sheet .cw-doc-title h1{font-size:15pt}
+.dn-modern-sheet .dn-address{justify-content:flex-start;text-align:start}
+.dn-material-table .dn-qty-col{width:24mm}.dn-material-table .dn-notes-col{width:48mm}.dn-qty-value{text-align:center;direction:ltr}
+.dn-material-table tbody tr:last-child td{border-bottom:.25mm solid #C9D5E1!important}
+.dn-system-approval,.dn-manual-box{border:.3mm solid var(--cw-line);border-radius:1.8mm;overflow:hidden;background:white;break-inside:avoid}
+.dn-system-approval{margin-top:4mm}.dn-approval-content{display:grid;grid-template-columns:1fr 1fr 1.3fr;align-items:center;gap:3mm;padding:2mm 3mm;min-height:17mm}
+.dn-approval-content>div{display:flex;flex-direction:column;gap:.8mm;text-align:center;align-items:center;font-size:8.5pt}.dn-approval-content span{font-size:7pt;color:var(--cw-muted)}.dn-approval-content b{font-size:9pt}.dn-approval-content small{font-size:7.5pt}
+.dn-signature img{display:block;width:34mm;height:13mm;object-fit:contain}
+.dn-handwriting{margin-top:4mm}.dn-manual-box{margin-bottom:3mm}.dn-write-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4mm;padding:4mm 3mm;min-height:19mm;align-items:center}
+.dn-write-field{display:flex;gap:2mm;align-items:baseline;min-width:0;font-size:8pt;color:#152235}.dn-write-field i{display:block;flex:1;min-width:10mm;border-bottom:.25mm solid #8A99AA;height:4mm}
+.dn-driver-lines{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:3mm;min-height:29mm}.dn-driver-lines .dn-write-field:last-child{grid-column:1/-1;max-width:65%}
+.dn-receipt-note{font-size:7pt;text-align:center;color:var(--cw-muted);line-height:1.6;margin:0 1mm 2mm}
+.dn-sheet-footer{margin-top:auto;gap:3mm}.dn-sheet-footer>div{display:flex;flex-direction:column;gap:1mm}.dn-sheet-footer span{font-size:6.7pt;line-height:1.5}.dn-sheet-footer .cw-foot-brand{font-size:7pt}
+.dn-modern-sheet .cw-tbl thead{display:table-header-group}.dn-modern-sheet .cw-tbl tr{break-inside:avoid}
+@media(max-width:640px){.dn-editor .dn-form-grid,.dn-editor .dn-customer-grid{grid-template-columns:1fr}.dn-editor-body{padding:14px}.dn-editor-head{padding:16px}.dn-form-section{padding:12px}.dn-customer-grid>.field:last-child{grid-column:auto}}
+@media print{#dnPrintHost .dn-modern-sheet{page:cw-sheet;box-shadow:none}.dn-modern-sheet .cw-head,.dn-modern-sheet .cw-info-section,.dn-modern-sheet .cw-foot{break-inside:avoid}}
