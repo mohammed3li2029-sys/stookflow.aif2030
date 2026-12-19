@@ -13,7 +13,7 @@ const cors = {
 };
 const folderSections: Record<string,string> = {
   quotes:"sales", projects:"projects", "project-payments":"projects", inventory:"inventory",
-  signatures:"users", profiles:"profiles"
+  signatures:"users", profiles:"profiles", "delivery-notices":"documents"
 };
 function reply(data: unknown, status=200) {
   return new Response(JSON.stringify(data), {status, headers:{...cors, "Content-Type":"application/json"}});

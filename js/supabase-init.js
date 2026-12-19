@@ -249,6 +249,25 @@ async function saveQuoteAttachments(quoteId, attachments) {
   if (!data) throw new Error("Quotation attachment was not saved");
   return data;
 }
+/** Save one notice's attachments and preserve concurrent edits to its data. */
+async function saveDeliveryNoticeAttachments(noticeId, attachments) {
+  if (!supabase || !successfullyLoadedTables.has('delivery_notices')) {
+    throw new Error('Delivery notices have not loaded');
+  }
+  if (!Array.isArray(attachments)) throw new Error('Invalid attachments');
+  const id=safeKey(noticeId);
+  for(let attempt=0;attempt<3;attempt++){
+    const {data:row,error:readError}=await supabase.from('delivery_notices').select('data').eq('id',id).maybeSingle();
+    if(readError)throw readError;
+    if(!row)throw new Error('Delivery notice unavailable or access denied');
+    const next={...row.data,attachments};
+    const {data:saved,error}=await supabase.from('delivery_notices')
+      .update({data:next}).eq('id',id).eq('data',JSON.stringify(row.data)).select('data').maybeSingle();
+    if(error)throw error;
+    if(saved)return saved.data;
+  }
+  throw new Error('Delivery notice changed while saving. Please try again.');
+}
 /** Run every pending debounced write immediately. Called when the page is
     being hidden/unloaded so a refresh or navigation that happens inside
     the debounce window doesn't silently drop the last edit. */
@@ -472,6 +491,7 @@ window.StockFlowBackend = {
   syncRow,
   updateOwnUserProfile,
   saveQuoteAttachments,
+  saveDeliveryNoticeAttachments,
   uploadFile,
   getAttachmentBlob,
   deleteFile,

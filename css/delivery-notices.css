@@ -12,6 +12,7 @@
 .dn-editor-hint,.dn-editor-warning{font-size:12px;line-height:1.7;color:var(--text-2);margin:10px 0 0}.dn-editor-warning{color:var(--red)}
 .dn-editor-actions{margin:0!important;padding:14px 24px;border-top:1px solid var(--border);background:var(--surface);flex:none}
 .dn-row-actions{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.dn-attachment-head,.dn-attachment-cell{min-width:180px;width:212px}
 .dn-approve-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:8px;background:var(--green-soft);color:var(--green);padding:6px 10px;font-family:inherit;font-weight:700;font-size:11px;cursor:pointer;white-space:nowrap}
 .dn-approve-btn svg{width:15px;height:15px}.row-actions .dn-approve-btn{width:auto;min-width:30px}.row-actions .dn-approve-btn span{display:none}
 .dn-modern-sheet{padding:11mm 10mm 8mm;color:#152235}

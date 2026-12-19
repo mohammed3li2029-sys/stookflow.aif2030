@@ -326,6 +326,13 @@ async function setupRealtimeSync(){
           return;
         }
       }
+      if(table==='delivery_notices' && payload?.eventType==='UPDATE'){
+        const id=payload.new?.id, expected=deliveryAttachmentEchoes.get(id);
+        if(expected && quoteAttachmentSignature(payload.new?.data?.attachments)===expected){
+          deliveryAttachmentEchoes.delete(id);
+          return;
+        }
+      }
       _debouncedReload(table, async () => {
         const items = await window.StockFlowBackend.loadCollection(table);
         if(!items) return;
@@ -4402,11 +4409,13 @@ function quoteFileCapsuleMarkup(){
 
 const pendingQuoteAttachments = new Map();
 const quoteAttachmentEchoes = new Map();
+const pendingDeliveryAttachments = new Map();
+const deliveryAttachmentEchoes = new Map();
 function quoteAttachmentSignature(attachments){
   return JSON.stringify((attachments||[]).map(file=>[file.name,file.data,file.type,file.size]));
 }
 window.addEventListener('beforeunload', event => {
-  if(!pendingQuoteAttachments.size) return;
+  if(!pendingQuoteAttachments.size && !pendingDeliveryAttachments.size) return;
   event.preventDefault();
   event.returnValue = '';
 });
@@ -4430,15 +4439,52 @@ async function persistQuoteAttachments(quoteId, attachments){
   const current = quotations.find(item=>item.id===quoteId);
   if(current) current.attachments = attachments;
 }
+async function persistDeliveryNoticeAttachments(noticeId, attachments){
+  if(!attachments.length && !canDeleteRecords()){denyDeletePermission();throw new Error('Deletion is not allowed');}
+  const backend=window.StockFlowBackend;
+  if(backend?.enabled){
+    const signature=quoteAttachmentSignature(attachments);
+    deliveryAttachmentEchoes.set(noticeId,signature);
+    try{
+      const saved=await backend.saveDeliveryNoticeAttachments(noticeId,attachments);
+      attachments=saved.attachments;
+    }catch(error){deliveryAttachmentEchoes.delete(noticeId);throw error;}
+    setTimeout(()=>{if(deliveryAttachmentEchoes.get(noticeId)===signature)deliveryAttachmentEchoes.delete(noticeId);},30000);
+  }
+  const notice=deliveryNotices.find(n=>n.id===noticeId);
+  if(!notice)throw new Error('Delivery notice no longer exists');
+  const previous=notice.attachments;
+  notice.attachments=attachments;
+  if(!backend?.enabled){
+    try{localStorage.setItem('stockflow_delivery_notices',JSON.stringify(deliveryNotices));}
+    catch(error){notice.attachments=previous;throw error;}
+  }else saveDeliveryNotices();
+}
 
 function mountQuoteFileCapsules(onlyQuoteId){
-  document.querySelectorAll('#quoteTbody tr.data-quote-row').forEach(row=>{
-    const quoteIdx=Number(row.dataset.pageIdx), quote=quotations[quoteIdx], cell=row.children[9];
-    if(!quote||!cell)return;
-    if(onlyQuoteId && quote.id!==onlyQuoteId)return;
+  mountAttachmentCapsules({
+    rows:document.querySelectorAll('#quoteTbody tr.data-quote-row'),
+    recordForRow:row=>quotations[Number(row.dataset.pageIdx)],cellForRow:row=>row.children[9],
+    onlyId:onlyQuoteId,pendingStore:pendingQuoteAttachments,folder:'quotes',persist:persistQuoteAttachments,
+    onDetached:id=>{if(currentPage==='sales'&&salesView==='quotes')mountQuoteFileCapsules(id);}
+  });
+}
+function mountDeliveryFileCapsules(onlyNoticeId){
+  mountAttachmentCapsules({
+    rows:document.querySelectorAll('#dnResults [data-dn-attachment]'),
+    recordForRow:cell=>deliveryNotices.find(n=>n.id===cell.dataset.dnAttachment),cellForRow:cell=>cell,
+    onlyId:onlyNoticeId,pendingStore:pendingDeliveryAttachments,folder:'delivery-notices',persist:persistDeliveryNoticeAttachments,
+    onDetached:id=>{if(currentPage==='documents'&&docsTab==='delivery')mountDeliveryFileCapsules(id);}
+  });
+}
+function mountAttachmentCapsules({rows,recordForRow,cellForRow,onlyId,pendingStore,folder,persist,onDetached}){
+  rows.forEach(row=>{
+    const record=recordForRow(row), cell=cellForRow(row);
+    if(!record||!cell)return;
+    if(onlyId && record.id!==onlyId)return;
     cell.innerHTML=quoteFileCapsuleMarkup();
     const stage=cell.querySelector('.qcap-stage'),card=stage.querySelector('.qcap-card'),ico=stage.querySelector('.qcap-ico'),trash=stage.querySelector('.qcap-trash'),picker=stage.querySelector('.qcap-picker'),nameTxt=stage.querySelector('.qcap-fname b'),sizeTxt=stage.querySelector('.qcap-fname small'),addTxt=stage.querySelector('.qcap-add-text'),delTxt=stage.querySelector('.qcap-deleted-text');
-    const attachment=Array.isArray(quote.attachments)&&quote.attachments.length?quote.attachments[0]:null;
+    const attachment=Array.isArray(record.attachments)&&record.attachments.length?record.attachments[0]:null;
     let FILE_NAME=attachment?.name||'',FILE_SIZE=attachment?.size||'',FILE_URL=attachment?.data||'',busy=false,deleted=false;
     const ADD_TEXT=lang==='en'?'Add file':'إضافة ملف',DELETED_TEXT=lang==='en'?'Deleted':'تم الحذف',reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(n<10240?1:0)+' KB':(n/1048576).toFixed(1)+' MB';
     const showFile=()=>{
@@ -4472,20 +4518,20 @@ function mountQuoteFileCapsules(onlyQuoteId){
         : Math.floor(displayedProgress*100)+'%';
     };
     const onProgress=progress=>{
-      const entry=pendingQuoteAttachments.get(quote.id);
+      const entry=pendingStore.get(record.id);
       if(!entry)return;
       entry.progress=progress;
       entry.render?.(progress);
     };
     const onAdd=async f=>{
-      const uploaded=await uploadFileOrFallback(f,'quotes',onProgress);
+      const uploaded=await uploadFileOrFallback(f,folder,onProgress);
       onProgress({phase:'saving'});
-      await persistQuoteAttachments(quote.id,[{name:f.name,data:uploaded.url,type:f.type,size:fmt(f.size)}]);
+      await persist(record.id,[{name:f.name,data:uploaded.url,type:f.type,size:fmt(f.size)}]);
       FILE_URL=uploaded.url;
     };
-    const onDelete=()=>persistQuoteAttachments(quote.id,[]);
+    const onDelete=()=>persist(record.id,[]);
     addTxt.textContent=ADD_TEXT;delTxt.textContent=DELETED_TEXT;if(attachment){showFile();card.classList.remove('empty');}else setEmpty();
-    const pending=pendingQuoteAttachments.get(quote.id);
+    const pending=pendingStore.get(record.id);
     if(pending){
       busy=true;
       FILE_NAME=pending.name;
@@ -4497,13 +4543,13 @@ function mountQuoteFileCapsules(onlyQuoteId){
       renderProgress(pending.progress);
     }
     async function add(f){
-      if(busy||pendingQuoteAttachments.has(quote.id)||!card.classList.contains('empty'))return;
+      if(busy||pendingStore.has(record.id)||!card.classList.contains('empty'))return;
       busy=true;
       FILE_NAME=f.name;
       FILE_SIZE=fmt(f.size);
       const preview=URL.createObjectURL(f);
       FILE_URL=preview;
-      pendingQuoteAttachments.set(quote.id,{name:FILE_NAME,size:FILE_SIZE,progress:{phase:'preparing'},render:renderProgress});
+      pendingStore.set(record.id,{name:FILE_NAME,size:FILE_SIZE,progress:{phase:'preparing'},render:renderProgress});
       showFile();
       card.classList.add('up');
       card.classList.remove('empty');
@@ -4523,10 +4569,10 @@ function mountQuoteFileCapsules(onlyQuoteId){
         showToast(lang==='en'?'Could not save the attachment. Please try again.':'تعذر حفظ المرفق. حاول مرة أخرى.');
       }finally{
         URL.revokeObjectURL(preview);
-        pendingQuoteAttachments.delete(quote.id);
+        pendingStore.delete(record.id);
         busy=false;
-        if(!card.isConnected && currentPage==='sales' && salesView==='quotes'){
-          mountQuoteFileCapsules(quote.id);
+        if(!card.isConnected){
+          onDetached(record.id);
         }
       }
     }
@@ -8520,12 +8566,12 @@ function renderDeliveryNotices(){
 }
 function deliveryNoticeRows(rows,T){
   if(!rows.length) return `<div class="empty-state">${ICONS.inbox}<div>${T.no}</div><button class="btn-mini" style="margin-top:12px" onclick="showDeliveryNoticeModal()">+ ${T.new}</button></div>`;
-  return `<div class="table-card"><table class="docs-table"><thead><tr><th>${T.noticeNo}</th><th>${T.date}</th><th>${T.customer}</th><th>${T.location}</th><th>${T.items}</th><th>${lang==='en'?'Approval':'الاعتماد'}</th><th class="trace-cell"></th><th style="text-align:left">${T.action}</th></tr></thead><tbody>${rows.map(n=>`<tr><td style="font-weight:800;direction:ltr;text-align:right">${escapeHtml(n.number||n.id)}</td><td>${escapeHtml(n.date||'—')}</td><td style="font-weight:700">${escapeHtml(n.customer||'—')}</td><td>${escapeHtml(n.location||'—')}</td><td><span class="cat-tag">${(n.items||[]).length}</span></td><td><span class="pill ${n.approvedBy?'pill-ok':'pill-low'}">${dnApprovalLabel(n)}</span></td><td class="trace-cell">${traceTrailHtml(dnCreator(n),n.createdAt,n.edits,{created:T.created,edited:T.modified})}</td><td><div class="row-actions dn-row-actions">${dnApprovalButton(n)}<div class="row-actions dw-actions dw-3"><button title="${T.preview}" onclick="openDeliveryPreview('${escapeHtml(n.id)}')">${ICONS.eye}</button><button title="${T.edit}" onclick="showDeliveryNoticeModal('${escapeHtml(n.id)}')">${ICONS.edit}</button>${dwHtml(0,'delivery',escapeHtml(n.id))}</div></div></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-card"><table class="docs-table"><thead><tr><th>${T.noticeNo}</th><th>${T.date}</th><th>${T.customer}</th><th>${T.location}</th><th>${T.items}</th><th>${lang==='en'?'Approval':'الاعتماد'}</th><th class="dn-attachment-head">${lang==='en'?'Files':'الملفات'}</th><th class="trace-cell"></th><th style="text-align:left">${T.action}</th></tr></thead><tbody>${rows.map(n=>`<tr><td style="font-weight:800;direction:ltr;text-align:right">${escapeHtml(n.number||n.id)}</td><td>${escapeHtml(n.date||'—')}</td><td style="font-weight:700">${escapeHtml(n.customer||'—')}</td><td>${escapeHtml(n.location||'—')}</td><td><span class="cat-tag">${(n.items||[]).length}</span></td><td><span class="pill ${n.approvedBy?'pill-ok':'pill-low'}">${dnApprovalLabel(n)}</span></td><td class="dn-attachment-cell" data-dn-attachment="${escapeHtml(n.id)}"></td><td class="trace-cell">${traceTrailHtml(dnCreator(n),n.createdAt,n.edits,{created:T.created,edited:T.modified})}</td><td><div class="row-actions dn-row-actions">${dnApprovalButton(n)}<div class="row-actions dw-actions dw-3"><button title="${T.preview}" onclick="openDeliveryPreview('${escapeHtml(n.id)}')">${ICONS.eye}</button><button title="${T.edit}" onclick="showDeliveryNoticeModal('${escapeHtml(n.id)}')">${ICONS.edit}</button>${dwHtml(0,'delivery',escapeHtml(n.id))}</div></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 function dnFilter(value){
   const q=String(value||'').trim().toLowerCase(), T=deliveryText();
   const rows=deliveryNotices.filter(n=>[n.number,n.customer,n.contact,n.location,n.driver,n.vehicle,n.receiver].join(' ').toLowerCase().includes(q)&&quoteMatchesDateRange({date:n.date||n.createdAt}));
-  const host=document.getElementById('dnResults'); if(host) host.innerHTML=deliveryNoticeRows(rows,T);
+  const host=document.getElementById('dnResults'); if(host){host.innerHTML=deliveryNoticeRows(rows,T);mountDeliveryFileCapsules();}
 }
 function dnCollect(){
   const get=id=>document.getElementById(id)?.value?.trim()||'';
@@ -10416,6 +10462,7 @@ function postRenderHooks(page){
   if(page==='documents'){
     requestAnimationFrame(placeDocsPageTabGlide);
     docsUpdateResults();
+    if(docsTab==='delivery')mountDeliveryFileCapsules();
     bindSharedDateRangePicker(()=>{if(docsTab==='delivery') dnFilter(document.getElementById('dnSearch')?.value||''); else docsUpdateResults();});
     wireSelFields();
     bindSelDismiss();
