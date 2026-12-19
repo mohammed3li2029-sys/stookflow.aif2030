@@ -334,7 +334,17 @@ async function setupRealtimeSync(){
            edit) would drop the tombstone filter and bring a sheet this device
            had just deleted straight back onto the screen. */
         if(table === 'standalone_works') applyServerStandaloneWorks(items);
-        else if(table === 'projects'){ silentReplace(projects, items); healDeletedWorks(items); }
+        else if(table === 'projects'){
+          // A reload may have started before the user finished an inline edit.
+          // Keep newer local edits, as the initial-load merge already does.
+          const merged=items.map(srv=>{
+            const local=projects.find(p=>p.id===srv.id);
+            return local && (local.updatedAt||'')>(srv.updatedAt||'') ? local : srv;
+          });
+          silentReplace(projects, merged);
+          saveProjectsToStorage();
+          healDeletedWorks(items);
+        }
         else silentReplace(arr, items);
         if(typeof navigate === 'function' && typeof currentPage !== 'undefined'){
           _realtimeNavigate(currentPage);
@@ -6991,8 +7001,10 @@ function renderProjectsList(){
 
 /* ── Project Detail ── */
 function openProjectDetail(idx){
-  currentProjectIdx = idx;
   const p = projects[idx]; if(!p) return;
+  currentProjectIdx = idx;
+  const projectId = String(p.id);
+  document.getElementById('projDetailOverlay')?.remove();
   const L = STR[lang].projects;
   const end = calcEndDate(p.startDate, p.duration);
   const remain = calcDaysRemaining(end);
@@ -7000,6 +7012,7 @@ function openProjectDetail(idx){
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay show';
   overlay.id = 'projDetailOverlay';
+  overlay.dataset.projectId = projectId;
   overlay.style.cssText = 'z-index:2000;overflow-y:auto;';
   overlay.onclick = e => { if(e.target===overlay) { overlay.remove(); refreshProjectsPageIfNeeded(); } };
   const tabs = [
@@ -7028,6 +7041,7 @@ function openProjectDetail(idx){
     </div>`;
   document.body.appendChild(overlay);
   setTimeout(() => {
+    if(!overlay.isConnected) return;
     const quickActions = [...overlay.querySelectorAll('.project-quick-act')];
     const setQuickExpanded = button => quickActions.forEach(action => action.setAttribute('aria-expanded', action === button ? 'true' : 'false'));
     quickActions.forEach(button => {
@@ -7035,33 +7049,40 @@ function openProjectDetail(idx){
       button.addEventListener('focus', () => setQuickExpanded(button));
     });
     overlay.querySelector('.project-quick-actions')?.addEventListener('pointerleave', event => {
-      if(event.pointerType === 'mouse') setQuickExpanded(document.getElementById('projSyncNowBtn'));
+      if(event.pointerType === 'mouse') setQuickExpanded(overlay.querySelector('#projSyncNowBtn'));
     });
     const markQuickDone = (button, spinning=false) => {
       if(!button) return;
       if(spinning) button.dataset.spin='1';
       setTimeout(() => { button.removeAttribute('data-spin'); button.dataset.state='done'; setTimeout(() => delete button.dataset.state, 1300); }, spinning ? 650 : 0);
     };
-    const printBtn = document.getElementById('projPrintBtn');
-    if(printBtn) printBtn.addEventListener('click', () => { markQuickDone(printBtn); printProjectInfo(idx); });
-    const syncBtn = document.getElementById('projSyncNowBtn');
+    const printBtn = overlay.querySelector('#projPrintBtn');
+    if(printBtn) printBtn.addEventListener('click', () => { const liveIdx=projectIndexForRef(projectId); if(liveIdx<0)return; markQuickDone(printBtn); printProjectInfo(liveIdx); });
+    const syncBtn = overlay.querySelector('#projSyncNowBtn');
     if(syncBtn){
       syncBtn.addEventListener('click', function(){
         if(!window.StockFlowBackend || !window.StockFlowBackend.enabled){
           showToast(lang==='en'?'Not connected to Supabase (demo mode).':'غير متصل بـ Supabase (وضع تجريبي).');
           return;
         }
-        syncCurrentProject(idx);
+        const liveIdx = projectIndexForRef(projectId);
+        if(liveIdx<0) return;
+        syncCurrentProject(liveIdx);
         markQuickDone(syncBtn, true);
         showToast(lang==='en'?'Project synced!':'تمت مزامنة المشروع!');
       });
     }
-    const closeBtn = document.getElementById('projCloseBtn');
+    const closeBtn = overlay.querySelector('#projCloseBtn');
     if(closeBtn) closeBtn.addEventListener('click', () => { overlay.remove(); refreshProjectsPageIfNeeded(); });
     overlay.querySelectorAll('[data-dtab]').forEach(tab => {
       tab.addEventListener('click', function(){
+        const idx = projectIndexForRef(projectId);
+        const p = projects[idx]; if(!p) return;
+        currentProjectIdx = idx;
+        const end = calcEndDate(p.startDate, p.duration);
+        const remain = calcDaysRemaining(end);
         detailTab = this.dataset.dtab;
-        const body = document.getElementById('projDetailBody'); if(!body) return;
+        const body = overlay.querySelector('#projDetailBody'); if(!body) return;
         const map = {
           info: renderProjInfoTab(p, L, end, remain, idx),
           phases: renderProjPhasesTab(p, idx, L),
@@ -7203,17 +7224,37 @@ function printProjectInfo(idx){
   printWindow.document.close();
 }
 
+// Array positions can change after a realtime reload. Event handlers must keep
+// the project/phase identity from the rendered row, never its old position.
+function projectIndexForRef(ref){
+  return typeof ref==='number' ? (projects[ref] ? ref : -1) : projects.findIndex(p=>String(p.id)===ref);
+}
+function phaseIndexForRef(project, ref){
+  return typeof ref==='number' ? (project.phases?.[ref] ? ref : -1) : (project.phases||[]).findIndex(ph=>String(ph.id)===ref);
+}
+function phaseHandlerRef(phase, index){
+  return phase.id == null ? String(index) : escapeHtml(JSON.stringify(String(phase.id)));
+}
+function refreshProjectPhases(projectRef){
+  const idx=projectIndexForRef(projectRef), p=projects[idx];
+  const overlay=document.getElementById('projDetailOverlay');
+  if(!p || !overlay || overlay.dataset.projectId!==String(p.id)) return;
+  if(overlay.querySelector('[data-dtab].active')?.dataset.dtab!=='phases') return;
+  const body=overlay.querySelector('#projDetailBody');
+  if(body) body.innerHTML=renderProjPhasesTab(p,idx,STR[lang].projects);
+}
 function renderProjPhasesTab(p, idx, L){
+  const projectRef=escapeHtml(JSON.stringify(String(p.id)));
   return `<div class="table-card"><table><thead><tr><th>${L.phase}</th><th>${L.startDatePhase}</th><th>${L.endDatePhase}</th><th>${L.responsible}</th><th>${L.progress}</th><th>${L.phaseStatus}</th><th>${lang==='en'?'Notes':'ملاحظات'}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${p.phases.map((ph, pi) => `<tr style="${ph.status==='inProgress'?'background:var(--blue-soft);':''}">
-    <td><input class="phase-inline" value="${ph.name||getPhaseLabel(ph.id)}" placeholder="${lang==='en'?'Phase Name':'اسم المرحلة'}" onchange="updatePhaseField(${idx},${pi},'name',this.value)" style="font-weight:700;max-width:120px;width:80px;"></td>
+    <td><input class="phase-inline" value="${escapeHtml(ph.name||getPhaseLabel(ph.id))}" placeholder="${lang==='en'?'Phase Name':'اسم المرحلة'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'name',this.value)" style="font-weight:700;max-width:120px;width:80px;"></td>
     <td>${phaseDateField(idx,pi,'start',ph.start)}</td>
     <td>${phaseDateField(idx,pi,'end',ph.end)}</td>
-    <td><input class="phase-inline" value="${ph.resp||''}" placeholder="${lang==='en'?'Name':'الاسم'}" onchange="updatePhaseField(${idx},${pi},'resp',this.value)" style="max-width:120px;width:80px;"></td>
+    <td><input class="phase-inline" value="${escapeHtml(ph.resp||'')}" placeholder="${lang==='en'?'Name':'الاسم'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'resp',this.value)" style="max-width:120px;width:80px;"></td>
     <td><div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;height:5px;background:var(--surface-2);border-radius:3px;"><div style="width:${getPhaseProgressFromStatus(ph.status)}%;height:100%;background:${ph.status==='completed'?'var(--green)':ph.status==='inProgress'||ph.status==='delayed'?'var(--blue)':'var(--surface-2)'};border-radius:3px;"></div></div><span style="font-size:11px;font-weight:700;">${getPhaseProgressFromStatus(ph.status)}%</span></div></td>
-    <td><select class="phase-inline" onchange="updatePhaseField(${idx},${pi},'status',this.value)">${['notStarted','inProgress','completed','delayed'].map(s => `<option value="${s}"${ph.status===s?' selected':''}>${getPhaseStatusLabel(s)}</option>`).join('')}</select></td>
-    <td><input class="phase-inline" value="${lang==='en'?(ph.notes||''):(ph.notesAr||ph.notes||'')}" placeholder="${lang==='en'?'Notes':'ملاحظات'}" onchange="updatePhaseField(${idx},${pi},'notes',this.value)" style="max-width:130px;width:90px;"></td>
-    <td><div class="row-actions"><button title="${lang==='en'?'Delete':'حذف'}" onclick="deletePhase(${idx},${pi})">${ICONS.trash}</button></div></td>
-  </tr>`).join('')}</tbody></table></div><div style="margin-top:8px;display:flex;gap:8px;justify-content:space-between;"><button class="btn-mini" onclick="showAddPhaseModal(${idx})">+ ${lang==='en'?'Add Phase':'إضافة مرحلة'}</button><button class="btn-mini" onclick="savePhases(${idx})">${lang==='en'?'Save Changes':'حفظ التغييرات'}</button></div>`;
+    <td><select class="phase-inline" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'status',this.value)">${['notStarted','inProgress','completed','delayed'].map(s => `<option value="${s}"${ph.status===s?' selected':''}>${getPhaseStatusLabel(s)}</option>`).join('')}</select></td>
+    <td><input class="phase-inline" value="${escapeHtml(lang==='en'?(ph.notes||''):(ph.notesAr||ph.notes||''))}" placeholder="${lang==='en'?'Notes':'ملاحظات'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'notes',this.value)" style="max-width:130px;width:90px;"></td>
+    <td><div class="row-actions"><button title="${lang==='en'?'Delete':'حذف'}" onclick="deletePhase(${projectRef},${phaseHandlerRef(ph,pi)})">${ICONS.trash}</button></div></td>
+  </tr>`).join('')}</tbody></table></div><div style="margin-top:8px;display:flex;gap:8px;justify-content:space-between;"><button class="btn-mini" onclick="showAddPhaseModal(${projectRef})">+ ${lang==='en'?'Add Phase':'إضافة مرحلة'}</button><button class="btn-mini" onclick="savePhases(${projectRef})">${lang==='en'?'Save Changes':'حفظ التغييرات'}</button></div>`;
 }
 
 function renderProjMaterialsTab(p, idx, L){
@@ -9152,9 +9193,13 @@ function showAddRiskModal(idx){
     });
   }, 50);
 }
-function showAddPhaseModal(idx){
+function showAddPhaseModal(projectRef){
+  const idx=projectIndexForRef(projectRef), p=projects[idx]; if(!p) return;
+  const overlay=document.getElementById('projDetailOverlay');
+  if(!overlay || overlay.dataset.projectId!==String(p.id)) return;
+  const handlerRef=escapeHtml(JSON.stringify(String(p.id)));
   const L = STR[lang].projects;
-  const body = document.getElementById('projDetailBody');
+  const body = overlay.querySelector('#projDetailBody');
   if(!body) return;
   body.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;">
     <h3 style="margin:0 0 16px;font-size:15px;font-weight:800;">${lang==='en'?'Add Phase':'إضافة مرحلة'}</h3>
@@ -9167,13 +9212,16 @@ function showAddPhaseModal(idx){
       <label>${L.phaseStatus}<select id="addPhaseStatus" style="margin-top:4px;">${['notStarted','inProgress','completed','delayed'].map(s => `<option value="${s}">${getPhaseStatusLabel(s)}</option>`).join('')}</select></label>
     </div>
     <div style="margin-top:16px;display:flex;gap:8px;">
-      <button class="btn-mini" onclick="saveNewPhase(${idx})">${lang==='en'?'Add':'إضافة'}</button>
-      <button class="btn-mini" style="background:var(--surface-2);color:var(--text);" onclick="document.getElementById('projDetailBody').innerHTML=renderProjPhasesTab(projects[${idx}],${idx},STR[lang].projects)">${lang==='en'?'Cancel':'إلغاء'}</button>
+      <button class="btn-mini" onclick="saveNewPhase(${handlerRef})">${lang==='en'?'Add':'إضافة'}</button>
+      <button class="btn-mini" style="background:var(--surface-2);color:var(--text);" onclick="refreshProjectPhases(${handlerRef})">${lang==='en'?'Cancel':'إلغاء'}</button>
     </div>
   </div>`;
 }
-function saveNewPhase(idx){
+function saveNewPhase(projectRef){
+  const idx=projectIndexForRef(projectRef);
   const p = projects[idx]; if(!p) return;
+  const overlay=document.getElementById('projDetailOverlay');
+  if(!overlay || overlay.dataset.projectId!==String(p.id)) return;
   const name = document.getElementById('addPhaseName').value.trim();
   if(!name){ showToast(lang==='en'?'Phase name required':'اسم المرحلة مطلوب','error'); return; }
   p.phases.push({
@@ -9186,8 +9234,7 @@ function saveNewPhase(idx){
     status: document.getElementById('addPhaseStatus').value,
     notes: '', notesAr: '', progress: getPhaseProgressFromStatus(document.getElementById('addPhaseStatus').value),
   });
-  const body = document.getElementById('projDetailBody');
-  if(body) body.innerHTML = renderProjPhasesTab(projects[idx], idx, STR[lang].projects);
+  refreshProjectPhases(String(p.id));
   syncCurrentProject(idx);
 }
 function getPhaseProgressFromStatus(status){
@@ -9201,7 +9248,8 @@ function calendarIcon(){ return '<svg viewBox="0 0 24 24" width="15" height="15"
 function phaseDateField(idx, pi, field, value){
   const pickerId=`phaseDatePicker-${idx}-${pi}-${field}`, textId=`phaseDateText-${idx}-${pi}-${field}`;
   const iso=phaseDateToIso(value);
-  return `<div class="phase-date-control"><input id="${textId}" type="text" inputmode="numeric" class="phase-inline" value="${formatPhaseDate(iso)}" placeholder="dd/mm/yyyy" dir="ltr" onchange="updatePhaseDateField(${idx},${pi},'${field}',this)"><button type="button" class="phase-calendar-btn" title="${lang==='en'?'Choose date':'اختيار تاريخ'}" onclick="openNativeDatePicker('${pickerId}')">${calendarIcon()}</button><input id="${pickerId}" class="phase-native-picker" type="date" value="${iso}" onchange="applyPhaseDatePicker(${idx},${pi},'${field}',this,'${textId}')"></div>`;
+  const projectRef=escapeHtml(JSON.stringify(String(projects[idx].id))), phaseRef=phaseHandlerRef(projects[idx].phases[pi],pi);
+  return `<div class="phase-date-control"><input id="${textId}" type="text" inputmode="numeric" class="phase-inline" value="${formatPhaseDate(iso)}" placeholder="dd/mm/yyyy" dir="ltr" onchange="updatePhaseDateField(${projectRef},${phaseRef},'${field}',this)"><button type="button" class="phase-calendar-btn" title="${lang==='en'?'Choose date':'اختيار تاريخ'}" onclick="openNativeDatePicker('${pickerId}')">${calendarIcon()}</button><input id="${pickerId}" class="phase-native-picker" type="date" value="${iso}" onchange="applyPhaseDatePicker(${projectRef},${phaseRef},'${field}',this,'${textId}')"></div>`;
 }
 function standalonePhaseDateField(textId){
   const pickerId=`${textId}Picker`;
@@ -9233,18 +9281,22 @@ function phaseDateToIso(value){
   if(date.getFullYear() !== Number(year) || date.getMonth()+1 !== Number(month) || date.getDate() !== Number(day)) return '';
   return `${year}-${month}-${day}`;
 }
-function updatePhaseDateField(idx, pi, field, input){
+function updatePhaseDateField(projectRef, phaseRef, field, input){
+  const idx=projectIndexForRef(projectRef), p=projects[idx]; if(!p) return;
+  const pi=phaseIndexForRef(p,phaseRef); if(pi<0) return;
   const iso = phaseDateToIso(input.value);
   if(input.value.trim() && !iso){
     showToast(lang==='en'?'Use the format dd/mm/yyyy':'استخدم تنسيق dd/mm/yyyy');
     input.value = formatPhaseDate(projects[idx]?.phases?.[pi]?.[field]);
     return;
   }
-  updatePhaseField(idx, pi, field, iso);
+  updatePhaseField(projectRef, phaseRef, field, iso);
   input.value = formatPhaseDate(iso);
 }
-function updatePhaseField(idx, pi, field, value){
+function updatePhaseField(projectRef, phaseRef, field, value){
+  const idx=projectIndexForRef(projectRef);
   const p = projects[idx]; if(!p) return;
+  const pi=phaseIndexForRef(p,phaseRef);
   if(!p.phases[pi]) return;
   if(field === 'notes'){
     // A phase note is shared content. Keep both language fields in sync so
@@ -9255,26 +9307,26 @@ function updatePhaseField(idx, pi, field, value){
   if(field === 'status') p.phases[pi].progress = getPhaseProgressFromStatus(value);
   syncCurrentProject(idx);
 }
-function deletePhase(idx, pi){
+function deletePhase(projectRef, phaseRef){
+  const idx=projectIndexForRef(projectRef);
   const p = projects[idx]; if(!p) return;
+  const pi=phaseIndexForRef(p,phaseRef); if(pi<0) return;
   p.phases.splice(pi, 1);
   const total = p.phases.length;
   const completed = p.phases.filter(ph=>ph.status==='completed').length;
   p.progress = total ? Math.round(completed/total*100) : 0;
-  const body = document.getElementById('projDetailBody');
-  if(body) body.innerHTML = renderProjPhasesTab(p, idx, STR[lang].projects);
+  refreshProjectPhases(String(p.id));
   syncCurrentProject(idx);
 }
-function savePhases(idx){
+function savePhases(projectRef){
+  const idx=projectIndexForRef(projectRef);
   const p = projects[idx]; if(!p) return;
   const total = p.phases.length;
   const completed = p.phases.filter(ph=>ph.status==='completed').length;
   p.progress = total ? Math.round(completed/total*100) : 0;
   syncCurrentProject(idx);
-  showSuccessCheck(lang==='en'?'Phases saved!':'تم حفظ المراحل!', ()=>{ 
-    const body = document.getElementById('projDetailBody');
-    if(body) body.innerHTML = renderProjPhasesTab(p, idx, STR[lang].projects);
-  });
+  refreshProjectPhases(String(p.id));
+  showSuccessCheck(lang==='en'?'Phases saved!':'تم حفظ المراحل!');
 }
 function deleteProjectTeamMember(idx, mi){
   const p = projects[idx]; if(!p) return;
