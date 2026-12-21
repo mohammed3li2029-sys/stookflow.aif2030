@@ -4150,6 +4150,7 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .qcap-card:not(.empty):not(.shrunk) .qcap-ico{width:25px;height:25px}.qcap-card:not(.empty):not(.shrunk) .qcap-ico>svg{width:13px;height:13px}
 
 /* Sales dashboard — scoped reference layout, powered by live quotations. */
+.sd-kpis [data-sales-count],[data-page="quote"] .kpi-strip [data-sales-count]{font-variant-numeric:tabular-nums;}
 .sd-status-card{--sd-status-0:#414149;--sd-status-1:#7c8492;--sd-status-2:#a8adb5;display:flex;flex-direction:column;gap:12px;}
 .sd-waffle-header{display:flex;justify-content:space-between;align-items:center;gap:12px;}
 .sd-waffle-header>b{font-size:14px;font-weight:600;}
