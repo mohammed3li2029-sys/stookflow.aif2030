@@ -4161,7 +4161,7 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .sd-monthly-switch button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.1);}
 .sd-monthly-plot{position:relative;direction:ltr;margin-top:1px;}
 .sd-monthly-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;}
-.sd-monthly-svg{display:block;width:100%;min-width:480px;height:auto;overflow:visible;font-family:inherit;}
+.sd-monthly-svg{display:block;width:100%;min-width:480px;height:auto;aspect-ratio:600 / 215;overflow:visible;font-family:inherit;}
 .sd-month-baseline{stroke:var(--border);fill:none;}
 .sd-month-link{fill:var(--sd-month-link);stroke:none;}
 .sd-month-bar{fill:var(--sd-month-bar);transition:fill .25s ease;}
