@@ -5552,7 +5552,7 @@ function renderPurchasing(){
                   const st = poStatusCfg(po.status);
                   return `<tr class="${selState.po.has(idx)?'selected-row':''}" data-page-idx="${idx}">
                     <td class="sel-check-col" style="display:${selMode.po?'':'none'}"><input type="checkbox" class="row-check" data-idx="${idx}" ${selState.po.has(idx)?'checked':''} onchange="toggleSel('po',${idx},this)"></td>
-                    <td><b style="color:var(--blue);">${po.id}</b></td>
+                    <td><b style="color:var(--blue);">${escapeHtml(po.id)}</b>${purchaseProjectCaption(po)}</td>
                     <td>${(po.items||[]).map(item=>escapeHtml(item.name||'—')).join('<br>') || '—'}</td>
                     <td>${po.date||'—'}</td>
                     <td>${po.deliveryDate||'—'}</td>
@@ -7373,9 +7373,38 @@ function renderProjMaterialsTab(p, idx, L){
   ${!total?'<div class="empty-state">'+ICONS.box+'<div>'+L.noMaterials+'</div></div>':''}`;
 }
 
+function purchaseProjectCaption(po){
+  if(!po.projectId) return '';
+  const project=projects.find(p=>String(p.id)===String(po.projectId));
+  const contract=project?.contractNo || po.projectContractNo || '';
+  const client=lang==='en' ? (project?.client || po.projectClient || project?.clientAr || po.projectClientAr || '') : (project?.clientAr || project?.client || po.projectClientAr || po.projectClient || '');
+  return `<small class="po-project-caption">${escapeHtml([contract,client].filter(Boolean).join(' — '))}</small>`;
+}
+function refreshProjectPurchases(projectRef){
+  const idx=projectIndexForRef(projectRef),p=projects[idx];
+  const overlay=document.getElementById('projDetailOverlay');
+  if(!p || overlay?.dataset.projectId!==String(p.id)) return;
+  if(overlay.querySelector('[data-dtab].active')?.dataset.dtab!=='purchases') return;
+  const body=overlay.querySelector('#projDetailBody');
+  if(body) body.innerHTML=renderProjPurchasesTab(p,idx,STR[lang].projects);
+}
+function openProjectPurchaseOrder(poId, action){
+  if(!canAccessPage('purchasing')){showToast(lang==='en'?'You do not have access to purchasing.':'ليست لديك صلاحية الوصول إلى المشتريات.');return;}
+  const idx=purchaseOrders.findIndex(po=>String(po.id)===poId);
+  if(idx<0) return;
+  if(action==='edit') openPOModal(idx,purchaseOrders[idx].projectId);
+  else openPOView(idx);
+}
 function renderProjPurchasesTab(p, idx, L){
-  const pos = p.poRefs||[];
-  return `<div style="margin-bottom:12px;"><button class="btn-mini" onclick="showAddPOModal(${idx})">+ ${lang==='en'?'Add PO':'إضافة أمر شراء'}</button></div><div class="table-card"><table><thead><tr><th>${L.poNumber}</th><th>${L.supplier}</th><th>${L.orderValue}</th><th>${L.orderDate}</th><th>${L.deliveryDate}</th><th>${L.orderStatus}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${pos.length ? pos.map((po,pi) => `<tr><td>${po.id}</td><td>${po.supplier}</td><td>SAR ${(po.value||0).toLocaleString('en',{minimumFractionDigits:2})}</td><td>${po.date||'—'}</td><td>${po.delivery||'—'}</td><td><span class="pill ${(po.status||'pending')==='approved'?'pill-ok':'pill-low'}">${po.status||'—'}</span></td><td><div class="row-actions"><button title="${lang==='en'?'Delete':'حذف'}" onclick="deleteProjectPO(${idx},${pi})">${ICONS.trash}</button></div></td></tr>`).join('') : `<tr><td colspan="7"><div class="empty-state">${ICONS.purchase}<div>${lang==='en'?'No purchase orders linked':'لا توجد أوامر شراء'}</div></div></td></tr>`}</tbody></table></div>`;
+  const linked=purchaseOrders.filter(po=>String(po.projectId)===String(p.id));
+  const linkedIds=new Set(linked.map(po=>String(po.id)));
+  const pos=[...linked.map(po=>({po,linked:true})),...(p.poRefs||[]).map((po,pi)=>({po,pi})).filter(row=>!linkedIds.has(String(row.po.id)))];
+  const projectRef=escapeHtml(JSON.stringify(String(p.id)));
+  const rows=pos.map(({po,pi,linked})=>{
+    const status=poStatusCfg(po.status||'pending'),poRef=escapeHtml(JSON.stringify(String(po.id)));
+    return `<tr><td>${escapeHtml(po.id)}</td><td>${escapeHtml(po.supplier||'—')}</td><td>SAR ${Number(linked?po.grandTotal||0:po.value||0).toLocaleString('en',{minimumFractionDigits:2})}</td><td>${escapeHtml(po.date||'—')}</td><td>${escapeHtml((linked?po.deliveryDate:po.delivery)||'—')}</td><td><span class="pill ${status.cls}">${lang==='en'?status.en:status.ar}</span></td><td><div class="row-actions">${linked?`<button title="${lang==='en'?'View / print':'عرض / طباعة'}" onclick="openProjectPurchaseOrder(${poRef},'view')">${ICONS.eye}</button><button title="${lang==='en'?'Edit':'تعديل'}" onclick="openProjectPurchaseOrder(${poRef},'edit')">${ICONS.edit}</button>`:`<button title="${lang==='en'?'Delete':'حذف'}" onclick="deleteProjectPO(${projectRef},${pi})">${ICONS.trash}</button>`}</div></td></tr>`;
+  }).join('');
+  return `<div style="margin-bottom:12px;"><button class="btn-mini" onclick="showAddPOModal(${projectRef})">+ ${lang==='en'?'Add PO':'إضافة أمر شراء'}</button></div><div class="table-card"><table><thead><tr><th>${L.poNumber}</th><th>${L.supplier}</th><th>${L.orderValue}</th><th>${L.orderDate}</th><th>${L.deliveryDate}</th><th>${L.orderStatus}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${rows||`<tr><td colspan="7"><div class="empty-state">${ICONS.purchase}<div>${lang==='en'?'No purchase orders linked':'لا توجد أوامر شراء'}</div></div></td></tr>`}</tbody></table></div>`;
 }
 
 function renderProjTeamTab(p, idx, L){
@@ -9586,6 +9615,7 @@ function deleteProjectDoc(idx, di){
   if(body) body.innerHTML = renderProjDocsTab(p, idx, STR[lang].projects);
 }
 function deleteProjectPO(idx, pi){
+  idx=projectIndexForRef(idx);
   const p = projects[idx]; if(!p) return;
   p.poRefs.splice(pi, 1);
   syncCurrentProject(idx);
@@ -9607,26 +9637,8 @@ function deleteProjectImage(idx, imgIdx){
   if(body) body.innerHTML = renderProjGalleryTab(p, idx, STR[lang].projects);
 }
 function showAddPOModal(idx){
-  const p = projects[idx]; if(!p) return;
-  const overlay = withModalOverlay(`<h3>${lang==='en'?'Add Purchase Order':'إضافة أمر شراء'}</h3>
-    <div class="field"><label>${lang==='en'?'PO Number':'رقم أمر الشراء'}</label><input id="poRefNum"></div>
-    <div class="field"><label>${lang==='en'?'Supplier':'المورد'}</label><input id="poRefSupplier"></div>
-    <div class="field"><label>${lang==='en'?'Value (SAR)':'القيمة'}</label><input type="number" id="poRefValue"></div>
-    <div class="field"><label>${lang==='en'?'Order Date':'تاريخ الطلب'}</label><input type="date" id="poRefDate" value="${new Date().toISOString().split('T')[0]}"></div>
-    <div class="field"><label>${lang==='en'?'Delivery Date':'تاريخ التسليم'}</label><input type="date" id="poRefDelivery"></div>
-    <div class="modal-actions"><button class="btn" onclick="this.closest('.modal-overlay').remove()">${lang==='en'?'Cancel':'إلغاء'}</button><button class="btn btn-primary" id="poRefSave">${lang==='en'?'Add':'إضافة'}</button></div>`);
-  setTimeout(()=>{
-    document.getElementById('poRefSave')?.addEventListener('click', ()=>{
-      const id = document.getElementById('poRefNum')?.value?.trim()||'PO-'+Date.now();
-      p.poRefs = p.poRefs||[];
-      p.poRefs.push({id, supplier:document.getElementById('poRefSupplier')?.value?.trim()||'', value:parseFloat(document.getElementById('poRefValue')?.value)||0, date:document.getElementById('poRefDate')?.value||'', delivery:document.getElementById('poRefDelivery')?.value||'', status:'pending'});
-      syncCurrentProject(idx);
-      overlay.remove();
-      const existing = document.getElementById('projDetailOverlay');
-      if(existing) existing.remove();
-      openProjectDetail(idx);
-    });
-  }, 50);
+  const p=projects[projectIndexForRef(idx)];if(!p)return;
+  openPOModal(null,String(p.id));
 }
 function materialFormRow(item={}){return `<tr data-mf-item-id="${escapeHtml(item.formItemId||'')}"><td class="mf-no"></td><td><input data-mf-name value="${escapeHtml(item.name||'')}" placeholder="${lang==='en'?'Material name':'اسم المادة'}"></td><td><input data-mf-qty type="number" min="0" step="0.01" value="${item.qty||''}" placeholder="0" dir="ltr"></td><td><input data-mf-note value="${escapeHtml(item.note||'')}" placeholder="${lang==='en'?'Note':'ملاحظة'}"></td><td><button type="button" class="mf-remove">×</button></td></tr>`;}
 function numberMaterialFormRows(holder){holder.querySelectorAll('tbody tr').forEach((tr,i)=>{const no=tr.querySelector('.mf-no');if(no)no.textContent=i+1;tr.querySelector('.mf-remove').onclick=()=>{tr.remove();numberMaterialFormRows(holder);};});}
@@ -11177,6 +11189,9 @@ function exportReportCSV2(type){
 =================================================================== */
 let poLines = [];
 let editingPoIndex = null;
+let editingPoId = null;
+let poProjectId = null;
+let poOriginProjectId = null;
 
 const PO_SUPPLIERS_EN = ['Al-Bina Steel Co.','Gulf Hydraulics Ltd.','Falcon Automation','Eastern Polymers'];
 
@@ -11240,12 +11255,18 @@ function updatePOTotals(){
   });
 }
 
-function openPOModal(editIdx=null){
+function openPOModal(editIdx=null, projectId=null){
+  if(!canAccessPage('purchasing')){showToast(lang==='en'?'You do not have access to purchasing.':'ليست لديك صلاحية الوصول إلى المشتريات.');return;}
   const L = STR[lang];
   editingPoIndex = editIdx;
   const isEdit = editIdx!==null && editIdx!==undefined && editIdx>=0;
+  if(isEdit && !purchaseOrders[editIdx])return;
+  editingPoId=isEdit?String(purchaseOrders[editIdx].id):null;
+  poOriginProjectId=projectId==null?null:String(projectId);
+  poProjectId=isEdit?(purchaseOrders[editIdx].projectId||null):poOriginProjectId;
   document.getElementById('poModalTitle').textContent = isEdit?(lang==='en'?'Edit Purchase Order':'تعديل طلب الشراء'):(lang==='en'?'New Purchase Order':'طلب شراء جديد');
   document.getElementById('poModalBadge').textContent = isEdit?purchaseOrders[editIdx].id:'';
+  document.getElementById('poProjectContext').innerHTML=poProjectId?purchaseProjectCaption(isEdit?purchaseOrders[editIdx]:{projectId:poProjectId}):'';
   // Labels
   document.getElementById('poLblSupplier').textContent = lang==='en'?'Supplier':'المورد';
   document.getElementById('poLblDate').textContent     = lang==='en'?'Expected Delivery Date':'تاريخ التسليم المتوقع';
@@ -11289,7 +11310,7 @@ function openPOModal(editIdx=null){
   document.getElementById('poModalOverlay').classList.add('show');
 }
 
-function closePOModal(){ document.getElementById('poModalOverlay').classList.remove('show'); editingPoIndex=null; }
+function closePOModal(){ document.getElementById('poModalOverlay').classList.remove('show'); editingPoIndex=null;editingPoId=null;poProjectId=null;poOriginProjectId=null; }
 document.getElementById('poCancel').addEventListener('click', closePOModal);
 document.getElementById('poModalOverlay').addEventListener('click', e=>{ if(e.target.id==='poModalOverlay') closePOModal(); });
 document.getElementById('poAddLineBtn').addEventListener('click', addPoLine);
@@ -11301,8 +11322,14 @@ document.getElementById('poSupplier').addEventListener('change', function(){
 });
 
 document.getElementById('poSave').addEventListener('click', ()=>{
+  if(!canAccessPage('purchasing')){showToast(lang==='en'?'You do not have access to purchasing.':'ليست لديك صلاحية الوصول إلى المشتريات.');return;}
   const L = STR[lang];
-  const existingPo = editingPoIndex!==null&&editingPoIndex>=0 ? purchaseOrders[editingPoIndex] : null;
+  const liveEditIndex=editingPoId===null?-1:purchaseOrders.findIndex(po=>String(po.id)===editingPoId);
+  if(editingPoId!==null && liveEditIndex<0){showToast(lang==='en'?'This purchase order no longer exists.':'طلب الشراء لم يعد موجودًا.');return;}
+  const existingPo=liveEditIndex>=0?purchaseOrders[liveEditIndex]:null;
+  const project=poProjectId===null?null:projects.find(p=>String(p.id)===String(poProjectId));
+  if(poProjectId!==null && !project && !existingPo){showToast(lang==='en'?'This project no longer exists.':'المشروع لم يعد موجودًا.');return;}
+  const returnProjectId=poOriginProjectId;
   let supplier = document.getElementById('poSupplier').value;
   if(supplier==='__custom__') supplier = document.getElementById('poCustomSupplier').value.trim();
   if(!supplier){ showToast(lang==='en'?'Please select a supplier':'يرجى اختيار المورد'); return; }
@@ -11310,9 +11337,11 @@ document.getElementById('poSave').addEventListener('click', ()=>{
   const subtotal = poLines.reduce((s,l)=>s+(l.qty||0)*(l.price||0),0);
   const vat = subtotal*0.15;
   const po = {
+    ...(existingPo||{}),
     id: existingPo ? existingPo.id : nextPOId(),
+    ...(project?{projectId:String(project.id),projectContractNo:project.contractNo||'',projectClient:project.client||'',projectClientAr:project.clientAr||''}:{}),
     supplier,
-    date: new Date().toISOString().split('T')[0],
+    date: existingPo?.date || new Date().toISOString().split('T')[0],
     deliveryDate: document.getElementById('poDate').value,
     items: poLines.map(l=>({name:l.name,sku:l.sku||'',qty:l.qty||1,unit:l.unit||'pcs',price:l.price||0,total:(l.qty||0)*(l.price||0)})),
     notes: document.getElementById('poNotes').value.trim(),
@@ -11323,11 +11352,12 @@ document.getElementById('poSave').addEventListener('click', ()=>{
     approvedAt: existingPo?.approvedAt || null,
     subtotal, vat, grandTotal: subtotal+vat
   };
-  if(editingPoIndex!==null&&editingPoIndex>=0){ purchaseOrders[editingPoIndex]=po; }
+  if(liveEditIndex>=0){ purchaseOrders[liveEditIndex]=po; }
   else { purchaseOrders.unshift(po); }
   closePOModal();
   if(typeof saveAllData==='function') saveAllData();
-  showSuccessCheck(lang==='en'?'Purchase order saved!':'تم حفظ طلب الشراء!', ()=>{ navigate('purchasing', {quiet:true}); });
+  if(returnProjectId)refreshProjectPurchases(returnProjectId);
+  showSuccessCheck(lang==='en'?'Purchase order saved!':'تم حفظ طلب الشراء!', ()=>{ if(returnProjectId)refreshProjectPurchases(returnProjectId);else navigate('purchasing', {quiet:true}); });
 });
 
 /* ── View PO Document ── */

@@ -1348,6 +1348,12 @@ html[dir="rtl"] .toast{transform:translateX(50%);}
 .po-sig-box{border-top:2px solid var(--border);padding-top:10px;text-align:center;font-size:11.5px;color:var(--text-2);}
 .po-doc-footer{text-align:center;font-size:11px;color:var(--text-2);margin-top:20px;padding-top:14px;border-top:1px solid var(--border);}
 
+/* Shared purchase dialogs can also open above a project detail window. */
+#poModalOverlay.modal-overlay,#poViewModalOverlay.modal-overlay{z-index:2200 !important;}
+.po-project-caption{display:block;margin-top:4px;font-size:11px;line-height:1.6;color:var(--text-2);white-space:normal;}
+#poProjectContext:empty{display:none;}
+#poProjectContext:not(:empty){margin-bottom:14px;}
+
 /* Catalogue artwork belongs only to printed/exported quotations. */
 .quote-catalogue-page{display:none;}
 .quote-ending-group{display:contents;}
