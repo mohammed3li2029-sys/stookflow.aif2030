@@ -4150,6 +4150,38 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .qcap-card:not(.empty):not(.shrunk) .qcap-ico{width:25px;height:25px}.qcap-card:not(.empty):not(.shrunk) .qcap-ico>svg{width:13px;height:13px}
 
 /* Sales dashboard — scoped reference layout, powered by live quotations. */
+.sd-monthly-card{--sd-month-bar:#dcdde1;--sd-month-active:#414149;--sd-month-link:rgba(100,104,116,.08);position:relative;}
+.sd-monthly-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;}
+.sd-monthly-header b{font-size:14px;font-weight:600;}
+.sd-monthly-header small{display:block;color:var(--text-2);font-size:11px;margin-top:4px;}
+.sd-monthly-summary{text-align:end;flex-shrink:0;}
+.sd-monthly-summary strong{font-size:24px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;}
+.sd-monthly-switch{display:flex;width:max-content;gap:3px;padding:3px;border-radius:20px;background:var(--surface-2);margin-top:13px;}
+.sd-monthly-switch button{border:0;background:transparent;color:var(--text-2);font:inherit;font-size:10px;padding:4px 12px;border-radius:20px;cursor:pointer;}
+.sd-monthly-switch button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.1);}
+.sd-monthly-plot{position:relative;direction:ltr;margin-top:1px;}
+.sd-monthly-scroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;}
+.sd-monthly-svg{display:block;width:100%;min-width:480px;height:auto;overflow:visible;font-family:inherit;}
+.sd-month-baseline{stroke:var(--border);fill:none;}
+.sd-month-link{fill:var(--sd-month-link);stroke:none;}
+.sd-month-bar{fill:var(--sd-month-bar);transition:fill .25s ease;}
+.sd-month-column.active .sd-month-bar,.sd-month-column:focus-visible .sd-month-bar{fill:var(--sd-month-active);}
+.sd-month-column{outline:none;cursor:default;}
+.sd-month-column:focus-visible .sd-month-label{font-weight:800;fill:var(--text);}
+.sd-month-hit{fill:transparent;pointer-events:all;}
+.sd-month-value,.sd-month-label{font-size:12px;fill:var(--text-2);font-variant-numeric:tabular-nums;}
+.sd-month-change rect{fill:var(--surface);stroke:var(--border);stroke-width:.65;}
+.sd-month-change text{font-size:10px;fill:var(--text-2);}
+.sd-month-tooltip{position:absolute;width:168px;padding:10px 12px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:13px;box-shadow:0 8px 20px rgba(0,0,0,.12);opacity:0;transform:translateY(5px);transition:opacity .2s ease,transform .2s ease;pointer-events:none;z-index:2;text-align:start;direction:inherit;}
+.sd-month-tooltip.show{opacity:1;transform:translateY(0);}
+.sd-month-tooltip b{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:var(--text-2);}
+.sd-month-tooltip b i{width:7px;height:7px;border-radius:50%;background:var(--sd-month-active);}
+.sd-month-tooltip strong{display:block;font-size:16px;font-weight:600;margin:4px 0;}
+.sd-month-tooltip small{display:block;font-size:10px;line-height:1.6;color:var(--text-2);}
+[dir="rtl"] .sd-month-tooltip{direction:rtl;}
+[data-theme="dark"] .sd-monthly-card{--sd-month-bar:#48505e;--sd-month-active:#e4e7ee;--sd-month-link:rgba(190,198,215,.07);}
+@media(prefers-reduced-motion:reduce){.sd-month-bar,.sd-month-tooltip{transition:none;}}
+
 .sd-type-performance{--sd-ring-0:#3f4148;--sd-ring-1:#696b70;--sd-ring-2:#909297;--sd-ring-3:#b0b2b7;--sd-ring-4:#c6c8cd;--sd-ring-5:#d2d4d9;--sd-ring-6:#dadce1;}
 .sd-radial-caption{margin:-7px 0 10px;color:var(--text-2);font-size:11px;line-height:1.6;}
 .sd-radial-layout{display:grid;grid-template-columns:minmax(160px,1fr) minmax(130px,1fr);align-items:center;gap:14px;direction:ltr;}

@@ -2846,6 +2846,61 @@ function renderSalesTypePerformance(types){
     </svg></div><div class="sd-radial-legend" dir="${lang==='en'?'ltr':'rtl'}">${rows.map((t,i)=>`<div class="sd-radial-row" style="--sd-ring:var(--sd-ring-${i})"><i aria-hidden="true"></i><div><b>${salesDashEsc(t.type)}</b><small>${t.count} ${lang==='en'?'quotes':'عروض'} · ${salesDashCompact(t.value)} ${RYAL}</small></div><strong data-sd-counter="${t.percent}" data-sd-counter-index="${i}">${t.percent}%</strong></div>`).join('')}</div>
   </div>`;
 }
+let salesMonthlySeries='quotes';
+let salesMonthlyObserver=null;
+function salesMonthlyChange(previous,current){
+  if(previous<=0)return current>0?null:0;
+  return Math.round((current-previous)/previous*100);
+}
+function renderSalesMonthlyTrend(months){
+  const series=salesMonthlySeries,total=months.reduce((sum,m)=>sum+Number(m[series]||0),0);
+  const max=Math.max(1,...months.map(m=>Number(m[series]||0)));
+  const baseline=204,step=552/Math.max(1,months.length),width=Math.min(56,step*.55);
+  const points=months.map((m,i)=>({x:24+step*(i+.5),y:baseline-Math.max(0,Number(m[series]||0))/max*142,m}));
+  const seriesLabel=series==='quotes'?(lang==='en'?'Quotations':'العروض'):(lang==='en'?'Contracts':'العقود');
+  return `<div class="sd-card sd-monthly-card" data-months="${salesDashEsc(JSON.stringify(months))}"><div class="sd-monthly-header"><div><b>${lang==='en'?'Monthly trend':'الاتجاه الشهري'}</b><small>${lang==='en'?'Quotation and contract values':'قيم عروض الأسعار والعقود'}</small></div><div class="sd-monthly-summary"><strong data-month-total="${total}">${salesDashCompact(total)}</strong><small>${seriesLabel} · ${RYAL}</small></div></div>
+    <div class="sd-monthly-switch" role="group" aria-label="${lang==='en'?'Chart values':'قيم الرسم'}"><button type="button" aria-pressed="${series==='quotes'}" onclick="salesDashSetMonthlySeries('quotes')">${lang==='en'?'Quotations':'العروض'}</button><button type="button" aria-pressed="${series==='contracts'}" onclick="salesDashSetMonthlySeries('contracts')">${lang==='en'?'Contracts':'العقود'}</button></div>
+    <div class="sd-monthly-plot"><div class="sd-monthly-scroll"><svg viewBox="0 0 600 242" role="group" aria-label="${lang==='en'?'Monthly values':'القيم الشهرية'}" class="sd-monthly-svg">
+      <path class="sd-month-baseline" d="M24 ${baseline}H576"/>
+      <g data-month-connectors>${points.slice(0,-1).map((p,i)=>{const n=points[i+1],left=p.x+width/2,right=n.x-width/2,middle=(left+right)/2,change=salesMonthlyChange(Number(p.m[series]||0),Number(n.m[series]||0)),badge=change===null?'—':(change>0?'+':'')+change+'%',badgeY=Math.min(baseline-12,(p.y+n.y)/2+10);return `<path class="sd-month-link" data-link-index="${i}" d="M${left} ${p.y}C${middle} ${p.y} ${middle} ${n.y} ${right} ${n.y}L${right} ${baseline}H${left}Z"/><g class="sd-month-change" transform="translate(${middle} ${badgeY})"><rect x="-22" y="-10" width="44" height="20" rx="10"/><text text-anchor="middle" y="4">${badge}</text></g>`;}).join('')}</g>
+      ${points.map((p,i)=>`<g class="sd-month-column" data-month-index="${i}" tabindex="0" role="button" aria-label="${salesDashEsc(p.m.label)}: ${seriesLabel} ${salesDashMoney(p.m[series])}"><g data-month-bar="${i}"><rect class="sd-month-bar" x="${p.x-width/2}" y="${p.y}" width="${width}" height="${baseline-p.y}" rx="3"/></g><text class="sd-month-value" data-month-value x="${p.x}" y="${p.y-9}" text-anchor="middle">${salesDashCompact(p.m[series])}</text><text class="sd-month-label" x="${p.x}" y="227" text-anchor="middle">${salesDashEsc(p.m.label)}</text><rect class="sd-month-hit" x="${24+step*i}" y="20" width="${step}" height="214"/></g>`).join('')}
+    </svg></div><div class="sd-month-tooltip" role="status" aria-live="polite"></div></div></div>`;
+}
+function salesDashSetMonthlySeries(series){
+  if(!['quotes','contracts'].includes(series))return;
+  const card=document.querySelector('.sd-monthly-card');if(!card)return;
+  salesMonthlySeries=series;
+  card.outerHTML=renderSalesMonthlyTrend(JSON.parse(card.dataset.months));
+  initSalesMonthlyTrend();
+}
+function initSalesMonthlyTrend(){
+  salesMonthlyObserver?.disconnect();salesMonthlyObserver=null;
+  const card=document.querySelector('.sd-monthly-card');if(!card)return;
+  const months=JSON.parse(card.dataset.months),plot=card.querySelector('.sd-monthly-plot'),tooltip=card.querySelector('.sd-month-tooltip');
+  const columns=[...card.querySelectorAll('[data-month-index]')];
+  const hide=()=>{tooltip.classList.remove('show');columns.forEach(column=>column.classList.remove('active'));};
+  const reveal=column=>{
+    const month=months[Number(column.dataset.monthIndex)];
+    columns.forEach(item=>item.classList.toggle('active',item===column));
+    tooltip.innerHTML=`<b><i></i>${salesDashEsc(month.label)}</b><strong>${salesDashMoney(month[salesMonthlySeries])} ${RYAL}</strong><small>${lang==='en'?'Quotations':'العروض'}: ${salesDashMoney(month.quotes)}<br>${lang==='en'?'Contracts':'العقود'}: ${salesDashMoney(month.contracts)}</small>`;
+    const bounds=plot.getBoundingClientRect(),bar=column.querySelector('.sd-month-bar').getBoundingClientRect();
+    tooltip.style.left=Math.max(8,Math.min(bounds.width-176,bar.left-bounds.left+bar.width/2-84))+'px';
+    tooltip.style.top=Math.max(0,bar.top-bounds.top-98)+'px';tooltip.classList.add('show');
+  };
+  columns.forEach(column=>{column.addEventListener('pointerenter',()=>reveal(column));column.addEventListener('focus',()=>reveal(column));column.addEventListener('click',()=>reveal(column));column.addEventListener('blur',hide);column.addEventListener('keydown',event=>{if(event.key==='Escape')hide();if(event.key==='Enter'||event.key===' '){event.preventDefault();reveal(column);}});});
+  plot.addEventListener('pointerleave',hide);card.querySelector('.sd-monthly-scroll').addEventListener('scroll',hide);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const bars=[...card.querySelectorAll('[data-month-bar]')],labels=[...card.querySelectorAll('[data-month-value]')],connectors=card.querySelector('[data-month-connectors]'),summary=card.querySelector('[data-month-total]');
+  const paint=elapsed=>{
+    bars.forEach((bar,i)=>{const t=Math.max(0,Math.min(1,(elapsed-i*65)/800)),ease=1-Math.pow(1-t,3);bar.setAttribute('transform',`translate(0 204) scale(1 ${ease}) translate(0 -204)`);labels[i].style.opacity=String(Math.max(0,Math.min(1,(elapsed-500-i*65)/250)));});
+    connectors.style.opacity=String(Math.max(0,Math.min(1,(elapsed-700)/400)));
+    const t=Math.min(1,elapsed/1000);summary.textContent=salesDashCompact(Number(summary.dataset.monthTotal)*(1-Math.pow(1-t,3)));
+  };
+  paint(0);
+  const start=()=>{let started;const frame=timestamp=>{if(!card.isConnected)return;if(started===undefined)started=timestamp;const elapsed=Math.min(1300,timestamp-started);paint(elapsed);if(elapsed<1300)requestAnimationFrame(frame);};requestAnimationFrame(frame);};
+  if(typeof IntersectionObserver==='undefined'){start();return;}
+  const observer=new IntersectionObserver(entries=>{if(!entries.some(entry=>entry.isIntersecting))return;observer.disconnect();if(salesMonthlyObserver===observer)salesMonthlyObserver=null;start();},{threshold:.2});salesMonthlyObserver=observer;observer.observe(card);
+}
 function renderSalesDashboard(){
   const reps=salesDashReps();
   const all=quotations.filter(q=>salesDashInPeriod(q.date));
@@ -2871,7 +2926,6 @@ function renderSalesDashboard(){
   for(let step=5;step>=0;step--){const d=new Date(today.getFullYear(),today.getMonth()-step,1);months.push({year:d.getFullYear(),month:d.getMonth(),label:d.toLocaleDateString(lang==='en'?'en-US':'ar-SA',{month:'short'}),quotes:0,contracts:0});}
   shown.forEach(q=>{const d=salesDashDate(q.date);const m=months.find(x=>x.year===d.getFullYear()&&x.month===d.getMonth());if(m)m.quotes+=Number(q.total||0);});
   contracts.forEach(c=>{const d=salesDashDate(c.date);const m=months.find(x=>x.year===d.getFullYear()&&x.month===d.getMonth());if(m)m.contracts+=c.value;});
-  const chartMax=Math.max(1,...months.flatMap(m=>[m.quotes,m.contracts]));
   const typeMap=new Map();
   shown.forEach(q=>{const quoteTypes=[...new Set((q.items||[]).map(item=>item.name||item.type||item.nameAr||'—'))];const allocatedValue=Number(q.total||0)/Math.max(1,quoteTypes.length);quoteTypes.forEach(type=>{const entry=typeMap.get(type)||{type,count:0,won:0,value:0};entry.count++;entry.value+=allocatedValue;if(salesDashStatus(q)==='contracted')entry.won++;typeMap.set(type,entry);});});
   const types=[...typeMap.values()].sort((a,b)=>b.count-a.count).slice(0,7);
@@ -2889,7 +2943,7 @@ function renderSalesDashboard(){
       <div class="sd-kpi ${followUps.some(x=>x.left<0)?'bad':''}">${icon('clock')}<span>${lang==='en'?'Scheduled follow-ups':'متابعات مجدولة'}</span><b>${followUps.length}</b><small>${followUps.some(x=>x.left<0)?(lang==='en'?'Includes overdue follow-ups':'تشمل متابعات متأخرة'):(lang==='en'?'Customer follow-ups':'متابعات العملاء')}</small></div>
     </div>
     <div class="sd-reps">${reps.map(rep=>{const rQuotes=all.filter(q=>q.salesperson===rep.name),rContracts=contractsAll.filter(c=>c.rep===rep.name),rConversionBase=rQuotes.filter(q=>['sent','contracted'].includes(salesDashStatus(q))),rWon=rQuotes.filter(q=>salesDashStatus(q)==='contracted').length,rRate=rConversionBase.length?Math.round(rWon/rConversionBase.length*100):0;return `<button class="sd-rep ${salesDashRep===rep.name?'selected':''}" style="--sd-rep:${rep.color}" onclick="salesDashSetRep(${salesDashArg(rep.name)})"><div>${salesDashAvatar(rep)}<span><b>${salesDashEsc(rep.name)}</b></span><strong>${rRate}%</strong></div><div class="sd-rep-stats"><span><b>${rQuotes.length}</b>${lang==='en'?'quotes':'عروض'}</span><span><b>${rContracts.length}</b>${lang==='en'?'contracts':'عقود'}</span><span><b>${salesDashCompact(rQuotes.reduce((s,q)=>s+Number(q.total||0),0))}</b>${RYAL}</span></div><i style="width:${rRate}%"></i></button>`;}).join('')||`<div class="sd-empty">${lang==='en'?'No salesperson data yet.':'لا توجد بيانات مندوبي مبيعات بعد.'}</div>`}</div>
-    <div class="sd-grid sd-grid-main"><div class="sd-card"><div class="sd-title">${icon('trendUp')}<b>${lang==='en'?'Monthly trend':'الاتجاه الشهري'}</b><small>${lang==='en'?'Quotation value / contract value':'قيمة العروض / قيمة العقود'}</small></div><div class="sd-chart">${months.map(m=>`<div><span class="sd-bars"><i title="${salesDashMoney(m.quotes)}" style="height:${Math.max(2,Math.round(m.quotes/chartMax*100))}%"></i><i class="contract" title="${salesDashMoney(m.contracts)}" style="height:${Math.max(2,Math.round(m.contracts/chartMax*100))}%"></i></span><small>${m.label}</small></div>`).join('')}</div><div class="sd-legend"><span><i></i>${lang==='en'?'Quotations':'العروض'}</span><span><i class="contract"></i>${lang==='en'?'Contracts':'العقود'}</span></div></div><div class="sd-card"><div class="sd-title">${icon('target')}<b>${lang==='en'?'Quotation status':'حالة العروض'}</b><small>${shown.length} ${lang==='en'?'quotes':'عرض'}</small></div><div class="sd-status-stack">${statusRows.map(x=>`<i style="flex:${Math.max(1,x.list.length)};background:${x.color}"></i>`).join('')}</div>${statusRows.map(x=>`<div class="sd-status-row"><i style="background:${x.color}"></i><span>${x.label}<small>${salesDashCompact(x.value)} ${RYAL}</small></span><b>${x.list.length}</b><em>${Math.round(x.list.length/Math.max(1,shown.length)*100)}%</em></div>`).join('')}</div></div>
+    <div class="sd-grid sd-grid-main">${renderSalesMonthlyTrend(months)}<div class="sd-card"><div class="sd-title">${icon('target')}<b>${lang==='en'?'Quotation status':'حالة العروض'}</b><small>${shown.length} ${lang==='en'?'quotes':'عرض'}</small></div><div class="sd-status-stack">${statusRows.map(x=>`<i style="flex:${Math.max(1,x.list.length)};background:${x.color}"></i>`).join('')}</div>${statusRows.map(x=>`<div class="sd-status-row"><i style="background:${x.color}"></i><span>${x.label}<small>${salesDashCompact(x.value)} ${RYAL}</small></span><b>${x.list.length}</b><em>${Math.round(x.list.length/Math.max(1,shown.length)*100)}%</em></div>`).join('')}</div></div>
     <div class="sd-grid sd-grid-follow"><div class="sd-card"><div class="sd-title">${icon('clock')}<b>${lang==='en'?'Scheduled customer follow-ups':'متابعات العملاء المجدولة'}</b><button onclick="salesDashOpenQuotes()">${lang==='en'?'Open quotations':'فتح عروض الأسعار'}</button></div>${followUps.length?followUps.slice(0,7).map(item=>{const q=item.q,rep=reps.find(r=>r.name===q.salesperson)||{name:q.salesperson||'—',color:'#6b7280'},notes=Array.isArray(q.followUp?.notes)?q.followUp.notes:[],last=notes[notes.length-1];return `<div class="sd-list-row"><span>${salesDashAvatar(rep,true)}</span><span><b>${salesDashEsc(q.customer||q.contactName||'—')}</b><small>${q.id} · ${salesDashEsc(item.date)}${last?` · ${salesDashEsc(last.text)}`:''}</small></span><em class="${item.left<0?'late':item.left<=2?'soon':''}">${item.left<0?(lang==='en'?'Late':'متأخرة'):(item.left===0?(lang==='en'?'Today':'اليوم'):`${item.left} ${lang==='en'?'days':'أيام'}`)}</em><button onclick="openQuoteFollowUpNoteModal(${item.idx})">${lang==='en'?'Add note':'إضافة ملاحظة'}</button></div>`;}).join(''):`<div class="sd-empty">${lang==='en'?'No scheduled customer follow-ups.':'لا توجد متابعات عملاء مجدولة.'}</div>`}</div><div class="sd-card"><div class="sd-title">${icon('users')}<b>${lang==='en'?'Top clients':'أعلى العملاء'}</b></div>${topClients.length?topClients.map(c=>`<div class="sd-list-row"><span><b>${salesDashEsc(c.name)}</b><small>${c.count} ${lang==='en'?'quotes':'عروض'} · ${c.date}</small></span><strong>${salesDashMoney(c.value)} ${RYAL}</strong><em class="chip ${statusInfo[c.status].chip}">${statusInfo[c.status].label}</em></div>`).join(''):`<div class="sd-empty">${lang==='en'?'No client data for this period.':'لا توجد بيانات عملاء في هذه الفترة.'}</div>`}</div></div>
     <div class="sd-grid sd-grid-follow"><div class="sd-card"><div class="sd-title">${icon('checkCircle')}<b>${lang==='en'?'Created contracts':'العقود المنشأة'}</b><small>${contracts.length} ${lang==='en'?'contracts':'عقد'}</small></div>${contracts.length?`<div class="sd-table"><table><thead><tr><th>${lang==='en'?'Contract':'العقد'}</th><th>${lang==='en'?'Customer':'العميل'}</th><th>${lang==='en'?'Salesperson':'المندوب'}</th><th>${lang==='en'?'Value':'القيمة'}</th><th>${lang==='en'?'Date':'التاريخ'}</th></tr></thead><tbody>${contracts.slice(0,6).map(c=>`<tr><td>${salesDashEsc(c.id)}</td><td>${salesDashEsc(c.client)}</td><td>${salesDashEsc(c.rep)}</td><td>${salesDashMoney(c.value)} ${RYAL}</td><td>${salesDashEsc(c.date)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="sd-empty">${lang==='en'?'No contracts in this period.':'لا توجد عقود في هذه الفترة.'}</div>`}</div><div class="sd-card sd-type-performance"><div class="sd-title">${icon('target')}<b>${lang==='en'?'Performance by type':'الأداء حسب النوع'}</b></div>${renderSalesTypePerformance(types)}</div></div>
   </section>`;
@@ -10584,6 +10638,7 @@ function postRenderHooks(page){
     }));
     if(salesView==='dashboard') bindPlanToggleGroups();
     initSalesTypeAnimation();
+    initSalesMonthlyTrend();
   }
   if(page==='sales' && salesView==='quotes'){
     renderQuoteRows();
