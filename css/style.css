@@ -4150,6 +4150,27 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .qcap-card:not(.empty):not(.shrunk) .qcap-ico{width:25px;height:25px}.qcap-card:not(.empty):not(.shrunk) .qcap-ico>svg{width:13px;height:13px}
 
 /* Sales dashboard — scoped reference layout, powered by live quotations. */
+.sd-status-card{--sd-status-0:#414149;--sd-status-1:#7c8492;--sd-status-2:#a8adb5;display:flex;flex-direction:column;gap:12px;}
+.sd-waffle-header{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.sd-waffle-header>b{font-size:14px;font-weight:600;}
+.sd-waffle-header>span{display:flex;align-items:baseline;gap:5px;}
+.sd-waffle-header strong{font-size:24px;line-height:1;font-weight:600;}
+.sd-waffle-header small{color:var(--text-2);font-size:10px;}
+.sd-waffle-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;width:145px;max-width:100%;aspect-ratio:1;margin:auto;direction:ltr;}
+.sd-waffle-cell{display:block;aspect-ratio:1;border-radius:3px;background:var(--sd-cell-color);border:1px solid transparent;transform-origin:center;}
+.sd-waffle-cell.empty{border-color:var(--border);}
+.sd-waffle-legend{display:grid;gap:8px;width:100%;margin-top:auto;}
+.sd-waffle-row{display:flex;align-items:flex-start;gap:8px;font-size:11px;color:var(--text);}
+.sd-waffle-row>i{width:9px;height:9px;border-radius:2px;flex:0 0 9px;margin-top:3px;}
+.sd-waffle-row>span{flex:1;min-width:0;}
+.sd-waffle-row small{display:block;font-size:9px;line-height:1.5;color:var(--text-2);}
+.sd-waffle-row>b{font-size:11px;font-weight:600;direction:ltr;font-variant-numeric:tabular-nums;}
+.sd-waffle-pending .sd-waffle-cell{opacity:0;transform:scale(.05);}
+.sd-waffle-pending.sd-waffle-visible .sd-waffle-cell{animation:sdWaffleReveal 440ms cubic-bezier(.22,1,.36,1) var(--sd-cell-delay) both;}
+@keyframes sdWaffleReveal{from{opacity:0;transform:scale(.05);}to{opacity:1;transform:scale(1);}}
+[data-theme="dark"] .sd-status-card{--sd-status-0:#e4e7ed;--sd-status-1:#a0aabb;--sd-status-2:#677489;}
+@media(prefers-reduced-motion:reduce){.sd-status-card .sd-waffle-cell{animation:none !important;opacity:1 !important;transform:none !important;}}
+
 .sd-monthly-card{--sd-month-bar:#dcdde1;--sd-month-active:#414149;--sd-month-link:rgba(100,104,116,.08);position:relative;}
 .sd-monthly-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;}
 .sd-monthly-header b{font-size:14px;font-weight:600;}
