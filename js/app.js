@@ -2792,15 +2792,58 @@ function salesDashAvatar(rep, small=false){ return `<span class="sd-av${small?' 
 function salesDashSetPeriod(days){ salesDashPeriod=Number(days); salesView='dashboard'; navigate('sales',{quiet:true}); }
 function salesDashSetRep(rep){ salesDashRep=salesDashRep===rep?'all':rep; salesView='dashboard'; navigate('sales',{quiet:true}); }
 function salesDashOpenQuotes(){ salesView='quotes'; navigate('sales',{quiet:true}); }
+let salesTypeObserver = null;
+function initSalesTypeAnimation(){
+  salesTypeObserver?.disconnect();salesTypeObserver=null;
+  const card=document.querySelector('.sd-type-performance');
+  if(!card || !card.querySelector('.sd-radial-chart'))return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const groups=[...card.querySelectorAll('[data-sd-ring-percent]')];
+  const counters=[...card.querySelectorAll('[data-sd-counter]')];
+  const paint=progress=>{
+    groups.forEach((group,i)=>{
+      const fraction=Math.max(0,Math.min(1,(progress*1200-i*50)/900));
+      const eased=1-Math.pow(1-fraction,3);
+      const target=Number(group.dataset.sdRingPercent),value=target*eased;
+      const ring=group.querySelector('.sd-radial-progress');
+      ring.setAttribute('stroke-dasharray',`${value*.75} ${100-value*.75}`);
+      ring.setAttribute('visibility',value>0?'visible':'hidden');
+      group.querySelector('.sd-radial-value').textContent=Math.round(value)+'%';
+    });
+    counters.forEach(counter=>{
+      const index=Number(counter.dataset.sdCounterIndex)||0;
+      const fraction=Math.max(0,Math.min(1,(progress*1200-index*50)/900));
+      counter.textContent=Math.round(Number(counter.dataset.sdCounter)*(1-Math.pow(1-fraction,3)))+'%';
+    });
+  };
+  paint(0);
+  const start=()=>{
+    let started;
+    const frame=timestamp=>{
+      if(!card.isConnected)return;
+      if(started===undefined)started=timestamp;
+      const progress=Math.min(1,(timestamp-started)/1200);
+      paint(progress);
+      if(progress<1)requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  };
+  if(typeof IntersectionObserver==='undefined'){start();return;}
+  const observer=new IntersectionObserver(entries=>{
+    if(!entries.some(entry=>entry.isIntersecting))return;
+    observer.disconnect();if(salesTypeObserver===observer)salesTypeObserver=null;start();
+  },{threshold:.2});
+  salesTypeObserver=observer;observer.observe(card);
+}
 function renderSalesTypePerformance(types){
   if(!types.length)return `<div class="sd-empty">${lang==='en'?'No type data in this period.':'لا توجد بيانات أنواع في هذه الفترة.'}</div>`;
   const rows=types.map(t=>({...t,percent:Math.round(t.won/Math.max(1,t.count)*100)}));
   const average=Math.round(rows.reduce((sum,t)=>sum+t.percent,0)/rows.length);
   return `<p class="sd-radial-caption">${lang==='en'?'Contracted quotations by type':'نسبة التعاقد من العروض لكل نوع'}</p><div class="sd-radial-layout">
     <div class="sd-radial-chart"><svg viewBox="0 0 280 280" role="img" aria-label="${lang==='en'?'Average contracting rate':'متوسط نسبة التعاقد'} ${average}%">
-      ${rows.map((t,i)=>{const radius=116-i*13;return `<g style="color:var(--sd-ring-${i})"><circle class="sd-radial-track" cx="140" cy="140" r="${radius}" pathLength="100" stroke-dasharray="75 25" transform="rotate(-90 140 140)"/><circle class="sd-radial-progress" cx="140" cy="140" r="${radius}" pathLength="100" stroke-dasharray="${t.percent*.75} ${100-t.percent*.75}" transform="rotate(-90 140 140)"${t.percent===0?' visibility="hidden"':''}/><text class="sd-radial-value" x="130" y="${144-radius}" text-anchor="end">${t.percent}%</text></g>`;}).join('')}
-      <text class="sd-radial-average" x="140" y="141" text-anchor="middle">${average}%</text><text class="sd-radial-average-label" x="140" y="159" text-anchor="middle">${lang==='en'?'Average':'المتوسط'}</text>
-    </svg></div><div class="sd-radial-legend" dir="${lang==='en'?'ltr':'rtl'}">${rows.map((t,i)=>`<div class="sd-radial-row" style="--sd-ring:var(--sd-ring-${i})"><i aria-hidden="true"></i><div><b>${salesDashEsc(t.type)}</b><small>${t.count} ${lang==='en'?'quotes':'عروض'} · ${salesDashCompact(t.value)} ${RYAL}</small></div><strong>${t.percent}%</strong></div>`).join('')}</div>
+      ${rows.map((t,i)=>{const radius=116-i*13;return `<g data-sd-ring-percent="${t.percent}" style="color:var(--sd-ring-${i})"><circle class="sd-radial-track" cx="140" cy="140" r="${radius}" pathLength="100" stroke-dasharray="75 25" transform="rotate(-90 140 140)"/><circle class="sd-radial-progress" cx="140" cy="140" r="${radius}" pathLength="100" stroke-dasharray="${t.percent*.75} ${100-t.percent*.75}" transform="rotate(-90 140 140)"${t.percent===0?' visibility="hidden"':''}/><text class="sd-radial-value" x="130" y="${144-radius}" text-anchor="end">${t.percent}%</text></g>`;}).join('')}
+      <text class="sd-radial-average" data-sd-counter="${average}" x="140" y="141" text-anchor="middle">${average}%</text><text class="sd-radial-average-label" x="140" y="159" text-anchor="middle">${lang==='en'?'Average':'المتوسط'}</text>
+    </svg></div><div class="sd-radial-legend" dir="${lang==='en'?'ltr':'rtl'}">${rows.map((t,i)=>`<div class="sd-radial-row" style="--sd-ring:var(--sd-ring-${i})"><i aria-hidden="true"></i><div><b>${salesDashEsc(t.type)}</b><small>${t.count} ${lang==='en'?'quotes':'عروض'} · ${salesDashCompact(t.value)} ${RYAL}</small></div><strong data-sd-counter="${t.percent}" data-sd-counter-index="${i}">${t.percent}%</strong></div>`).join('')}</div>
   </div>`;
 }
 function renderSalesDashboard(){
@@ -10540,6 +10583,7 @@ function postRenderHooks(page){
       navigate('sales',{quiet:true});
     }));
     if(salesView==='dashboard') bindPlanToggleGroups();
+    initSalesTypeAnimation();
   }
   if(page==='sales' && salesView==='quotes'){
     renderQuoteRows();
