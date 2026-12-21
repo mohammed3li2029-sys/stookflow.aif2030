@@ -4150,6 +4150,27 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .qcap-card:not(.empty):not(.shrunk) .qcap-ico{width:25px;height:25px}.qcap-card:not(.empty):not(.shrunk) .qcap-ico>svg{width:13px;height:13px}
 
 /* Sales dashboard — scoped reference layout, powered by live quotations. */
+.sd-type-performance{--sd-ring-0:#3f4148;--sd-ring-1:#696b70;--sd-ring-2:#909297;--sd-ring-3:#b0b2b7;--sd-ring-4:#c6c8cd;--sd-ring-5:#d2d4d9;--sd-ring-6:#dadce1;}
+.sd-radial-caption{margin:-7px 0 10px;color:var(--text-2);font-size:11px;line-height:1.6;}
+.sd-radial-layout{display:grid;grid-template-columns:minmax(160px,1fr) minmax(130px,1fr);align-items:center;gap:14px;direction:ltr;}
+.sd-radial-chart{width:100%;max-width:265px;margin:auto;}
+.sd-radial-chart svg{display:block;width:100%;height:auto;overflow:visible;font-family:inherit;}
+.sd-radial-track,.sd-radial-progress{fill:none;stroke-width:8;stroke-linecap:round;}
+.sd-radial-track{stroke:var(--border);}
+.sd-radial-progress{stroke:currentColor;}
+.sd-radial-value{font-size:10px;fill:var(--text-2);font-variant-numeric:tabular-nums;}
+.sd-radial-average{font-size:23px;font-weight:700;fill:var(--text);}
+.sd-radial-average-label{font-size:11px;fill:var(--text-2);}
+.sd-radial-legend{display:grid;gap:17px;min-width:0;padding-block:8px;}
+.sd-radial-row{display:flex;align-items:flex-start;gap:9px;min-width:0;}
+.sd-radial-row>i{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--sd-ring);margin-top:5px;}
+.sd-radial-row>div{min-width:0;flex:1;}
+.sd-radial-row b{display:block;font-size:12px;font-weight:600;color:var(--text);overflow-wrap:anywhere;}
+.sd-radial-row small{display:block;font-size:10px;line-height:1.6;color:var(--text-2);}
+.sd-radial-row strong{font-size:12px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;direction:ltr;}
+[data-theme="dark"] .sd-type-performance{--sd-ring-0:#eef0f4;--sd-ring-1:#ccd0d8;--sd-ring-2:#afb5c1;--sd-ring-3:#9099a9;--sd-ring-4:#778295;--sd-ring-5:#657186;--sd-ring-6:#556278;}
+@media(max-width:480px){.sd-radial-layout{grid-template-columns:1fr;gap:6px;}.sd-radial-chart{max-width:245px;}.sd-radial-legend{gap:13px;}}
+
 /* Keep salesperson names legible against dark sales-dashboard cards. */
 [data-theme="dark"] .sales-dashboard .sd-rep>div:first-child>span>b{color:#f6f8fc;font-weight:800;}
 .sales-view-tabs{display:flex;gap:6px;padding:5px;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;width:max-content;margin-bottom:16px}.sales-view-tabs button{border:0;background:transparent;color:var(--text-2);font:inherit;font-size:13px;font-weight:800;padding:8px 13px;border-radius:10px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}.sales-view-tabs button svg{width:16px;height:16px}.sales-view-tabs button.active{background:var(--surface);box-shadow:0 2px 8px rgba(15,23,42,.09);color:var(--blue)}
