@@ -3397,12 +3397,21 @@ function openQuoteModal(idx=null, version=null){
       </div>
       <div class="field-row">
         ${quotePickersMarkup(activeValidity, activeSalesperson)}
+        <div class="q-discounts-row">
         <div class="field q-discount-field">
-          <label><span aria-hidden="true">٪</span>${lang==='en'?'Discount':`الخصم`}</label>
+          <label for="qDiscount"><span aria-hidden="true">٪</span>${lang==='en'?'Discount before VAT':'خصم قبل الضريبة'}</label>
           <div class="q-discount-input">
             <input id="qDiscount" type="number" min="0" step="0.01" placeholder="0.00" value="${isEdit&&q.discount?q.discount:''}" oninput="updateQuoteTotals()">
             <span>${RYAL}</span>
           </div>
+        </div>
+        <div class="field q-discount-field">
+          <label for="qDiscountAfterTax"><span aria-hidden="true">٪</span>${lang==='en'?'Discount after VAT':'خصم بعد الضريبة'}</label>
+          <div class="q-discount-input">
+            <input id="qDiscountAfterTax" type="number" min="0" step="0.01" placeholder="0.00" value="${isEdit&&q.discountAfterTax?q.discountAfterTax:''}" oninput="updateQuoteTotals()">
+            <span>${RYAL}</span>
+          </div>
+        </div>
         </div>
       </div>
       <div style="margin-top:15px;">
@@ -3427,8 +3436,9 @@ function openQuoteModal(idx=null, version=null){
       </div>
       <div class="po-totals">
         <div class="po-totals-row"><span>${lang==='en'?'Subtotal':'الإجمالي قبل الضريبة'}</span><span id="qSubtotal">${lang==='en' ? RYAL+' 0.00' : '<span dir="rtl">0.00 '+RYAL+'</span>'}</span></div>
-        <div class="po-totals-row"><span>${lang==='en'?'Discount':'الخصم'}</span><span id="qDiscountTotal">${lang==='en' ? '- '+RYAL+' 0.00' : '<span dir="rtl">- 0.00 '+RYAL+'</span>'}</span></div>
+        <div class="po-totals-row"><span>${lang==='en'?'Discount before VAT':'خصم قبل الضريبة'}</span><span id="qDiscountTotal">${lang==='en' ? '- '+RYAL+' 0.00' : '<span dir="rtl">- 0.00 '+RYAL+'</span>'}</span></div>
         <div class="po-totals-row"><span>${lang==='en'?'VAT (15%)':'ضريبة القيمة المضافة (15%)'}</span><span id="qVat">${lang==='en' ? RYAL+' 0.00' : '<span dir="rtl">0.00 '+RYAL+'</span>'}</span></div>
+        <div class="po-totals-row"><span>${lang==='en'?'Discount after VAT':'خصم بعد الضريبة'}</span><span id="qDiscountAfterTaxTotal"></span></div>
         <div class="po-totals-row"><span style="font-weight:800;">${lang==='en'?'Grand Total':'الإجمالي شامل الضريبة'}</span><span id="qGrandTotal" style="font-weight:800;color:var(--blue);">${lang==='en' ? RYAL+' 0.00' : '<span dir="rtl">0.00 '+RYAL+'</span>'}</span></div>
       </div>
       <div class="field" style="margin-top:15px;">
@@ -3483,7 +3493,9 @@ function arrangeQuoteHeaderFields(){
   const fieldOf = id => document.getElementById(id)?.closest('.field');
   const statusField = fieldOf('qStatus');
   if(statusField) statusField.remove();
-  const details = ['qIdSuffix','qDateTrig','qValidity','qSalesperson','qDiscount'].map(fieldOf).filter(Boolean);
+  const details = ['qIdSuffix','qDateTrig','qValidity','qSalesperson'].map(fieldOf).filter(Boolean);
+  const discounts=document.getElementById('qDiscount')?.closest('.q-discounts-row');
+  if(discounts)details.push(discounts);
   const client = ['qCustomer','qContactName','qAddress','qPhone','qEmail'].map(fieldOf).filter(Boolean);
   if(!details.length || !client.length) return;
   const rows = Array.from(modal.children).filter(el=>el.classList?.contains('field-row')).slice(0,3);
@@ -4198,17 +4210,29 @@ function autoGrow(el){
   el.style.height = (el.scrollHeight + 2) + 'px';
 }
 
+function quotationTotals(items,discountValue=0,afterTaxValue=0){
+  const round=n=>Math.round((n+Number.EPSILON)*100)/100;
+  const amount=value=>Number.isFinite(Number(value))?Math.max(0,Number(value)):0;
+  const subtotal=round((items||[]).reduce((sum,line)=>sum+amount(line.qty)*amount(line.price),0));
+  const discount=round(Math.min(amount(discountValue),subtotal));
+  const net=round(subtotal-discount),vat=round(net*.15);
+  const discountAfterTax=round(Math.min(amount(afterTaxValue),net+vat));
+  return {subtotal,discount,vat,discountAfterTax,total:round(net+vat-discountAfterTax)};
+}
+function quotationDisplayTotals(q){
+  const round=n=>Math.round((n+Number.EPSILON)*100)/100;
+  const discount=Number(q.discount)||0,discountAfterTax=Number(q.discountAfterTax)||0,total=Number(q.total)||0;
+  const net=(total+discountAfterTax)/1.15;
+  return {subtotal:Number.isFinite(q.subtotal)?q.subtotal:round(net+discount),vat:Number.isFinite(q.vat)?q.vat:round(total+discountAfterTax-net),discount,discountAfterTax,total};
+}
 function updateQuoteTotals(){
-  const subtotal = quoteLines.reduce((s, l)=> s + (l.qty * l.price), 0);
-  const discountEl = document.getElementById('qDiscount');
-  const discount = discountEl ? Math.min(parseFloat(discountEl.value) || 0, subtotal) : 0;
-  const net = subtotal - discount;
-  const vat = net * 0.15;
-  const total = net + vat;
+  const {subtotal,discount,vat,discountAfterTax,total}=quotationTotals(quoteLines,document.getElementById('qDiscount')?.value,document.getElementById('qDiscountAfterTax')?.value);
   const fmt = n => n.toLocaleString('en',{minimumFractionDigits:2});
   document.getElementById('qSubtotal').innerHTML = lang==='en' ? fmt(subtotal)+' '+RYAL : '<span dir="rtl">'+fmt(subtotal)+' '+RYAL+'</span>';
   const discEl = document.getElementById('qDiscountTotal');
   if(discEl) discEl.innerHTML = lang==='en' ? '- '+fmt(discount)+' '+RYAL : '<span dir="rtl">- '+fmt(discount)+' '+RYAL+'</span>';
+  const afterTaxEl=document.getElementById('qDiscountAfterTaxTotal');
+  if(afterTaxEl)afterTaxEl.innerHTML=lang==='en'?'- '+fmt(discountAfterTax)+' '+RYAL:'<span dir="rtl">- '+fmt(discountAfterTax)+' '+RYAL+'</span>';
   document.getElementById('qVat').innerHTML = lang==='en' ? fmt(vat)+' '+RYAL : '<span dir="rtl">'+fmt(vat)+' '+RYAL+'</span>';
   document.getElementById('qGrandTotal').innerHTML = lang==='en' ? fmt(total)+' '+RYAL : '<span dir="rtl">'+fmt(total)+' '+RYAL+'</span>';
 }
@@ -4358,9 +4382,7 @@ function saveQuotation(){
     return;
   }
   
-  const subtotal = quoteLines.reduce((s, l)=> s + (l.qty * l.price), 0);
-  const discount = Math.min(parseFloat(document.getElementById('qDiscount') ? document.getElementById('qDiscount').value : 0) || 0, subtotal);
-  const vat = (subtotal - discount) * 0.15;
+  const {subtotal,discount,vat,discountAfterTax,total}=quotationTotals(quoteLines,document.getElementById('qDiscount')?.value,document.getElementById('qDiscountAfterTax')?.value);
   
   const now = new Date().toISOString();
   const parent = editingQuoteIdx !== null && quotations[editingQuoteIdx] ? quotations[editingQuoteIdx] : null;
@@ -4389,7 +4411,10 @@ function saveQuotation(){
     salesperson,
     status,
     discount,
-    total: (subtotal - discount) + vat,
+    discountAfterTax,
+    subtotal,
+    vat,
+    total,
     terms: terms || Q_DEFAULT_TERMS_HTML,
     payments,
     notes,
@@ -4911,6 +4936,7 @@ function duplicateQuotation(idx){
       if(document.getElementById('qValidity') && src.validity) qSetPickValue('validity', src.validity, qPickLabel('validity', src.validity));
       if(document.getElementById('qSalesperson') && src.salesperson) qSetPickValue('salesperson', src.salesperson, qPickLabel('salesperson', src.salesperson));
       if(document.getElementById('qDiscount') && src.discount) document.getElementById('qDiscount').value = src.discount;
+      if(document.getElementById('qDiscountAfterTax')) document.getElementById('qDiscountAfterTax').value = src.discountAfterTax || '';
       if(document.getElementById('qTerms')) qSetRich(document.getElementById('qTerms'), src.terms || '');
       if(document.getElementById('qPayments')) qSetRich(document.getElementById('qPayments'), src.payments || '');
       if(document.getElementById('qNotes')) qSetRich(document.getElementById('qNotes'), src.notes || '');
@@ -4934,6 +4960,7 @@ function openQuoteView(idx, version=null){
   const parentQuote = quotations[idx];
   const q = version ? quoteVersionOf(parentQuote, version) : parentQuote;
   if(!q) return;
+  const qTotals=quotationDisplayTotals(q);
   const isAr = lang === 'ar';
   const L = STR[lang];
   const dir = isAr ? 'rtl' : 'ltr';
@@ -5086,16 +5113,17 @@ function openQuoteView(idx, version=null){
         <div style="margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; padding:6px 8px; border-bottom:1px solid #eee; max-width:350px;">
             <span style="font-weight:700; color:#1a237e; font-size:12px;">${isAr?'الإجمالي قبل الضريبة':'Subtotal'}</span>
-            <span style="font-weight:800; font-size:12px;">${(q.total/1.15 + (q.discount||0)).toLocaleString('en',{minimumFractionDigits:2})+' '+spanBig(RYAL)}</span>
+            <span style="font-weight:800; font-size:12px;">${qTotals.subtotal.toLocaleString('en',{minimumFractionDigits:2})+' '+spanBig(RYAL)}</span>
           </div>
           ${(q.discount>0) ? `<div style="display:flex; justify-content:space-between; padding:6px 8px; border-bottom:1px solid #eee; max-width:350px;">
-            <span style="font-weight:700; color:#1a237e; font-size:12px;">${isAr?'الخصم':'Discount'}</span>
+            <span style="font-weight:700; color:#1a237e; font-size:12px;">${isAr?'خصم قبل الضريبة':'Discount before VAT'}</span>
             <span style="font-weight:800; font-size:12px; color:#d32f2f;">- ${q.discount.toLocaleString('en',{minimumFractionDigits:2})+' '+spanBig(RYAL)}</span>
           </div>` : ''}
           <div style="display:flex; justify-content:space-between; padding:6px 8px; border-bottom:1px solid #eee; max-width:350px;">
             <span style="font-weight:700; color:#1a237e; font-size:12px;">${isAr?'ضريبة القيمة المضافة (15%)':'VAT (15%)'}</span>
-            <span style="font-weight:800; font-size:12px;">${(q.total - q.total/1.15).toLocaleString('en',{minimumFractionDigits:2})+' '+spanBig(RYAL)}</span>
+            <span style="font-weight:800; font-size:12px;">${qTotals.vat.toLocaleString('en',{minimumFractionDigits:2})+' '+spanBig(RYAL)}</span>
           </div>
+          ${qTotals.discountAfterTax>0?`<div style="display:flex; justify-content:space-between; padding:6px 8px; border-bottom:1px solid #eee; max-width:350px;"><span style="font-weight:700;color:#1a237e;font-size:12px;">${isAr?'خصم بعد الضريبة':'Discount after VAT'}</span><span style="font-weight:800;font-size:12px;color:#d32f2f;">- ${qTotals.discountAfterTax.toLocaleString('en',{minimumFractionDigits:2})+' '+spanBig(RYAL)}</span></div>`:''}
           <div style="display:flex; justify-content:space-between; padding:8px 8px; background:#f0f2f5; border-radius:6px; margin-top:3px; max-width:350px;">
             <span style="font-weight:900; color:#d32f2f; font-size:14px;">${isAr?'الإجمالي شامل الضريبة':'Total (incl. VAT)'}</span>
             <span style="font-weight:900; color:#1a237e; font-size:15px;">${q.total.toLocaleString('en',{minimumFractionDigits:2})+' '+spanBig(RYAL)}</span>

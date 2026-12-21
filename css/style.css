@@ -3411,6 +3411,10 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .quote-header-client{display:flex;flex-direction:column;gap:10px;}
 .quote-header-layout .field{margin:0;}
 .q-number-follow-row{display:flex;align-items:center;gap:8px;min-width:0;direction:rtl;}.q-number-input-wrap,.q-engineering-follow-wrap{flex:1 1 0;min-width:0;}.q-number-input-wrap{display:flex;align-items:center;gap:6px;direction:ltr;}.q-number-input-wrap>span{white-space:nowrap;flex:none;}.q-number-input-wrap input,.q-engineering-follow-wrap input{width:100%;min-width:0;height:36px;box-sizing:border-box;}.q-engineering-follow-wrap{display:block;}
+.q-discounts-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;}
+.q-discounts-row .field{min-width:0;margin-bottom:0;}
+.q-discounts-row input{width:100%;min-width:0;}
+.q-discounts-row .q-discount-field label{font-size:11px;}
 .q-discount-field{
   padding:6px 7px;
   border:1px dashed #ef9a9a;
