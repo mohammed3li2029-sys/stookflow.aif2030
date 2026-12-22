@@ -5865,6 +5865,29 @@ function renderPurchasing(){
    PAGE RENDER: ISSUES / WITHDRAWALS / CONSUMPTION
 =================================================================== */
 let reqSearchValue='';
+function issueSearchText(value){
+  return String(value??'').normalize('NFKC').replace(/[٠-٩۰-۹]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.includes(d)?'٠١٢٣٤٥٦٧٨٩'.indexOf(d):'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).toLowerCase().replace(/[\s\u200e\u200f\u061c]+/g,' ').trim();
+}
+function issueProjectContext(request){
+  const projectId=request.project||request.projectId;
+  const project=projectId==null?null:projects.find(p=>String(p.id)===String(projectId));
+  return {
+    contractNo:project?.contractNo||request.projectContractNo||'',
+    client:project?.client||request.projectClient||'',
+    clientAr:project?.clientAr||request.projectClientAr||project?.client||request.projectClient||'',
+    project
+  };
+}
+function issueMatchesSearch(request,query){
+  const needle=issueSearchText(query);
+  if(!needle)return true;
+  const context=issueProjectContext(request),p=context.project;
+  const fields=[request.item,request.itemAr,request.sku,request.id,request.project,p?.name,p?.nameAr,context.client,context.clientAr];
+  if(fields.some(value=>issueSearchText(value).includes(needle)))return true;
+  const contractText=value=>issueSearchText(value).replace(/[\s\-‐‑‒–—−/\\]+/g,'');
+  const contractNeedle=contractText(query);
+  return !!contractNeedle&&[context.contractNo,request.projectContractNo].some(value=>contractText(value).includes(contractNeedle));
+}
 function renderIssues(){
   const L = STR[lang];
   const pending = reqsData.filter(r=>r.status==='pending').length;
@@ -5895,9 +5918,9 @@ function renderIssues(){
         const request=reqsData[i];
         if(!quoteMatchesDateRange({date:request.date||request.createdAt})) return false;
         if(!query) return true;
-        return [request.item,request.itemAr,request.projectContractNo,request.project].join(' ').toLowerCase().includes(query);
+        return issueMatchesSearch(request,query);
       });
-      if(!reqIdx.length) return `<div class="empty-state">${ICONS.issue}<div>${lang==='en'?'No requests match this date range':'لا توجد طلبات صرف ضمن نطاق التاريخ'}</div></div>`;
+      if(!reqIdx.length) return `<div class="empty-state">${ICONS.issue}<div>${lang==='en'?'No material requests match the search and date range':'لا توجد طلبات صرف تطابق البحث ونطاق التاريخ'}</div></div>`;
       const sv = sortState.req;
       if(sv && sv!=='default'){
         reqIdx.sort((a,b)=>{
@@ -5910,8 +5933,9 @@ function renderIssues(){
           return 0;
         });
       }
-      return pgWindow('req', reqIdx, [sv, lang].join('|')).map(idx=>{
+      return pgWindow('req', reqIdx, [sv, lang, query, quoteDateStart, quoteDateEnd].join('|')).map(idx=>{
         const r=reqsData[idx];
+        const context=issueProjectContext(r);
         const requestDate=String(r.date||r.createdAt||'').slice(0,10)||'—';
         return `
       <div class="alert-row" style="${selState.req.has(idx)?'background:var(--blue-soft);border-color:var(--blue);':''}" data-page-idx="${idx}">
@@ -5919,7 +5943,7 @@ function renderIssues(){
         <div class="alert-icon" style="background:var(--blue-soft);color:var(--blue)">${ICONS.issue}</div>
         <div class="alert-mid">
           <div class="alert-name">${r.id} — ${lang==='en'?r.item:r.itemAr} × ${r.qty}</div>
-          <div class="alert-sku">${lang==='en'?r.dept:r.deptAr}${r.project && reportProjectName(r.project) ? ' • ' + reportProjectName(r.project) : ''}${(lang==='en'?r.projectClient:r.projectClientAr) ? ' • ' + (lang==='en'?r.projectClient:r.projectClientAr) : ''}${r.projectContractNo ? ' • ' + (lang==='en'?'Contract: ':'رقم العقد: ') + r.projectContractNo : ''}</div>
+          <div class="alert-sku">${escapeHtml((lang==='en'?r.dept:r.deptAr)||'')}${context.project ? ' • ' + escapeHtml((lang==='en'?context.project.name:context.project.nameAr)||context.project.name||context.project.nameAr||'') : ''}${(lang==='en'?context.client:context.clientAr) ? ' • ' + escapeHtml(lang==='en'?context.client:context.clientAr) : ''}${context.contractNo ? ' • ' + (lang==='en'?'Contract: ':'رقم العقد: ') + escapeHtml(context.contractNo) : ''}</div>
         </div>
         <span class="req-request-date" title="${lang==='en'?'Request date':'تاريخ الطلب'}">${ICONS.calendar}<span dir="ltr">${escapeHtml(requestDate)}</span></span>
         <span class="pill ${r.status==='approved'?'pill-ok':'pill-low'}" onclick="toggleReqStatus(${idx})" style="cursor:pointer;">${r.status==='approved'?(lang==='en'?'Approved':'تمت الموافقة'):(lang==='en'?'Pending':'قيد الانتظار')}</span>
