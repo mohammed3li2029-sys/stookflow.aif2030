@@ -6516,7 +6516,15 @@ function openUserModal(idx){
   document.getElementById('userSave').textContent = userEditIdx>=0 ? (lang==='en'?'Save':'حفظ') : (lang==='en'?'Add User':'إضافة مستخدم');
   document.getElementById('userLblName').textContent = lang==='en'?'Full Name':'الاسم الكامل';
   document.getElementById('userLblEmail').textContent = lang==='en'?'Email':'البريد الإلكتروني';
-  document.getElementById('userLblPassword').textContent = lang==='en'?'Password':'كلمة المرور';
+  document.getElementById('userLblPassword').textContent = userEditIdx>=0
+    ? (lang==='en'?'Password (optional)':'كلمة المرور (اختيارية)')
+    : (lang==='en'?'Password':'كلمة المرور');
+  const passwordInput=document.getElementById('userInputPassword');
+  passwordInput.value='';
+  passwordInput.required=userEditIdx<0;
+  passwordInput.placeholder=userEditIdx>=0
+    ? (lang==='en'?'Leave blank to keep the current password':'اتركها فارغة للإبقاء على كلمة المرور الحالية')
+    : '';
   document.getElementById('userLblRole').textContent = lang==='en'?'Role':'الدور';
   document.getElementById('userLblDept').textContent = lang==='en'?'Department':'القسم';
   document.getElementById('userLblPerms').textContent = lang==='en'?'Section Access':'أقسام مسموح رؤيتها';
@@ -6532,7 +6540,6 @@ function openUserModal(idx){
     const u = usersData[userEditIdx];
     document.getElementById('userInputName').value = u.name;
     document.getElementById('userInputEmail').value = u.email;
-    document.getElementById('userInputPassword').value = u.password;
     document.getElementById('userRole').value = u.role;
     document.getElementById('userDept').value = lang==='en'?u.dept:u.deptAr;
     userSignatureData = u.signature || null;
@@ -6607,7 +6614,7 @@ async function saveUser(){
   const dept = document.getElementById('userDept').value.trim();
   const purchaseApproval = !!document.getElementById('userPurchaseApproval').checked;
   const deletePermission = !!document.getElementById('userDeletePermission').checked;
-  if(!name || !email || !password){
+  if(!name || !email || (userEditIdx<0 && !password)){
     showToast(lang==='en'?'Please fill in all required fields':'يرجى ملء جميع الحقول المطلوبة');
     return;
   }
@@ -6615,7 +6622,8 @@ async function saveUser(){
   const init = ((words[0]?words[0][0]:'')+(words[1]?words[1][0]:'')).toUpperCase() || '?';
   if(userEditIdx>=0){
     const u = usersData[userEditIdx];
-    u.name = name; u.email = email; u.password = encodePW(password); u.role = role;
+    u.name = name; u.email = email; u.role = role;
+    if(password)u.password = encodePW(password);
     u.dept = dept; u.deptAr = dept; u.init = init;
     u.permissions = readUserPerms();
     u.signature = userSignatureData || null;
