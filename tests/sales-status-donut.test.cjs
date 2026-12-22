@@ -16,10 +16,10 @@ test('donut uses real proportions, supports zero and tiny categories, and safely
 function fixture(reduced=false){
  const frames=[];let observer;const make=dataset=>({dataset:dataset||{},textContent:'',style:{},attrs:{},events:{},classList:{values:new Set(),add(v){this.values.add(v);},toggle(v,on){on?this.values.add(v):this.values.delete(v);}},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){this.events[k]=fn;}});
  const items=rows([2,1,0]),buttons=items.map((_,i)=>make({donutSelect:String(i)})),views=['3d','flat'].map(v=>make({donutView:v}));
- const count=make(),label=make(),value=make(),center=make(),empty=make();count.textContent='3';
+ const count=make(),label=make(),value=make(),center=make(),empty=make(),colour=make();count.textContent='3';
  const slices=[0,1].map(i=>{const s=make({donutSlice:String(i)}),top=make(),wall=make();s.querySelector=q=>q==='.sd-donut-top'?top:wall;return s;});
  const card=make({statusRows:JSON.stringify(items.map(r=>({label:r.label,count:r.list.length,value:r.value})))});card.isConnected=true;
- card.querySelector=q=>({ '[data-donut-count]':count,'[data-donut-label]':label,'[data-donut-value]':value,'.sd-donut-center':center,'.sd-donut-empty':empty })[q];
+ card.querySelector=q=>({ '[data-donut-count]':count,'[data-donut-label]':label,'[data-donut-value]':value,'.sd-donut-center':center,'.sd-donut-empty':empty,'[data-donut-colour]':colour })[q];
  card.querySelectorAll=q=>({'[data-donut-slice]':slices,'[data-donut-select]':buttons,'[data-donut-view]':views})[q];
  const ctx=context({document:{querySelector:()=>card},window:{matchMedia:()=>({matches:reduced})},requestAnimationFrame:fn=>frames.push(fn),IntersectionObserver:class{constructor(callback){this.callback=callback;observer=this;}observe(){}disconnect(){}}});
  const frame=t=>frames.splice(0).forEach(fn=>fn(t));ctx.initSalesStatusAnimation();return {ctx,card,count,label,value,slices,buttons,views,center,frames,frame,get observer(){return observer;}};
