@@ -10543,19 +10543,29 @@ function deleteTask(idx){
 
 
 // Navigation removes the self-contained viewer and its rendering loop together.
+let selectedMachinery='plasma';
 function renderMachinery(){
   const title=lang==='en'?'Machinery Management':'إدارة الماكينات';
-  return `<section data-page="machinery" class="machinery-page"><iframe class="machinery-frame" title="${title}" src="assets/machinery/viewer.html?v=1&lang=${lang==='en'?'en':'ar'}&theme=${theme==='dark'?'dark':'light'}" allow="fullscreen" allowfullscreen></iframe></section>`;
+  const model=({plasma:'viewer.html','press-brake':'press-brake.html',shear:'shear.html','plate-roll':'plate-roll.html'})[selectedMachinery]||'viewer.html';
+  return `<section data-page="machinery" class="machinery-page"><div class="machinery-selector"><label for="machinerySelect">${lang==='en'?'Machine':'الماكينة'}</label><select id="machinerySelect"><option value="plasma" ${selectedMachinery==='plasma'?'selected':''}>MCH-001 · KOIKE PNC-12 EXTREME 1530</option><option value="press-brake" ${selectedMachinery==='press-brake'?'selected':''}>MCH-002 · TOP LASER WE67K-125T3200</option><option value="shear" ${selectedMachinery==='shear'?'selected':''}>MCH-003 · ${lang==='en'?'Hydraulic sheet shear':'مقص صاج هيدروليكي'}</option><option value="plate-roll" ${selectedMachinery==='plate-roll'?'selected':''}>MCH-004 · Şahinler 3R HS 30-240</option></select></div><iframe class="machinery-frame" title="${title}" src="assets/machinery/${model}?v=5&lang=${lang==='en'?'en':'ar'}&theme=${theme==='dark'?'dark':'light'}" allow="fullscreen" allowfullscreen></iframe></section>`;
 }
 
 let machineryCleanup=null;
 function mountMachinery(){
+  document.getElementById('machinerySelect')?.addEventListener('change',e=>{
+    selectedMachinery=['plasma','press-brake','shear','plate-roll'].includes(e.target.value)?e.target.value:'plasma';
+    navigate('machinery',{quiet:true});
+  });
   const frame=document.querySelector('.machinery-frame');
   if(!frame)return;
   frame.addEventListener('load',()=>{
     const body=frame.contentDocument?.body;
     if(!body)return;
-    const resize=()=>{frame.style.height=Math.ceil(body.getBoundingClientRect().height)+2+'px';};
+    const resize=()=>{
+      frame.style.height=Math.ceil(body.getBoundingClientRect().height)+2+'px';
+      // The host scrolls the complete section; keep the embedded heading at its top.
+      frame.contentWindow.scrollTo(0,0);
+    };
     const observer=new ResizeObserver(resize);
     observer.observe(body);
     machineryCleanup=()=>observer.disconnect();

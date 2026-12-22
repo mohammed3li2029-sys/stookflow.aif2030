@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="StockFlow interactive equipment viewer – TOP LASER · WE67K-125T3200"><title>StockFlow | إدارة المعدات</title>
+<style>
+:root{--ink:#182b45;--muted:#66778e;--line:#e3e9f0;--accent:#1769dc;--accent-light:#eaf2ff;--bg:#f3f6fa;--card:#fff;--subtle:#f8fafd;--shadow:0 4px 20px #18345209;color-scheme:light}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;font-size:14px;min-height:100vh}button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:2px solid #2685e9;outline-offset:3px}button{border:1px solid var(--line);border-radius:9px;background:var(--card);padding:9px 12px;transition:background .15s,border-color .15s}button:hover{background:var(--accent-light);border-color:#b1cbed}button.active{background:var(--accent-light);color:var(--accent);border-color:#bbd5fc;font-weight:bold}button.primary{background:var(--accent);color:white;border-color:var(--accent)}.shell{max-width:1740px;margin:auto;padding:18px 28px 16px}.top{height:54px;padding:0 28px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;direction:ltr}.brandmark{width:36px;height:36px;display:grid;place-items:center;background:#1769dc;border-radius:10px;color:white;font-size:23px;font-weight:bold;box-shadow:0 3px 7px #1769dc33}.brandname{font-weight:bold;font-size:19px;letter-spacing:-.6px}.brandname span{color:#1769dc}.top-actions{display:flex;gap:8px;align-items:center}.top-actions button{min-width:42px}.breadcrumb{color:var(--muted);font-size:13px;margin-bottom:10px;display:flex;gap:8px;align-items:center}.breadcrumb b{color:var(--ink);font-weight:normal}.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:14px}.heading h1{font-size:27px;margin:0 0 8px;line-height:1.25;letter-spacing:-.5px}.heading p{margin:0;color:var(--muted);line-height:1.7}.asset-tag{border:1px solid var(--line);border-radius:12px;background:white;padding:10px 15px;text-align:center;min-width:122px}.asset-tag span{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}.asset-tag strong{font-family:Arial;font-size:15px}.spec-strip{display:flex;align-items:stretch;gap:0;background:var(--card);border:1px solid var(--line);border-radius:13px;margin-bottom:13px;box-shadow:var(--shadow);overflow:hidden}.spec{flex:1;padding:11px 17px;border-inline-end:1px solid var(--line);min-width:0}.spec:last-child{border:0}.spec small{color:var(--muted);display:block;margin-bottom:7px;font-size:12px}.spec strong{font-size:14px;text-align:start;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.layout{display:grid;grid-template-columns:252px minmax(0,1fr) 284px;gap:15px;align-items:start}.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}.panel-header{padding:17px 16px 13px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}.panel-header h2{margin:0;font-size:15px}.count{font-size:12px;color:var(--muted);background:var(--subtle);border-radius:6px;padding:4px 7px}.search{margin:13px 12px 8px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:9px;background:var(--subtle);padding:11px;color:var(--ink);font-size:13px}.search::placeholder{color:#8b98aa}.part-list{padding:5px 8px 10px;max-height:458px;overflow:auto}.part-row{text-align:start;width:100%;display:flex;align-items:center;gap:9px;border:1px solid transparent;background:transparent;padding:10px 8px;border-radius:9px;margin:2px 0;min-height:54px}.part-row:hover{background:var(--subtle)}.part-row.active{border-color:#c6dbfc;background:#edf4ff}.part-icon{width:34px;height:34px;flex:0 0 34px;border-radius:8px;display:grid;place-items:center;background:#eef2f7;color:#7a8da3;font-size:20px;font-family:Arial}.part-row.active .part-icon{background:#d8e9ff;color:var(--accent)}.part-row .name{display:block;font-size:13px;font-weight:bold;line-height:1.4}.part-row .sub{display:block;font-size:11px;color:var(--muted);margin-top:4px;direction:ltr;text-align:start}.part-row .arrow{margin-inline-start:auto;color:#9ba8b8;font-size:16px}.part-list .empty{padding:16px;color:var(--muted)}.viewer{position:relative;overflow:hidden}.viewhead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs button{padding:9px 10px;font-size:12px;border:0;background:transparent;color:var(--muted);border-radius:7px}.tabs button.active{color:var(--accent);background:var(--accent-light)}.viewhead .right-tools{display:flex;gap:5px}.icon-btn{display:grid;place-items:center;width:35px;height:35px;padding:0;font-size:18px;line-height:1;font-family:Arial}.stage{height:470px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#fff 0%,#f3f7fb 58%,#e7eef6 100%);touch-action:none}.stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}.stage canvas:active{cursor:grabbing}.stage-top{position:absolute;top:14px;inset-inline-start:14px;display:flex;align-items:center;gap:6px;pointer-events:none}.mode-badge{padding:7px 9px;border-radius:7px;border:1px solid #dae5ef;background:#fffdfdcd;color:#52667d;font-size:11px;font-weight:bold;letter-spacing:.3px}.stage-tools{position:absolute;inset-inline-end:12px;top:16px;display:flex;flex-direction:column;gap:6px}.stage-tools button{box-shadow:0 2px 5px #20394e0b;background:#fffdfd;opacity:.96}.stage-bottom{position:absolute;bottom:12px;inset-inline:14px;display:flex;align-items:end;justify-content:space-between;gap:10px;pointer-events:none}.axis{font-family:Arial;font-weight:bold;line-height:1;display:flex;gap:6px;align-items:center;border:1px solid #e0e7f0;background:#ffffffb8;border-radius:8px;padding:7px 9px;font-size:12px}.axis span:nth-child(1){color:#db6269}.axis span:nth-child(2){color:#24a274}.axis span:nth-child(3){color:#2b7ddc}.hint{background:#ffffffd9;border:1px solid #e0e8ef;color:var(--muted);padding:8px 10px;border-radius:8px;font-size:11px;text-align:center;line-height:1.5}.hotspots{position:absolute;inset:0;pointer-events:none}.hotspot{position:absolute;transform:translate(-50%,-50%);border:1px solid #c9d4e1;background:#fffefcf0;color:#32465e;box-shadow:0 2px 9px #09233d1c;display:flex;align-items:center;gap:6px;padding:5px 8px;white-space:nowrap;border-radius:6px;font-family:Arial;font-size:11px;pointer-events:auto}.hotspot:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #dceaff}.hotspot.active{color:#1264d5;border-color:#7cb7ff;background:#eaf4ff}.viewer-foot{padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.viewer-foot .tools-group{display:flex;gap:6px}.viewer-foot button{font-size:12px;padding:8px 9px}.legend-key{display:flex;align-items:center;gap:7px}.legend-key i{width:9px;height:9px;background:#1680f0;border-radius:3px;display:inline-block}.inspector-body{padding:16px}.part-type{display:inline-flex;background:#eaf2ff;color:#1769dc;border-radius:6px;padding:5px 8px;font-size:11px;margin-bottom:11px}.inspector h3{margin:0 0 6px;font-size:20px;line-height:1.4}.en-title{font-size:13px;color:var(--muted);margin:0 0 16px;direction:ltr;text-align:start}.inspector-body p.desc{margin:13px 0;color:#50627a;line-height:1.8;font-size:13px}.detail-lines{border-top:1px solid var(--line);margin-top:15px}.detail-line{border-bottom:1px solid var(--line);padding:12px 0;display:flex;align-items:center;gap:7px;justify-content:space-between;font-size:12px}.detail-line span{color:var(--muted)}.detail-line b{text-align:end;color:var(--ink);font-weight:bold;max-width:60%;overflow-wrap:anywhere}.detail-line b[dir=ltr]{font-family:Arial}.part-actions{display:grid;gap:8px;margin-top:16px}.part-actions button{font-size:13px;min-height:39px}.info-note{padding:11px;background:#f4f7fb;border:1px solid #e6edf6;border-radius:9px;color:var(--muted);line-height:1.7;font-size:11px;margin-top:14px}.thumb{width:100%;height:126px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.ref-caption{font-size:11px;color:var(--muted);margin-top:6px;margin-bottom:12px}.bottom-note{margin-top:14px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;line-height:1.6}.bottom-note a{color:var(--accent)}.modal{display:none;position:fixed;z-index:20;inset:0;background:#142437a9;align-items:center;justify-content:center;padding:20px}.modal.open{display:flex}.modal-content{background:var(--card);border-radius:16px;max-width:850px;width:100%;max-height:90vh;overflow:auto;padding:21px}.modal-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.modal-heading h2{font-size:20px;margin:0}.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.gallery figure{margin:0;background:var(--subtle);border:1px solid var(--line);border-radius:11px;overflow:hidden}.gallery img{width:100%;height:260px;object-fit:contain;background:#202a39}.gallery figcaption{padding:10px;font-size:13px}.toast{display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:40;background:#182b45;color:#fff;padding:12px 22px;border-radius:10px;box-shadow:0 6px 20px #0003;font-size:13px}.toast.show{display:block}.stage.fail:after{content:attr(data-error);position:absolute;inset:40% 20% auto;text-align:center;padding:18px;background:white;border-radius:10px;border:1px solid var(--line);color:#ad3d34}.viewer:fullscreen{border-radius:0;background:#fff;display:flex;flex-direction:column}.viewer:fullscreen .stage{height:auto;flex:1}.viewer:fullscreen .viewer-foot{flex-shrink:0}body.dark{--ink:#e2ebf7;--muted:#9cacbf;--line:#33465e;--bg:#101a28;--card:#19283a;--subtle:#213348;--accent:#65a8ff;--accent-light:#263e5c;--shadow:none;color-scheme:dark}body.dark .top,body.dark .asset-tag{background:var(--card)}body.dark .part-row.active{background:#253e60;border-color:#3b689e}body.dark .part-row.active .part-icon{background:#335584;color:#8fc3ff}body.dark .part-icon,body.dark .info-note{background:var(--subtle);border-color:var(--line)}body.dark .part-type{background:#253e60;color:#95c4ff}body.dark .inspector-body p.desc{color:#b6c2d3}body.dark .stage{background:radial-gradient(ellipse at 50% 40%,#425268,#273849 65%,#1e2c3c)}body.dark .stage-tools button{background:#23354b}body.dark .hint,body.dark .axis,body.dark .mode-badge,body.dark .hotspot{background:#243447d9;color:#dbe8f7;border-color:#53657c}
+@media(max-width:1150px){.layout{grid-template-columns:220px minmax(0,1fr) 248px}.shell{padding:20px 15px}.stage{height:440px}.spec{padding:12px 10px}.viewhead{padding:10px}.tabs button{padding:8px 7px}}@media(max-width:950px){.layout{grid-template-columns:210px minmax(0,1fr)}.inspector{grid-column:1/-1}.inspector-body{display:grid;grid-template-columns:1fr 1fr;gap:14px}.inspector-body .part-actions{margin:0}.info-note{margin-top:6px}.stage{height:490px}}@media(max-width:650px){.top{padding:0 12px}.shell{padding:16px 10px}.heading h1{font-size:21px}.heading p{font-size:12px}.asset-tag{min-width:92px;padding:8px}.spec-strip{flex-wrap:wrap}.spec{flex:1 0 50%;border-bottom:1px solid var(--line)}.layout{display:flex;flex-direction:column;gap:12px}.layout>.panel{width:100%}.viewer{order:0}.parts{order:1}.inspector{order:2}.stage{height:400px}.part-list{display:grid;grid-template-columns:1fr 1fr;max-height:250px}.inspector-body{display:block}.gallery{grid-template-columns:1fr}.bottom-note{flex-direction:column;align-items:start}.hint{max-width:230px;font-size:10px}.hotspot{font-size:10px}}
+ .catalog-content{max-width:1060px}.catalog-note{color:var(--muted);line-height:1.7;font-size:13px;margin:0 0 12px}.catalog-links{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.catalog-links a,.source-link{color:var(--accent);font-weight:bold;text-decoration:none;background:var(--accent-light);padding:9px 12px;border-radius:8px;font-size:12px}.catalog-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}.catalog-controls .search{flex:1;min-width:150px;margin:0}.catalog-scroll{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:9px}.catalog-table{width:100%;border-collapse:collapse;font-size:13px;text-align:start}.catalog-table th{position:sticky;top:0;background:var(--subtle);font-weight:bold;color:var(--muted);z-index:1;white-space:nowrap}.catalog-table td,.catalog-table th{padding:11px 9px;text-align:start;border-bottom:1px solid var(--line)}.catalog-table td small{display:block;color:var(--muted);margin-top:3px}.catalog-table td code{font-family:Arial;font-size:13px;white-space:nowrap;font-weight:bold}.catalog-table button{padding:6px 10px;color:var(--accent);background:var(--accent-light);font-size:12px;white-space:nowrap}.catalog-table .catalog-status{font-size:11px;color:var(--muted);line-height:1.5}.catalog-table .mismatch{color:#b56814}.detail-line .pnref{font-size:11px}.part-actions .source-link{text-align:center}.viewhead .tabs{gap:3px}.viewhead .tabs button{font-size:12px;padding:7px 8px}.top-actions #catalogBtn{white-space:nowrap}.viewer-foot .tools-group{flex-wrap:wrap}@media(max-width:650px){.top-actions{gap:4px}.top-actions button{padding:7px 6px;font-size:11px;min-width:30px}.brandname{font-size:15px}.brandmark{width:28px;height:28px}.catalog-content{padding:12px}.catalog-table{min-width:625px}}
+/* StockFlow provides the application header, language and theme. */
+html{overflow:hidden}body{min-height:0;background:transparent;font-family:Tahoma,Arial,sans-serif}.shell{max-width:none;padding:0 2px 16px}.breadcrumb{display:none}
+.machine-heading-actions{display:flex;align-items:center;gap:12px}.machine-actions{display:flex;gap:8px;flex-wrap:wrap}
+.heading h1{font-size:22px}.asset-tag{background:var(--card)}
+body.dark{color-scheme:dark;--ink:#e8eef7;--muted:#9cabc0;--line:#304055;--accent:#69a5ff;--accent-light:#233b5b;--bg:#131e2c;--card:#1b293b;--subtle:#223247;--shadow:none}
+body.dark .stage{background:radial-gradient(ellipse at 50% 38%,#31435a,#192637)}
+body.dark .part-row.active,body.dark .part-type{background:#233b5b;color:#9dc5ff}
+body.dark .part-icon,body.dark .info-note{background:#223247;color:var(--muted);border-color:var(--line)}
+body.dark .desc{color:var(--muted)}
+@media(max-width:650px){.heading{flex-wrap:wrap}.machine-heading-actions{width:100%;justify-content:space-between}.shell{padding:0 0 12px}}
+</style></head>
+<body>
+<main class="shell"><div class="breadcrumb"><span data-t="equipment">إدارة الماكينات</span><span> / </span><b data-t="plasma">ماكينة البلازما</b></div><div class="heading"><div><h1 dir="auto">TOP LASER · WE67K-125T3200</h1><p data-t="subtitle">عارض الماكينة التفاعلي · الأجزاء وقطع الغيار</p></div><div class="machine-heading-actions"><div class="machine-actions"><button id="refsBtn" data-t="references">صور مرجعية</button><button class="primary" id="catalogBtn" data-t="catalog">كتالوج القطع</button></div><div class="asset-tag"><span data-t="assetCode">معرّف الماكينة</span><strong>MCH-002</strong></div></div></div>
+<section class="spec-strip" aria-label="Machine specifications"><div class="spec"><small data-t="cutArea">مساحة القطع</small><strong dir="ltr">125T / 3200 mm</strong></div><div class="spec"><small data-t="source">مصدر الطاقة</small><strong dir="ltr">380V · 60Hz</strong></div><div class="spec"><small data-t="controller">وحدة التحكم</small><strong dir="ltr">ESTUN E21</strong></div><div class="spec"><small data-t="consumables">القطع الاستهلاكية</small><strong data-t="fiveParts">7.5 kW</strong></div></section>
+<div class="layout">
+<aside class="panel parts"><div class="panel-header"><h2 data-t="components">أجزاء الماكينة</h2><span class="count" id="partCount">10</span></div><input id="search" class="search" data-placeholder="search" placeholder="بحث عن قطعة أو رقم…" autocomplete="off"><div id="partList" class="part-list"></div></aside>
+<section class="panel viewer" id="viewer"><div class="viewhead"><div class="tabs"><button class="active" data-mode="machine" data-t="machineTab">الماكينة</button><button data-mode="body" data-t="bodyTab">جسم الماكينة</button><button data-mode="power" data-t="powerTab">مصدر الطاقة</button><button data-mode="consumables" data-t="torchTab">رأس البلازما والقطع</button></div><div class="right-tools"><button id="full" class="icon-btn" title="Full screen">⛶</button></div></div>
+<div class="stage" id="stage"><canvas id="canvas" tabindex="0" aria-label="Interactive 3D equipment model"></canvas><div class="hotspots" id="hotspots"></div><div class="stage-top"><span class="mode-badge" id="viewBadge">3D · ASSEMBLED</span></div><div class="stage-tools"><button class="icon-btn" id="zoomIn" title="Zoom in">+</button><button class="icon-btn" id="zoomOut" title="Zoom out">−</button><button class="icon-btn" id="reset" title="Reset view">⟳</button><button class="icon-btn" id="rotate" title="Auto rotate">↻</button></div><div class="stage-bottom"><div class="axis"><span>X</span><span>Y</span><span>Z</span></div><div class="hint" data-t="mouseHint">اسحب للتدوير · عجلة الماوس للتكبير · انقر على القطعة</div></div></div>
+<div class="viewer-foot"><span class="legend-key"><i></i><span data-t="selectedKey">الجزء المحدد</span></span><div class="tools-group"><button id="internalBtn" data-t="internalView" style="display:none">عرض داخلي</button><button id="explode" data-t="explode">تفكيك الأجزاء</button><button id="labels" data-t="labels">الأسماء</button><button id="isolate" data-t="isolate">عزل الجزء</button></div></div></section>
+<aside class="panel inspector"><div class="panel-header"><h2 data-t="details">تفاصيل الجزء</h2><span class="count" id="detailIndicator">3D</span></div><div id="inspector" class="inspector-body"></div></aside>
+</div><div class="bottom-note"><span data-t="note">المجسم الخارجي من الصور · المكونات الداخلية من الكتالوجات بتشكيل تقريبي.</span><span data-t="offline">النسخة التجريبية · لا اتصال بالمخزون</span></div></main>
+<div class="modal" id="refModal"><div class="modal-content"><div class="modal-heading"><h2 data-t="references">صور مرجعية</h2><button id="closeModal" class="icon-btn">×</button></div><div class="gallery" id="gallery"></div></div></div><div class="modal" id="catalogModal" role="dialog" aria-modal="true"><div class="modal-content catalog-content"><div class="modal-heading"><h2 data-t="catalog">كتالوج القطع</h2><button id="closeCatalog" class="icon-btn">×</button></div><p class="catalog-note" data-t="catalogNote"></p><div class="catalog-links"><a id="koikeLink" target="_blank" rel="noopener" data-t="koikeCatalog"></a><a id="hyperLink" target="_blank" rel="noopener" data-t="hyperCatalog"></a></div><div class="catalog-controls"><div class="tabs"><button data-brand="all" class="active" data-t="all">الكل</button><button data-brand="koike">المراجع المصورة</button><button data-brand="hyper" hidden>Hypertherm</button></div><input id="catalogSearch" class="search" data-placeholder="search"><span id="catalogCount" class="count"></span></div><div class="catalog-scroll"><table class="catalog-table"><thead><tr><th data-t="maker">الشركة</th><th data-t="ref">مرجع الكتالوج</th><th data-t="partNumber">رقم القطعة</th><th data-t="partName">اسم القطعة</th><th data-t="availability">العرض</th></tr></thead><tbody id="catalogRows"></tbody></table></div></div></div><div class="toast" id="toast" role="status"></div>
+<script>
+(()=>{'use strict';
+const T={ar:{references:'صور مرجعية',equipment:'إدارة الماكينات',plasma:'ماكينة البلازما',subtitle:'عارض الماكينة التفاعلي · الأجزاء وقطع الغيار',assetCode:'معرّف الماكينة',cutArea:'مساحة القطع',source:'مصدر الطاقة',controller:'وحدة التحكم',consumables:'القطع الاستهلاكية',fiveParts:'5 قطع معتمدة',components:'أجزاء الماكينة',search:'بحث عن قطعة أو رقم…',machineTab:'الماكينة',powerTab:'مصدر الطاقة',torchTab:'رأس البلازما والقطع',details:'تفاصيل الجزء',mouseHint:'اسحب للتدوير · عجلة الماوس للتكبير · انقر على القطعة',selectedKey:'الجزء المحدد',explode:'تفكيك الأجزاء',assemble:'تركيب الأجزاء',labels:'الأسماء',isolate:'عزل الجزء',showAll:'عرض الكل',note:'المجسم الخارجي من الصور · المكونات الداخلية من الكتالوجات بتشكيل تقريبي.',offline:'مرجع تعريفي للماكينة وقطع الغيار',mechanical:'جزء ميكانيكي',electrical:'جزء كهربائي',consumable:'قطعة استهلاكية',assembly:'مجموعة',partNumber:'رقم القطعة (P/N)',category:'التصنيف',manufacturer:'الشركة',machine:'الماكينة',stock:'المخزون',notLinked:'غير مرتبط',copy:'نسخ رقم القطعة',copied:'تم نسخ رقم القطعة',focus:'تركيز على الجزء',return:'العودة للعرض الكامل',openTorch:'عرض رأس القطع والقطع',openPower:'عرض مصدر الطاقة',verified:'رقم معتمد من المصنع لإدارة المخزون، وليس تأكيد توافق مع إعدادات التشغيل.',approx:'التمثيل البصري تقريبي؛ أبعاد ومكونات الداخل غير موثقة.',reference:'صورة من المصنع',noResults:'لا توجد نتائج',select:'اختر جزءًا',whole:'عرض الماكينة كاملة',explodeLabel:'عرض تفكيكي',assemblyLabel:'عرض مركب',zoomIn:'تكبير',zoomOut:'تصغير',reset:'إعادة ضبط العرض',rotate:'تدوير تلقائي',full:'ملء الشاشة',theme:'المظهر',error:'تعذر تشغيل WebGL. افتح الملف في Chrome أو Edge مع تفعيل تسريع الرسومات.'},en:{references:'Reference photos',equipment:'Equipment',plasma:'Plasma cutting machine',subtitle:'Interactive equipment viewer · Components & spare parts',assetCode:'Equipment ID',cutArea:'Cutting area',source:'Power supply',controller:'Controller',consumables:'Consumables',fiveParts:'5 approved parts',components:'Components',search:'Search part or number…',machineTab:'Machine',powerTab:'Power supply',torchTab:'Torch & consumables',details:'Part details',mouseHint:'Drag to orbit · Scroll to zoom · Click a part',selectedKey:'Selected component',explode:'Explode assembly',assemble:'Assemble',labels:'Labels',isolate:'Isolate part',showAll:'Show all',note:'Exterior based on photos · Catalog-based interior approximations.',offline:'Machine & spare parts reference',mechanical:'Mechanical part',electrical:'Electrical part',consumable:'Consumable',assembly:'Assembly',partNumber:'Part number (P/N)',category:'Category',manufacturer:'Manufacturer',machine:'Equipment',stock:'Stock',notLinked:'Not connected',copy:'Copy part number',copied:'Part number copied',focus:'Focus on part',return:'Return to full view',openTorch:'Open torch & consumables',openPower:'Open power supply',verified:'Factory-approved stock reference; not a confirmation of operating compatibility.',approx:'Visual approximation; internal details and dimensions are not certified.',reference:'Factory reference photo',noResults:'No results',select:'Select a component',whole:'Full machine view',explodeLabel:'Exploded view',assemblyLabel:'Assembled view',zoomIn:'Zoom in',zoomOut:'Zoom out',reset:'Reset view',rotate:'Auto rotate',full:'Full screen',theme:'Theme',error:'WebGL could not start. Open in Chrome or Edge with hardware acceleration enabled.'}};
+Object.assign(T.ar,{catalog:'كتالوج القطع',bodyTab:'جسم الماكينة',internalView:'عرض داخلي',externalView:'إظهار الغطاء',openBody:'فتح أجزاء جسم الماكينة',catalogNote:'مرجع KOIKE إصدار 2.5 (أقسام A–D) ومرجع Hypertherm Powermax105 CSA. الأرقام الأصلية للمقارنة والطلب بعد التحقق؛ ظهورها في الكتالوج لا يثبت تركيبها فعليًا. قطع الأوكسي فيول غير مدرجة.',koikeCatalog:'فتح كتالوج KOIKE الأصلي (PDF)',hyperCatalog:'فتح دليل Hypertherm الرسمي',all:'الكل',maker:'الشركة',ref:'مرجع الكتالوج',partName:'اسم القطعة',availability:'العرض',view3D:'عرض 3D',catalogOnly:'كتالوج فقط',variant:'إصدار / خيار آخر',notInstalled:'غير مطابق لوحدة التحكم الحالية',stockRef:'قطعة معتمدة من المصنع',catalogPart:'رقم الكتالوج',catalogCaution:'الرقم من مرجع الشركة المصنعة؛ تحقق من رقم القطعة المركبة وإصدارها قبل طلب الشراء. النموذج الداخلي تقريبي.',openSource:'المرجع الأصلي',partsMapped:'يظهر في المجسم',insideHint:'عرض تعريفي للأجزاء الداخلية وليس إجراء صيانة أو تفكيك فعلي.',noMatches:'لا توجد قطع مطابقة'});
+Object.assign(T.en,{catalog:'Parts catalog',bodyTab:'Machine body',internalView:'Internal view',externalView:'Show cover',openBody:'Explore machine body',catalogNote:'KOIKE Parts Map 2.5 (A–D) and Hypertherm Powermax105 CSA. Catalog identifiers are for reference; verify fitted parts before ordering. Oxy-fuel options are excluded.',koikeCatalog:'Official KOIKE catalog (PDF)',hyperCatalog:'Official Hypertherm manual',all:'All',maker:'Manufacturer',ref:'Catalog reference',partName:'Part name',availability:'View',view3D:'3D view',catalogOnly:'Catalog only',variant:'Alternative / revision',notInstalled:'Does not match installed CNC',stockRef:'Factory-approved stock item',catalogPart:'Catalog part number',catalogCaution:'Manufacturer catalog number; verify the installed component and revision before ordering. Internal geometry is approximate.',openSource:'Original reference',partsMapped:'Modeled part',insideHint:'Illustrative identification view, not a servicing or disassembly procedure.',noMatches:'No matching parts'});
+Object.assign(T.ar,{plasma:'مكبس ثني الصاج',subtitle:'مجسم مستند إلى صور الماكينة الفعلية · MCH-002',cutArea:'القوة / طول الثني — من الطراز',source:'التغذية — لوحة الماكينة',consumables:'قدرة الماكينة — اللوحة',fiveParts:'7.5 kW',bodyTab:'الخلف والهيكل',powerTab:'التحكم والدواسة',torchTab:'القوالب والإسناد',catalog:'القطع والمراجع',catalogNote:'لوحة المصنع: TOP LASER WE67K-125T3200، 024070، 2024.6. التحكم المصوّر ESTUN E21. مرجع HARSLE المتاح WC67K مشابه وليس كتالوج قطع مطابقًا؛ لا توجد أرقام غيار مؤكدة. الأبعاد غير المقاسة والنماذج تقريب بصري وليست CAD مصنع.',koikeCatalog:'HARSLE WC67K 125T3200 — للمقارنة',hyperCatalog:'دليل التحكم E21',catalogOnly:'ظاهر في صور الماكينة',note:'الشكل من صور المصنع؛ التفاصيل والأبعاد غير المقاسة تقديرية. لا يوجد مخطط قطع مطابق للرقم التسلسلي.',offline:'TOP LASER · 024070 · 2024.6',partNumber:'رقم غيار المصنع',reference:'الصورة الأصلية من الموقع'});
+Object.assign(T.en,{subtitle:'Photo-based machine model · MCH-002',cutArea:'Rating / length — model designation',source:'Supply — machine nameplate',consumables:'Machine power — nameplate',fiveParts:'7.5 kW',bodyTab:'Rear & frame',powerTab:'Controls & pedal',torchTab:'Tooling & supports',catalog:'Parts & references',catalogNote:'Nameplate: TOP LASER WE67K-125T3200, 024070, 2024.6. Photographed controller: ESTUN E21. Available HARSLE WC67K reference is a similar machine, not a matching parts catalog. No verified OEM spare part numbers. Unmeasured geometry is an approximation, not factory CAD.',koikeCatalog:'HARSLE WC67K 125T3200 — comparison',hyperCatalog:'E21 controller manual',catalogOnly:'Visible in site photos',note:'Based on site photographs. Unmeasured dimensions and geometry are approximate; no serial-specific parts drawing.',offline:'TOP LASER · 024070 · 2024.6',reference:'Original site photograph'});
+const P={"frame":{"id":"frame","ar":"الهيكل الجانبي والقاعدة","en":"Side frames & base","cat":"mechanical","photo":"side","descAr":"الهيكل وقواعد التثبيت كما تظهر في صور الجانبين؛ نسب العمق والارتفاع مستنتجة من الصور.","descEn":"Side frame and mounting feet traced from site photographs; depth and height are estimated.","icon":"▦","pn":null,"brand":null},"cover":{"id":"cover","ar":"أغطية الأسطوانات والعارضة الصفراء","en":"Yellow cylinder covers & header","cat":"assembly","photo":"front","descAr":"الغطاء الأصفر الخارجي ظاهر؛ الأسطوانات داخل الغطاء غير مكشوفة في الصور ولم تُخترع تفاصيلها.","descEn":"Photographed external covers. Hidden cylinder internals have not been modeled.","icon":"▦","pn":null,"brand":null},"ram":{"id":"ram","ar":"العارضة المتحركة","en":"Moving ram","cat":"mechanical","photo":"front","descAr":"العارضة الرمادية فوق حوامل القالب كما تظهر في الواجهة.","descEn":"Dark moving beam above the tool clamps, identified in the front photo.","icon":"▦","pn":null,"brand":null},"clamps":{"id":"clamps","ar":"حوامل تثبيت القالب العلوي","en":"Upper tool clamps","cat":"mechanical","photo":"angle","descAr":"صف الحوامل السوداء بمقابض التثبيت الحمراء كما في الصور؛ رقم القطعة غير موثق.","descEn":"Black segmented clamps and red handles traced from the photographs; OEM part number unavailable.","icon":"▦","pn":null,"brand":null},"punch":{"id":"punch","ar":"القالب العلوي","en":"Upper punch","cat":"mechanical","photo":"angle","descAr":"أداة الثني العلوية الظاهرة. مقطع السن والزاوية الدقيقة غير مقاسين.","descEn":"Visible upper bending tool; exact tip radius and angle are not measured.","icon":"▦","pn":null,"brand":null},"die":{"id":"die","ar":"القالب السفلي وطاولة الثني","en":"Lower die & bed","cat":"mechanical","photo":"angle","descAr":"طاولة الثني والقالب السفلي الظاهران؛ مقاس فتحة V غير مقروء من الصور.","descEn":"Photographed bed and lower tooling; the V opening is not confirmed.","icon":"▦","pn":null,"brand":null},"supports":{"id":"supports","ar":"أذرع إسناد الصاج الأمامية","en":"Front sheet support arms","cat":"mechanical","photo":"front","descAr":"ذراعا الإسناد ومجرى الضبط الأمامي من صور المصنع.","descEn":"Two sheet supports and the front adjustment rail, based on site photos.","icon":"▦","pn":null,"brand":null},"controller":{"id":"controller","ar":"وحدة التحكم ESTUN E21","en":"ESTUN E21 controller","cat":"electrical","photo":"control","descAr":"الطراز E21 مثبت بالصورة. دليل E21 مرجع لوحدة التحكم فقط، وليس قائمة قطع الماكينة.","descEn":"E21 identified directly in the photograph. Its manual documents the controller, not the machine bill of materials.","icon":"▤","pn":null,"brand":"ESTUN"},"pedal":{"id":"pedal","ar":"دواستا القدم وزر الطوارئ","en":"Dual foot pedal & emergency stop","cat":"electrical","photo":"pedal","descAr":"صندوق أصفر بدواستين أحمر وأزرق وعمود فضي ورأس طوارئ أحمر كما في الصورة.","descEn":"Yellow housing with red/blue pedals, silver post and red emergency button, matched to the site photo.","icon":"▤","pn":null,"brand":null},"guards":{"id":"guards","ar":"حواجز الحماية المثقبة","en":"Perforated safety guards","cat":"mechanical","photo":"rear","descAr":"الأبواب الجانبية والحاجز الخلفي بفتحات ماسية من الصور؛ عدد الثقوب تمثيلي.","descEn":"Side doors and rear guard with photographed diamond perforations; hole count is illustrative.","icon":"▦","pn":null,"brand":null},"motor":{"id":"motor","ar":"المحرك الرئيسي","en":"Main motor","cat":"electrical","photo":"rear","descAr":"المحرك الخلفي ظاهر. قدرة الماكينة 7.5 kW حسب اللوحة؛ لا توجد صورة للوحة المحرك لتأكيد مورده ورقمه.","descEn":"Rear motor is visible. Machine power is 7.5 kW on the nameplate; motor supplier and part number are unconfirmed.","icon":"▤","pn":null,"brand":null},"tank":{"id":"tank","ar":"مجموعة الخزان الخلفية","en":"Rear tank assembly","cat":"assembly","photo":"rear","descAr":"الصندوق الخلفي الطويل مع المحرك والصمامات ظاهر بالصورة؛ لا يوجد مخطط داخلي مطابق للرقم التسلسلي.","descEn":"Long rear enclosure supporting the motor and valves is photographed; no serial-specific internal drawing is available.","icon":"▦","pn":null,"brand":null},"valves":{"id":"valves","ar":"مجموعة الصمامات الظاهرة","en":"Visible valve manifold","cat":"assembly","photo":"rear","descAr":"كتلة الصمامات أعلى الخلف من الصورة؛ النوع وأرقام ملفات الصمامات غير مقروءة.","descEn":"Photographed upper rear manifold; valve and coil identifiers cannot be read.","icon":"▦","pn":null,"brand":null},"hoses":{"id":"hoses","ar":"خراطيم ووصلات ظاهرة","en":"Visible hoses & fittings","cat":"mechanical","photo":"rear","descAr":"الخراطيم الخارجية المرئية فقط؛ المسارات الداخلية غير موثقة.","descEn":"Only externally visible hoses are represented; hidden routing is undocumented.","icon":"▦","pn":null,"brand":null},"backgauge":{"id":"backgauge","ar":"عارضة المصد الخلفي","en":"Rear backgauge beam","cat":"mechanical","photo":"rear","descAr":"العارضة الخلفية الظاهرة؛ تفاصيل المحاور اللولبية وأرقام المحامل تحتاج مخطط الماكينة.","descEn":"Visible rear beam; screw-axis and bearing details require the machine-specific drawing.","icon":"▦","pn":null,"brand":null}};
+const modes={"machine":["frame","cover","ram","clamps","punch","die","supports","controller","pedal","guards","motor","tank","valves","hoses","backgauge"],"body":["frame","guards","tank","backgauge","motor","valves","hoses"],"power":["controller","pedal"],"consumables":["ram","clamps","punch","die","supports"]};
+const photos={"front":{"ar":"الواجهة الأمامية","en":"Front","src":"press-brake/front.jpeg"},"rear":{"ar":"الخلف والمحرك","en":"Rear and motor","src":"press-brake/rear.jpeg"},"control":{"ar":"التحكم ESTUN E21","en":"ESTUN E21 controls","src":"press-brake/control.jpeg"},"plate":{"ar":"لوحة بيانات الماكينة","en":"Machine nameplate","src":"press-brake/plate.jpeg"},"angle":{"ar":"واجهة مائلة","en":"Front perspective","src":"press-brake/angle.jpeg"},"side":{"ar":"الجانب والحاجز","en":"Side guard","src":"press-brake/side.jpeg"},"pedal":{"ar":"دواسات القدم والطوارئ","en":"Foot pedals and emergency stop","src":"press-brake/pedal.jpeg"}};
+const catalog=[{"source":"koike","section":"Photo","ref":"side","pn":"—","ar":"الهيكل الجانبي والقاعدة","en":"Side frames & base","target":{"mode":"machine","id":"frame"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"front","pn":"—","ar":"أغطية الأسطوانات والعارضة الصفراء","en":"Yellow cylinder covers & header","target":{"mode":"machine","id":"cover"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"front","pn":"—","ar":"العارضة المتحركة","en":"Moving ram","target":{"mode":"machine","id":"ram"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"angle","pn":"—","ar":"حوامل تثبيت القالب العلوي","en":"Upper tool clamps","target":{"mode":"machine","id":"clamps"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"angle","pn":"—","ar":"القالب العلوي","en":"Upper punch","target":{"mode":"machine","id":"punch"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"angle","pn":"—","ar":"القالب السفلي وطاولة الثني","en":"Lower die & bed","target":{"mode":"machine","id":"die"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"front","pn":"—","ar":"أذرع إسناد الصاج الأمامية","en":"Front sheet support arms","target":{"mode":"machine","id":"supports"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"control","pn":"E21 (model)","ar":"وحدة التحكم ESTUN E21","en":"ESTUN E21 controller","target":{"mode":"machine","id":"controller"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"pedal","pn":"—","ar":"دواستا القدم وزر الطوارئ","en":"Dual foot pedal & emergency stop","target":{"mode":"machine","id":"pedal"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"rear","pn":"—","ar":"حواجز الحماية المثقبة","en":"Perforated safety guards","target":{"mode":"machine","id":"guards"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"rear","pn":"—","ar":"المحرك الرئيسي","en":"Main motor","target":{"mode":"machine","id":"motor"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"rear","pn":"—","ar":"مجموعة الخزان الخلفية","en":"Rear tank assembly","target":{"mode":"machine","id":"tank"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"rear","pn":"—","ar":"مجموعة الصمامات الظاهرة","en":"Visible valve manifold","target":{"mode":"machine","id":"valves"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"rear","pn":"—","ar":"خراطيم ووصلات ظاهرة","en":"Visible hoses & fittings","target":{"mode":"machine","id":"hoses"},"status":"catalog"},{"source":"koike","section":"Photo","ref":"rear","pn":"—","ar":"عارضة المصد الخلفي","en":"Rear backgauge beam","target":{"mode":"machine","id":"backgauge"},"status":"catalog"}];
+const SOURCES={koike:'https://www.harsle.com/product/125t3200-nc-hydraulic-press-brake/',hyper:'https://www.harsle.com/docs/e21-press-brake-manual/'};
+const preferences=new URLSearchParams(location.search);
+let lang=preferences.get('lang')==='en'?'en':'ar',mode='machine',selected='frame',exploded=false,labels=false,internal=false,isolated=false,auto=false,focus=null,toastTimer;
+document.body.classList.toggle('dark',preferences.get('theme')==='dark');
+const el=id=>document.getElementById(id),tr=k=>T[lang][k]||k, name=id=>P[id][lang], other=id=>P[id][lang==='ar'?'en':'ar'];
+function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));document.querySelectorAll('[data-placeholder]').forEach(e=>e.placeholder=tr(e.dataset.placeholder));if(el('catalogModal').classList.contains('open'))renderCatalog();for(const id of ['zoomIn','zoomOut','reset','rotate','full']){el(id).title=tr(id);el(id).setAttribute('aria-label',tr(id));}updateUI();}
+function renderList(){const query=el('search').value.trim().toLowerCase(),ids=modes[mode].filter(id=>(!P[id].internal||internal||isolated&&selected===id)&&[P[id].ar,P[id].en,P[id].pn||''].some(x=>x.toLowerCase().includes(query)));el('partCount').textContent=ids.length;el('partList').innerHTML=ids.map(id=>`<button class="part-row ${selected===id?'active':''}" data-part="${id}"><span class="part-icon">${P[id].icon}</span><span><span class="name">${name(id)}</span><span class="sub">${P[id].pn|| (lang==='ar'?P[id].en:P[id].ar)}</span></span><span class="arrow">${lang==='ar'?'‹':'›'}</span></button>`).join('')||`<div class="empty">${tr('noResults')}</div>`;el('partList').querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>select(b.dataset.part));}
+function renderDetail(){const p=P[selected];if(!p)return;el('detailIndicator').textContent='MCH-002';el('inspector').innerHTML=`<div><span class="part-type">${tr(p.cat)}</span><h3>${name(p.id)}</h3><div class="en-title">${other(p.id)}</div><img class="thumb" src="${photos[p.photo].src}" alt="${tr('reference')}"><p class="desc">${lang==='ar'?p.descAr:p.descEn}</p></div><div><div class="detail-lines"><div class="detail-line"><span>${tr('partNumber')}</span><b>${lang==='ar'?'غير موثق':'Not verified'}</b></div><div class="detail-line"><span>${tr('machine')}</span><b>MCH-002</b></div></div><div class="part-actions"><button id="focusPart">${tr('focus')}</button></div><div class="info-note">${tr('note')}</div></div>`;el('focusPart').onclick=()=>{focus=selected;focusOn(selected);};}
+function updateUI(){renderList();renderDetail();el('internalBtn').style.display='none';el('internalBtn').textContent=tr(internal?'externalView':'internalView');el('internalBtn').classList.toggle('active',internal);el('explode').textContent=tr(exploded?'assemble':'explode');el('explode').classList.toggle('active',exploded);el('labels').classList.toggle('active',labels);el('isolate').textContent=tr(isolated?'showAll':'isolate');el('isolate').classList.toggle('active',isolated);el('rotate').classList.toggle('active',auto);el('viewBadge').title=internal?tr('insideHint'):tr('note');el('viewBadge').textContent='3D · '+(isolated?tr('selectedKey'):internal&&!exploded?tr('internalView'):(lang==='ar'?tr(exploded?'explodeLabel':'assemblyLabel'):(exploded?'EXPLODED':'ASSEMBLED')));document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',b.dataset.mode===mode);});}
+function showToast(text){clearTimeout(toastTimer);el('toast').textContent=text;el('toast').classList.add('show');toastTimer=setTimeout(()=>el('toast').classList.remove('show'),1800);}
+function select(id){if(!modes[mode].includes(id))return;selected=id;if(P[id].internal&&!internal){internal=true;}if(isolated){focus=id;focusOn(id);}else if(focus&&focus!==id)resetCamera();updateUI();}
+function setMode(m){mode=m;selected=modes[m][0];internal=false;exploded=false;labels=false;isolated=false;auto=false;el('search').value='';resetCamera();updateUI();}
+let catalogBrand='all';
+function renderCatalog(){let q=el('catalogSearch').value.trim().toLowerCase(),items=catalog.filter(c=>(catalogBrand==='all'||c.source===catalogBrand)&&[c.pn,c.ref,c.ar,c.en,c.section].some(x=>String(x).toLowerCase().includes(q)));el('catalogCount').dir='ltr';el('catalogCount').textContent=items.length+' / '+catalog.length;el('catalogRows').innerHTML=items.map(c=>{let i=catalog.indexOf(c);let status=c.status==='stock'?tr('stockRef'):c.status==='notInstalled'?tr('notInstalled'):c.status==='variant'?tr('variant'):tr('catalogOnly');return `<tr><td>${c.source==='koike'?'Site photo':'Reference'}</td><td dir="ltr">${c.section} · ${c.ref}</td><td><code dir="ltr">${c.pn}</code></td><td>${lang==='ar'?c.ar:c.en}<small>${lang==='ar'?c.en:c.ar}</small></td><td>${c.target&&c.status!=='variant'?`<button data-catalog-index="${i}">${tr('view3D')}</button>${c.status==='stock'?`<small>${tr('stockRef')}</small>`:''}`:`<span class="catalog-status ${c.status==='notInstalled'?'mismatch':''}">${status}</span>`}</td></tr>`;}).join('')||`<tr><td colspan="5">${tr('noMatches')}</td></tr>`;el('catalogRows').querySelectorAll('[data-catalog-index]').forEach(b=>b.onclick=()=>{let c=catalog[Number(b.dataset.catalogIndex)];el('catalogModal').classList.remove('open');setMode(c.target.mode);select(c.target.id);if(c.target.mode==='body'||P[c.target.id].internal){internal=true;exploded=true;}isolated=true;focus=c.target.id;focusOn(c.target.id);updateUI();});}
+el('koikeLink').href=SOURCES.koike;el('hyperLink').href=SOURCES.hyper;el('catalogBtn').onclick=()=>{el('catalogModal').classList.add('open');el('catalogSearch').value='';renderCatalog();};el('closeCatalog').onclick=()=>el('catalogModal').classList.remove('open');el('catalogModal').onclick=e=>{if(e.target===el('catalogModal'))el('catalogModal').classList.remove('open');};el('catalogSearch').oninput=renderCatalog;document.querySelectorAll('[data-brand]').forEach(b=>b.onclick=()=>{catalogBrand=b.dataset.brand;document.querySelectorAll('[data-brand]').forEach(a=>a.classList.toggle('active',a===b));renderCatalog();});
+el('internalBtn').onclick=()=>{internal=!internal;isolated=false;exploded=false;if(!internal&&P[selected].internal)selected=mode==='body'?'carriage':'powerCase';if(internal&&mode==='body')selected='stepMotor';if(internal&&mode==='power')selected='powerBoard';resetCamera();updateUI();};
+el('search').oninput=renderList;document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));el('explode').onclick=()=>{exploded=!exploded;if(mode==='consumables'){labels=exploded;isolated=false;resetCamera();}if(exploded&&['body','power'].includes(mode))internal=true;if(['power','body'].includes(mode)){resetCamera();if(exploded&&mode==='power')desired.distance*=1.19;}updateUI();};el('labels').onclick=()=>{labels=!labels;updateUI();};el('isolate').onclick=()=>{isolated=!isolated;if(isolated){focus=selected;focusOn(selected);}else resetCamera();updateUI();};el('rotate').onclick=()=>{auto=!auto;updateUI();};el('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(el('viewer').requestFullscreen)el('viewer').requestFullscreen();};el('refsBtn').onclick=()=>{el('gallery').innerHTML=Object.values(photos).map(p=>`<figure><img src="${p.src}" alt="${lang==='ar'?p.ar:p.en}"><figcaption>${lang==='ar'?p.ar:p.en}</figcaption></figure>`).join('');el('refModal').classList.add('open');};el('closeModal').onclick=()=>el('refModal').classList.remove('open');el('refModal').onclick=e=>{if(e.target===el('refModal'))el('refModal').classList.remove('open');};document.addEventListener('keydown',e=>{if(e.key==='Escape'){el('refModal').classList.remove('open');el('catalogModal').classList.remove('open');}});
+/* Lightweight, dependency-free 3D engine. All meshes are in world coordinates, grouped by equipment-part ID. */
+const C={red:[.64,.075,.085],redlight:[.82,.12,.12],redDark:[.39,.045,.052],steel:[.48,.53,.56],silver:[.74,.77,.79],dark:[.16,.19,.21],black:[.055,.065,.075],slat:[.28,.30,.29],frame:[.22,.26,.28],blueblack:[.105,.16,.205],panel:[.085,.12,.15],glass:[.30,.57,.66],yellow:[.94,.67,.12],copper:[.72,.34,.16],brass:[.75,.49,.20],ring:[.60,.32,.18],white:[.88,.91,.93]};
+const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),scale=(a,s)=>a.map(x=>x*s),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),norm=a=>scale(a,1/(len(a)||1)),lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const scene={machine:{},body:{},power:{},consumables:{}};let building='machine';const decals={machine:[],body:[],power:[],consumables:[]};const groups=()=>Object.values(scene[mode]);
+function group(id,delta=[0,0,0]){let g=scene[building][id];if(!g){g={id,verts:[],delta,offset:[0,0,0],buffer:null,min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};scene[building][id]=g;}return g;}
+function tri(g,a,b,c,col,shine=.35,norms=null){const n=norm(cross(sub(b,a),sub(c,a)));for(let i=0;i<3;i++){const p=[a,b,c][i],nn=norms?norms[i]:n;g.verts.push(...p,...nn,...col,shine);for(let k=0;k<3;k++){g.min[k]=Math.min(g.min[k],p[k]);g.max[k]=Math.max(g.max[k],p[k]);}}}
+function polygon(g,points,col,shine=.3){for(let i=1;i<points.length-1;i++)tri(g,points[0],points[i],points[i+1],col,shine);}
+function box(g,x,y,z,w,h,d,col,shine=.3){const X=w/2,Y=h/2,Z=d/2,p=[[x-X,y-Y,z-Z],[x+X,y-Y,z-Z],[x+X,y+Y,z-Z],[x-X,y+Y,z-Z],[x-X,y-Y,z+Z],[x+X,y-Y,z+Z],[x+X,y+Y,z+Z],[x-X,y+Y,z+Z]];for(const f of [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[3,7,6,2],[0,1,5,4]])polygon(g,f.map(i=>p[i]),col,shine);}
+function prism(g,profile,z0,z1,col,shine=.35){const a=profile.map(([x,y])=>[x,y,z0]),b=profile.map(([x,y])=>[x,y,z1]);polygon(g,a.slice().reverse(),col,shine);polygon(g,b,col,shine);for(let i=0;i<a.length;i++){const j=(i+1)%a.length;polygon(g,[a[i],a[j],b[j],b[i]],col,shine);}}
+function chamfer(g,x,y,z,w,h,d,r,col,shine=.3){const xx=w/2,yy=h/2;prism(g,[[x-xx+r,y-yy],[x+xx-r,y-yy],[x+xx,y-yy+r],[x+xx,y+yy-r],[x+xx-r,y+yy],[x-xx+r,y+yy],[x-xx,y+yy-r],[x-xx,y-yy+r]],z-d/2,z+d/2,col,shine);}
+function tube(g,pos,profile,col,axis='y',segments=40,shine=.65){const transform=(a,b,c)=>axis==='x'?[b,a,c]:axis==='z'?[a,c,b]:[a,b,c];const point=(r,y,t)=>add(pos,transform(r*Math.cos(t),y,r*Math.sin(t)));for(let j=0;j<profile.length-1;j++){const [r0,y0]=profile[j],[r1,y1]=profile[j+1];for(let i=0;i<segments;i++){let a=i*2*Math.PI/segments,b=(i+1)*2*Math.PI/segments;let p=point(r0,y0,a),q=point(r0,y0,b),r=point(r1,y1,b),s=point(r1,y1,a);polygon(g,[p,q,r,s],col,shine);}}}
+function cyl(g,pos,r,h,col,axis='y',segments=32,shine=.55){tube(g,pos,[[0,-h/2],[r,-h/2],[r,h/2],[0,h/2]],col,axis,segments,shine);}
+function rod(g,a,b,r,col,segments=12){let v=norm(sub(b,a)),u=norm(cross(v,Math.abs(v[1])>.9?[1,0,0]:[0,1,0])),w=cross(v,u);for(let i=0;i<segments;i++){let aa=i*2*Math.PI/segments,bb=(i+1)*2*Math.PI/segments;let d1=add(scale(u,Math.cos(aa)*r),scale(w,Math.sin(aa)*r)),d2=add(scale(u,Math.cos(bb)*r),scale(w,Math.sin(bb)*r));polygon(g,[add(a,d1),add(b,d1),add(b,d2),add(a,d2)],col,.35);}}
+function cable(g,points,r,col){let smooth=[];for(let i=0;i<points.length-1;i++){const p0=points[Math.max(0,i-1)],p1=points[i],p2=points[i+1],p3=points[Math.min(points.length-1,i+2)];for(let k=0;k<8;k++){let t=k/8,t2=t*t,t3=t2*t;smooth.push(p1.map((_,j)=>.5*((2*p1[j])+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)));}}smooth.push(points.at(-1));for(let i=1;i<smooth.length;i++)rod(g,smooth[i-1],smooth[i],r,col);}
+function sticker(g,text,center,w,h,face='z',bg='#e3e6e7',fg='#bb252a',subtext=''){decals[building].push({id:g.id,text,subtext,center,w,h,face,bg,fg});}
+function bolt(g,x,y,z,axis='y',r=.012){cyl(g,[x,y,z],r,.016,C.silver,axis,6,.6);}
+/* V2: physically separate covers, rails with through-slots, molded Powermax enclosure,
+   and visually approximated catalog service assemblies. Dimensions of Powermax envelope
+   follow 274W x 592D x 508H mm; other non-catalog dimensions are visual estimates. */
+const RUST=[.30,.265,.223], OX=[.38,.33,.265], PAINT=[.68,.072,.075], AL=[.68,.72,.73], PLASTIC=[.115,.145,.165], PCB=[.12,.32,.22], COP=[.72,.37,.13];
+function surface(g,A,B,Cc,D,col,shine=.45){polygon(g,[A,B,Cc,D],col,shine);}
+function decalQuad(g,quad,text,bg,fg,subtext='',photoKey=null,photoQuad=null){const center=scale(quad.reduce((a,b)=>add(a,b),[0,0,0]),.25);decals[building].push({id:g.id,center,w:len(sub(quad[1],quad[0])),h:len(sub(quad[3],quad[0])),corners:quad,text,bg,fg,subtext,photoKey,photoQuad});}
+function zPrism(g,prof,x0,x1,col,shine=.4){let a=prof.map(([z,y])=>[x0,y,z]),b=prof.map(([z,y])=>[x1,y,z]);polygon(g,a,col,shine);polygon(g,b.slice().reverse(),col,shine);for(let i=0;i<a.length;i++){let j=(i+1)%a.length;surface(g,a[i],a[j],b[j],b[i],col,shine);}}
+function bevelBox(g,x,y,z,w,h,d,r,col,shine=.35){ // beveled edge on each face using three tiers
+ r=Math.min(r,w/4,h/4,d/4);const rings=[[-d/2,-r],[-d/2+r,0],[d/2-r,0],[d/2,-r]];
+ let pts=rings.map(([zz,rr])=>{let a=w/2+rr,b=h/2+rr,k=Math.max(.002,r*.8);return [[-a+k,-b],[a-k,-b],[a,-b+k],[a,b-k],[a-k,b],[-a+k,b],[-a,b-k],[-a,-b+k]].map(([xx,yy])=>[x+xx,y+yy,z+zz]);});
+ polygon(g,pts[0].slice().reverse(),col,shine);polygon(g,pts[3],col,shine);for(let k=0;k<3;k++)for(let i=0;i<8;i++){let j=(i+1)%8;surface(g,pts[k][i],pts[k][j],pts[k+1][j],pts[k+1][i],col,shine);}
+}
+function slotRail(g){
+ const z=1.02,L=3.54,W=.32,y=.80,th=.042,color=[.155,.18,.185],side=[.085,.105,.12],half=W/2;
+ box(g,0,y-.075,z-half+.033,L,.115,.064,side,.6);box(g,0,y-.075,z+half-.033,L,.115,.064,side,.6);
+ // top plate has real through-openings rather than painted dots
+ const n=6,pitch=L/n;
+ for(let i=0;i<n;i++){let a=-L/2+i*pitch,b=a+pitch,c=(a+b)/2,rad=.069,straight=.155,rim=.015,left=c-straight,right=c+straight;
+  box(g,(a+left-rad)/2,y-th/2,z,left-rad-a,th,W,color,.55);
+  box(g,(right+rad+b)/2,y-th/2,z,b-right-rad,th,W,color,.55);
+  box(g,c,y-th/2,z+(half+rad)/2,2*(straight+rad),th,half-rad,color,.55);
+  box(g,c,y-th/2,z-(half+rad)/2,2*(straight+rad),th,half-rad,color,.55);
+  // rounded ends of aperture with top infill and inside wall
+  for(let sideX of [-1,1])for(let k=0;k<10;k++){let t=-Math.PI/2+k*Math.PI/10,u=t+Math.PI/10,xx=sideX<0?left:right;
+   let A=[xx+sideX*rad*Math.cos(t),y,z+rad*Math.sin(t)],B=[xx+sideX*rad*Math.cos(u),y,z+rad*Math.sin(u)],edge=xx+sideX*rad;
+   surface(g,A,B,[edge,y,B[2]],[edge,y,A[2]],color,.55);surface(g,A,[A[0],y-th,A[2]],[B[0],y-th,B[2]],B,side,.35);
+  }
+  for(let s of [-1,1])surface(g,[left,y,z+s*rad],[right,y,z+s*rad],[right,y-th,z+s*rad],[left,y-th,z+s*rad],side,.5);
+ }
+ for(let z2 of [z-.145,z+.145]){box(g,0,.735,z2,L,.045,.026,AL,.86);box(g,0,.757,z2,L,.008,.024,C.silver,.9);}
+ for(let i=0;i<62;i++){let x=-1.71+i*.0558;bolt(g,x,.727,z+.169,'z',.009);}
+ for(let i=0;i<102;i++){let x=-1.73+i*.034;box(g,x,.774,z+.115,.020,.014,.030,[.40,.36,.27],.55);}
+ for(let x of [-1.74,1.74]){box(g,x,.754,z,.040,.112,W,side);bolt(g,x,.814,z);}
+}
+function heatPlate(g,x,y,z,w,h,bend=.15,col=AL){
+ const t=.013; // upright folded thermal guard, slightly angled at top
+ const z1=z-bend*.5,y0=y-h*.5,ym=y+h*.16,y1=y+h*.5;
+ zPrism(g,[[z-t/2,y0],[z+t/2,y0],[z+t/2,ym],[z1+t/2,y1],[z1-t/2,y1],[z-t/2,ym]],x-w/2,x+w/2,col,.72);
+ for(let xx of [x-w*.43,x+w*.43]){bolt(g,xx,y0+.045,z+.015,'z',.010);bolt(g,xx,ym-.025,z+.015,'z',.010);}
+}
+function gear(g,x,y,z,r,th,axis='y'){cyl(g,[x,y,z],r*.83,th,C.steel,axis,28,.8);let count=16;for(let i=0;i<count;i++){let t=i*Math.PI*2/count;let xx=x+Math.cos(t)*r*.90,zz=z+Math.sin(t)*r*.90;if(axis==='y')box(g,xx,y,zz,r*.24,th,r*.24,AL,.8);else box(g,xx,y+Math.sin(t)*r*.9,z,r*.24,r*.24,th,AL,.8);}}
+function stepper(g,x,y,z,s=1){bevelBox(g,x,y,z,.14*s,.14*s,.18*s,.012*s,C.black);for(let d of [-.085,.085])box(g,x,y,z+d*s,.153*s,.153*s,.025*s,AL,.7);
+ for(let i=0;i<6;i++)box(g,x,y,z+(-.06+i*.024)*s,.151*s,.151*s,.009*s,C.dark);cyl(g,[x,y,z+.124*s],.032*s,.065*s,C.silver,'z',28);for(let i of [-1,1])for(let j of [-1,1])bolt(g,x+i*.056*s,y+j*.056*s,z+.100*s,'z',.009*s);
+}
+function board(g,x,y,z,w,h,face='z',seed=0){
+ const axis=face==='z'?'z':'x',sx=(a,b,c)=>face==='z'?[x+a,y+b,z+c]:[x+c,y+b,z+a];
+ const B=(a,b,c,ww,hh,dd,col)=>{let p=sx(a,b,c);box(g,...p,...(face==='z'?[ww,hh,dd]:[dd,hh,ww]),col,.45);};
+ B(0,0,0,w,h,.012,PCB);for(let i=0;i<5;i++){let xx=-w*.35+i*w*.175,yy=-h*.35;B(xx,yy,.015,w*.105,h*.14,.027,[.08,.10,.11]);}
+ for(let j=0;j<4;j++)for(let i=0;i<4;i++){let xx=-w*.34+i*w*.22,yy=-h*.13+j*h*.19;if((i+j+seed)%3===0){let p=sx(xx,yy,.025);cyl(g,p,Math.min(w,h)*.055,.047,[.13,.18,.22],axis,16); }else B(xx,yy,.013,w*.09,h*.068,.022,[.72,.65,.51]);}
+ B(w*.23,h*.34,.02,w*.26,h*.12,.030,[.83,.84,.77]);for(let i=0;i<4;i++)B(-w*.35+i*w*.13,h*.37,.013,w*.075,h*.055,.020,[.68,.72,.51]);
+ for(let i of [-1,1])for(let j of [-1,1]){let p=sx(i*w*.45,j*h*.44,.010);cyl(g,p,.010,.01,C.silver,axis,10);}
+}
+function fan(g,x,y,z,r,axis='z'){
+ const pos=(a,b,c)=>axis==='z'?[x+a,y+b,z+c]:[x+c,y+b,z+a];
+ const B=(a,b,c,ww,hh,dd,col)=>box(g,...pos(a,b,c),...(axis==='z'?[ww,hh,dd]:[dd,hh,ww]),col);
+ const Y=.048;for(let q of [-1,1]){B(0,q*r*.9,0,r*2.02,r*.20,Y,C.black);B(q*r*.9,0,0,r*.20,r*2.02,Y,C.black);}
+ cyl(g,pos(0,0,.003),r*.27,Y,C.dark,axis,28);
+ for(let i=0;i<7;i++){let t=i*Math.PI*2/7,p=(rr,ang)=>pos(rr*Math.cos(ang),rr*Math.sin(ang),.009);polygon(g,[p(r*.26,t-.18),p(r*.87,t+.28),p(r*.83,t+.63),p(r*.3,t+.32)],PLASTIC,.5);}
+ for(let q of [-1,1])for(let a of [-1,1])cyl(g,pos(q*r*.83,a*r*.83,.03),r*.055,.015,C.silver,axis,12);
+}
+function roundedRing(g,x,y,z,W,H,iw,ih,depth,col){let r=(w,h)=>Math.min(w,h)*.40;function contour(w,h){let pts=[],rr=r(w,h);for(let k=0;k<4;k++){let ang=k*Math.PI/2,xx=(k===0||k===3?1:-1)*(w/2-rr),yy=(k<2?1:-1)*(h/2-rr);for(let i=0;i<8;i++){let t=ang+i*Math.PI/14;pts.push([x+xx+rr*Math.cos(t),y+yy+rr*Math.sin(t)]);}}return pts;}let A=contour(W,H),B=contour(iw,ih),zf=z+depth/2,zb=z-depth/2;function p(q,zz){return[q[0],q[1],zz];}for(let i=0;i<A.length;i++){let j=(i+1)%A.length;surface(g,p(A[i],zf),p(A[j],zf),p(B[j],zf),p(B[i],zf),col,.4);surface(g,p(A[j],zb),p(A[i],zb),p(B[i],zb),p(B[j],zb),col,.4);surface(g,p(A[i],zb),p(A[j],zb),p(A[j],zf),p(A[i],zf),col,.45);surface(g,p(B[i],zf),p(B[j],zf),p(B[j],zb),p(B[i],zb),col,.35);}}
+function powerUnitV2(g,x,y,z,s,full){
+ let get=(id,delta)=>full?group(id,delta):g;
+ let b=(gg,X,Y,Z,w,h,d,c,sh)=>box(gg,x+X*s,y+Y*s,z+Z*s,w*s,h*s,d*s,c,sh);
+ let bb=(gg,X,Y,Z,w,h,d,r,c,sh=.4)=>bevelBox(gg,x+X*s,y+Y*s,z+Z*s,w*s,h*s,d*s,r*s,c,sh);
+ let cy=(gg,X,Y,Z,r,h,c,ax='z',n=30)=>cyl(gg,[x+X*s,y+Y*s,z+Z*s],r*s,h*s,c,ax,n);
+ let st=(gg,txt,X,Y,Z,w,h,face,bg,fg,subtxt='')=>sticker(gg,txt,[x+X*s,y+Y*s,z+Z*s],w*s,h*s,face,bg,fg,subtxt);
+ const dark=[.075,.095,.115],body=PLASTIC,edge=[.18,.20,.21],front=.627,back=-.627;
+ let shell=get('powerCase',[.52,.18,-.08]);
+ // thin metal body cover; front and rear are separate molded panels.
+ for(let xx of [-.281,.281]){bb(shell,xx,.466,0,.027,.830,1.20,.012,[.105,.145,.175],.48);for(let i=0;i<5;i++)b(shell,xx,.17+i*.14,0,.010,.008,1.03,[.135,.17,.19],.55);}
+ bb(shell,0,.884,0,.585,.032,1.20,.011,[.11,.15,.18]);bb(shell,0,.056,0,.58,.04,1.22,.012,dark);
+ for(let xx of [-.27,.27])for(let zz of [-.43,.43]){b(shell,xx,.025,zz,.085,.045,.15,C.black);bolt(shell,x+xx*s,y+.20*s,z+.58*s,'z',.008*s);}
+ // Side nameplate and orange-red logo panel, on actual deep enclosure.
+ st(shell,'Powermax105',0,.87,.10,.245,.038,'y','#26323a','#e9edf0','');
+ let p=get('powerPanel',[0,.22,.36]);
+ // Rounded front frame with recessed screen, cable compartment and horizontal grille.
+ bb(p,0,.455,front,.600,.884,.075,.065,body);
+ // open molded integral carry handle, arch-like crossbar.
+ roundedRing(p,x,y+.991*s,z+front*s,.60*s,.235*s,.435*s,.112*s,.112*s,body);
+ // upper inset panel; screen with a realistic display surface and separate physical knobs.
+ bb(p,0,.722,.676,.468,.257,.027,.027,dark);
+ bb(p,-.127,.748,.698,.180,.094,.015,.009,[.55,.65,.43],.32);
+ st(p,'105 A',-.127,.748,.708,.161,.080,'z','#a9ba85','#38472e','POWERMAX');
+ st(p,'Hypertherm',-.108,.825,.698,.22,.036,'z','#172024','#de4142','');
+ st(p,'POWERMAX105',.00,.617,.696,.278,.021,'z','#161e24','#dadede','');
+ for(let X of [.035,.175]){cy(p,X,.746,.707,.032,.034,C.dark);cy(p,X,.746,.730,.027,.015,[.71,.62,.39]);cy(p,X,.746,.741,.022,.006,[.89,.77,.48]);}
+ for(let i=0;i<3;i++)cy(p,-.14+i*.13,.65,.707,.009,.007,i===1?[.30,.86,.28]:[.52,.60,.52],'z',16);
+ // port bay is recessed (visible dark surface, distinct rounded surround)
+ let port=get('powerPort',[-.30,-.06,.39]);
+ bb(port,-.15,.355,.673,.225,.36,.033,.023,[.042,.051,.06]);bb(port,-.15,.356,.700,.187,.288,.024,.018,[.026,.033,.042]);
+ cy(port,-.15,.44,.728,.060,.058,[.15,.18,.19]);cy(port,-.15,.44,.770,.044,.075,C.black);cy(port,-.15,.44,.82,.040,.033,C.steel);
+ for(let i=0;i<8;i++)cy(port,-.15,.44,.84+i*.012,.038,.008,[.29,.31,.32],'z',24);
+ b(port,-.15,.302,.720,.132,.106,.016,[.74,.68,.48]);cy(port,-.15,.302,.742,.036,.055,C.dark);cy(port,-.15,.302,.776,.026,.035,C.brass);
+ cy(port,-.15,.505,.748,.012,.025,[.69,.10,.10],'z',16);
+ let v=get('powerVent',[.19,-.12,.29]);
+ // individual louvers with dark spaces behind; right side and beneath connector.
+ bb(v,.142,.365,.671,.220,.414,.025,.012,[.023,.030,.033]);
+ for(let i=0;i<17;i++){let yy=.168+i*.024;b(v,.142,yy,.688,.215,.014,.034,[.195,.213,.218],.34);b(v,.142,yy+.004,.707,.215,.005,.008,[.33,.35,.35],.45);}
+ bb(v,-.150,.139,.671,.222,.087,.025,.012,[.026,.033,.04]);for(let i=0;i<4;i++)b(v,-.150,.107+i*.022,.693,.215,.010,.026,edge,.4);
+ // rear molded frame with second carrying handle, rear air filter recess.
+ let r=get('powerBack',[0,.04,-.36]);bb(r,0,.455,back,.60,.884,.075,.060,body);
+ roundedRing(r,x,y+.991*s,z+back*s,.60*s,.235*s,.435*s,.112*s,.112*s,body);
+ bb(r,0,.73,-.675,.464,.23,.025,.018,dark);cy(r,.168,.73,-.700,.051,.028,edge);b(r,.168,.73,-.722,.038,.105,.026,[.18,.20,.21]);cy(r,-.17,.76,-.704,.037,.034,C.black);for(let i=0;i<7;i++){let a=i*2*Math.PI/7;cy(r,-.17+.020*Math.cos(a),.76+.02*Math.sin(a),-.725,.005,.008,C.brass,'z',10);}
+ cy(r,-.06,.64,-.716,.028,.038,C.brass);cy(r,-.06,.64,-.752,.022,.044,C.steel);
+ bb(r,.13,.362,-.676,.24,.40,.027,.012,[.024,.031,.036]);for(let i=0;i<15;i++)b(r,.13,.18+i*.024,-.701,.224,.013,.031,edge,.4);
+ bb(r,-.135,.36,-.676,.21,.40,.027,.018,[.03,.04,.045]);
+ for(let i=0;i<5;i++)b(r,-.135,.142+i*.021,-.702,.207,.012,.03,edge);
+ if(!full){cy(r,-.135,.455,-.715,.051,.138,[.36,.32,.23],'y',24);cy(r,-.135,.53,-.715,.059,.033,C.dark,'y');}
+ st(r,'Powermax105',0,.076,-.693,.255,.04,'z-back','#babfb8','#242e32','CSA 200–600 V');
+ // small front screws and rear fasteners
+ for(let xx of [-.23,.23]){cy(p,xx,.068,.672,.012,.009,C.steel);cy(r,xx,.068,-.676,.012,.009,C.steel);}
+ if(!full)return;
+ // actual-revision CSA internals, mapped to manufacturer catalog. Locations illustrative.
+ let base=get('powerBase',[0,-.17,0]);bb(base,0,.102,0,.55,.06,1.16,.01,[.25,.28,.28]);for(let zz of [-.45,.45])bb(base,0,.45,zz,.50,.73,.03,.01,[.29,.31,.31]);
+ let fan1=get('powerFan',[.42,.27,-.23]);fan(fan1,x+.105*s,y+.54*s,z-.16*s,.18*s,'x');
+ let sh=get('powerFanShroud',[.57,.10,-.26]);for(let k of [-1,1]){b(sh,.135,.54+k*.19,-.16,.04,.035,.40,C.dark);b(sh,.135,.54,-.16+k*.19,.04,.40,.035,C.dark);}
+ let pf=get('powerFilter',[-.35,.12,-.34]);cy(pf,-.135,.445,-.695,.049,.155,[.49,.42,.27],'y',30);cy(pf,-.135,.532,-.695,.060,.032,C.dark,'y');cy(pf,-.135,.349,-.695,.024,.045,C.black,'y');for(let i=0;i<5;i++)cy(pf,-.135,.385+i*.022,-.695,.052,.006,[.62,.57,.44],'y',24);
+ let reg=get('powerReg',[.39,.29,-.57]);bb(reg,-.12,.62,-.36,.13,.095,.13,.009,C.steel);cy(reg,-.12,.67,-.36,.044,.060,C.black,'y');cy(reg,-.18,.62,-.36,.025,.06,C.brass,'x');
+ let ps=get('powerPressure',[-.4,.38,-.19]);bb(ps,-.115,.67,-.14,.082,.078,.080,.009,C.dark);cy(ps,-.115,.622,-.14,.026,.06,C.brass,'y');let pt=get('powerTransducer',[-.35,.59,-.16]);cy(pt,-.12,.59,.035,.033,.10,C.steel,'y');cy(pt,-.12,.65,.035,.026,.038,C.black,'y');
+ let cb=get('powerControlBoard',[-.39,.49,.34]);board(cb,x-.17*s,y+.70*s,z+.29*s,.19*s,.17*s,'x');
+ let dsp=get('powerDSP',[-.49,.42,.02]);board(dsp,x-.16*s,y+.70*s,z+.05*s,.16*s,.16*s,'x',1);
+ let pb=get('powerBoard',[-.60,.02,.1]);board(pb,x-.155*s,y+.41*s,z-.05*s,.56*s,.47*s,'x',2);for(let i=0;i<7;i++)b(pb,-.122,.19+i*.059,.15,.08,.04,.035,AL);
+ let sw=get('powerSwitch',[.29,.23,-.44]);bb(sw,.168,.73,-.52,.095,.14,.14,.014,C.black);cy(sw,.168,.73,-.60,.029,.045,C.dark);
+ let trans=get('powerTransformer',[.16,-.18,.38]);bb(trans,.07,.20,.27,.22,.19,.24,.016,C.dark);for(let i=0;i<9;i++)b(trans,.07,.19,.19+i*.018,.20,.145,.008,COP,.64);
+ let caps=get('powerCaps',[-.33,-.13,.40]);for(let zz of [.08,-.06]){cy(caps,-.01,.27,zz,.061,.183,[.08,.14,.19],'y');cy(caps,-.01,.365,zz,.060,.014,C.silver,'y');for(let xx of [-.022,.022])cy(caps,-.01+xx,.378,zz,.009,.019,C.brass,'y',12);}
+ let ind=get('powerInductor',[.32,-.25,-.32]);bb(ind,.065,.20,-.30,.20,.17,.22,.012,C.dark);for(let i=0;i<9;i++)b(ind,.065,.2,-.38+i*.018,.185,.148,.009,COP,.63);
+ let out=get('powerOutput',[.41,-.19,.10]);bb(out,.07,.27,.03,.15,.16,.13,.01,C.dark);for(let i=0;i<6;i++)b(out,.07,.27,-.02+i*.018,.135,.142,.010,COP,.62);
+}
+function machineModelV2(){
+ building='machine';let g=group('frame',[0,-.12,0]);
+ // welded rectangular table, heavy channels, backing diagonals, adjustment pads
+ for(let z of [-.84,.84]){box(g,0,.62,z,3.31,.27,.115,RUST,.42);box(g,0,.755,z,3.31,.025,.145,OX,.6);box(g,0,.145,z,3.28,.17,.16,RUST,.38);}
+ for(let x of [-1.59,1.59]){box(g,x,.62,0,.16,.27,1.79,RUST);box(g,x,.145,0,.15,.16,1.79,RUST);box(g,x,.755,0,.19,.025,1.79,OX,.55);}
+ for(let x of [-1.53,-.52,.55,1.53])for(let z of [-.79,.79]){box(g,x,.366,z,.15,.66,.15,RUST);box(g,x,.035,z,.22,.046,.22,C.dark);for(let dx of [-.065,.065])bolt(g,x+dx,.063,z+.055,'y',.012);}
+ for(let z of [-.79,.79])for(let x of [-1.45,-.48,.55]){rod(g,[x,.22,z],[x+.76,.52,z],.034,RUST,4);rod(g,[x+.76,.22,z],[x,.52,z],.016,OX,4);}
+ for(let x of [-1.4,-.5,.5,1.4]){box(g,x,.51,0,.07,.11,1.66,RUST);box(g,x,.187,0,.09,.084,1.63,RUST);}
+ for(let x of [-1.58,-.61,.40,1.48]){box(g,x,.744,1.02,.21,.05,.45,OX);bolt(g,x,.777,1.16);}
+ // actual slats: closely spaced scorched steel plate with irregular serration
+ g=group('slats',[0,.24,0]);for(let i=0;i<28;i++){let x=-1.50+i*.111,shade=.025*Math.sin(i*2.1);box(g,x,.721,0,.019,.13,1.61,[.30+shade,.263+shade,.225+shade],.33);for(let j=0;j<24;j++){let z=-.783+j*.065,hh=.023+.019*(.5+.5*Math.sin(j*17+i*3.7));let p=[[x-.009,.786,z-.029],[x-.009,.786+hh,z],[x-.009,.786,z+.029],[x+.009,.786,z-.029],[x+.009,.786+hh,z],[x+.009,.786,z+.029]];polygon(g,[p[0],p[2],p[1]],OX,.3);polygon(g,[p[3],p[4],p[5]],RUST,.35);surface(g,p[0],p[1],p[4],p[3],AL,.48);surface(g,p[1],p[2],p[5],p[4],OX,.5);}}
+ g=group('rail',[0,.08,.31]);slotRail(g);
+ // silver transverse extrusion projects out beyond machine body
+ g=group('crossbar',[0,.36,-.25]);let bx=.28;
+ bevelBox(g,bx,1.032,-.005,.19,.16,2.68,.017,AL,.72);for(let x of [bx-.089,bx+.089]){box(g,x,1.066,-.005,.009,.027,2.63,C.silver,.92);box(g,x,1.006,-.005,.009,.022,2.63,[.32,.35,.36],.62);}box(g,bx,1.112,-.005,.18,.007,2.63,C.silver,.92);for(let z of [-1.325,1.325]){bevelBox(g,bx,1.032,z,.20,.167,.025,.009,C.dark);bolt(g,bx,1.03,z+(z>0?.015:-.015),'z',.009);}
+ // Left-hand drive cover: the authentic KOIKE sticker is on the outward sloped side,
+ // perpendicular to the operator's CNC screen. The two housings have disjoint X bounds.
+ g=group('carriage',[-.42,.28,.15]);let x0=.215;
+ bevelBox(g,x0,.91,1.02,.38,.23,.49,.018,[.23,.21,.17],.4);
+ // Extrude the sheet-metal side profile in Z, over the silver crossbar.
+ let profile=[[.025,.98],[.405,.98],[.405,1.235],[.185,1.235],[.025,1.10]];
+ let a=profile.map(([x,y])=>[x,y,.755]),b=profile.map(([x,y])=>[x,y,1.30]);
+ polygon(g,a,PAINT,.48);polygon(g,b.slice().reverse(),PAINT,.48);
+ for(let i=0;i<a.length;i++){let j=(i+1)%a.length;surface(g,a[i],a[j],b[j],b[i],PAINT,.48);}
+ box(g,.027,1.006,1.027,.009,.035,.53,[.43,.06,.06],.4);
+ // Sticker aligned on the left bevel (Z is horizontal along the photographed side).
+ decalQuad(g,[[.161,1.217, .823],[.161,1.217,1.232],[.048,1.122,1.232],[.048,1.122,.823]],'KOIKE','#d7d9d2','#be1a24','PNC-12 EXTREME','housing',[[.196,.512],[.776,.555],[.742,.705],[.163,.656]]);
+ for(let zz of [.78,1.273])for(let xx of [.205,.377])bolt(g,xx,1.24,zz,'y',.009);
+ // CNC controller stays to the right, clear of the side cover and separated by a 10 mm seam.
+ g=group('controller',[.43,.29,.16]);let cx=.65;zPrism(g,[[.82,.995],[1.30,.995],[1.30,1.125],[1.13,1.28],[.82,1.28]],cx-.235,cx+.235,PAINT,.45);
+ // front face: lower sloped touchscreen/keypad (actual factory photo as a texture)
+ const q=[[cx-.204,1.267,1.145],[cx+.204,1.267,1.145],[cx+.204,1.127,1.297],[cx-.204,1.127,1.297]];
+ surface(g,...q,C.black,.45);decalQuad(g,q.map(p=>[p[0],p[1]+.002,p[2]+.003]),'HYD-2100B','#172229','#e4edf4','CNC CONTROL','control',[[.208,.405],[.891,.415],[.858,.762],[.136,.746]]);
+ // arc voltage top plate, separate knobs and emergency stop/connectors
+ box(g,cx,1.285,.955,.405,.012,.202,[.14,.15,.15]);decalQuad(g,[[cx-.195,1.293,.85],[cx+.195,1.293,.85],[cx+.195,1.293,1.055],[cx-.195,1.293,1.055]],'ARC VOLTAGE','#363b37','#e6c12c','KOIKE','control',[[.306,.268],[.706,.272],[.695,.326],[.281,.33]]);
+ for(let i=0;i<3;i++)cyl(g,[cx-.125+i*.125,1.310,.96],.021,.04,C.black,'y',22);
+ let e=group('estop',[.48,.10,.28]);cyl(e,[cx+.161,1.078,1.308],.039,.015,C.yellow,'z',24);cyl(e,[cx+.161,1.078,1.328],.029,.043,[.62,.035,.035],'z',24);
+ let conn=group('machineConnectors',[.43,-.04,.33]);for(let i=0;i<5;i++){let xx=cx-.175+i*.070;cyl(conn,[xx,1.065,1.304],.019,.025,C.brass,'z',20);cyl(conn,[xx,1.065,1.325],.014,.03,C.dark,'z',18);}
+ g=group('heatShield',[0,.32,-.38]);heatPlate(g,.445,1.43,.77,.90,.62,.23,[.47,.49,.46]);
+ g=group('lifter',[.43,.24,-.10]);let zt=-.47;bevelBox(g,.28,1.03,zt,.23,.22,.20,.014,[.55,.28,.13],.45);box(g,.43,1.118,zt,.105,.38,.12,AL,.62);box(g,.485,1.11,zt,.017,.35,.12,C.dark);
+ for(let zz of [zt-.043,zt+.043])rod(g,[.498,.93,zz],[.498,1.30,zz],.010,C.silver);let holder=group('torchHolder',[.58,.12,-.10]);bevelBox(holder,.55,1.01,zt,.11,.09,.14,.009,OX);tube(holder,[.58,1.02,zt],[[.026,-.042],[.041,-.042],[.041,.042],[.026,.042],[.026,-.042]],AL,'y',32,.7);bolt(holder,.62,1.06,zt,'y',.011);let motor=group('lifterMotor',[.50,.43,-.08]);bevelBox(motor,.48,1.30,zt,.115,.095,.115,.012,C.dark);cyl(motor,[.48,1.374,zt],.03,.055,C.black,'y',22);cyl(motor,[.48,1.23,zt],.014,.055,C.steel,'y',24);
+ let tg=group('torchShield',[.43,.16,-.36]);heatPlate(tg,.56,.99,zt+.084,.26,.155,.06,[.52,.53,.48]);box(tg,.56,.914,zt+.046,.26,.012,.125,OX);
+ g=group('torch',[.48,.18,-.07]);cable(g,[[.58,1.27,zt],[.56,1.37,zt-.03],[.48,1.45,zt+.18],[.45,1.32,zt+.40]],.024,[.16,.14,.11]);
+ g=group('power',[.34,.02,.28]);powerUnitV2(g,1.12,0,1.70,.46,false);
+ g=group('cables',[0,0,.09]);cable(g,[[cx-.175,1.06,1.34],[cx-.16,.84,1.49],[cx-.24,.23,1.59],[cx-.13,.12,1.75],[.77,.04,1.82],[.95,.12,1.90],[1.05,.20,1.99]],.016,[.10,.11,.12]);
+ cable(g,[[1.05,.33,1.41],[1.39,.16,1.39],[1.60,.055,1.15],[1.21,.05,1.05],[.55,.035,1.13]],.014,[.54,.13,.11]);
+ for(let k=0;k<3;k++)cable(g,[[cx-.105+k*.070,1.065,1.34],[cx-.08+k*.070,.73,1.5],[cx-.14+k*.070,.18,1.55],[cx+.03+k*.070,.05,1.72]],.010,C.black);
+}
+function bodyModelV2(){
+ building='body';
+ for(let id of ['carriage','controller','estop','machineConnectors','heatShield']){let src=scene.machine[id];let g=group(id,({carriage:[-.65,.24,.08],controller:[.65,.33,.12],estop:[.65,.33,.25],machineConnectors:[.65,.10,.25],heatShield:[.2,.36,-.38]})[id]);g.verts=src.verts.slice();g.min=src.min.slice();g.max=src.max.slice();for(let d of decals.machine.filter(d=>d.id===id))decals.body.push({...d});}
+ let g=group('bodyBase',[0,-.17,0]);bevelBox(g,.455,.885,1.02,.86,.12,.49,.02,[.29,.31,.29]);for(let x of [.075,.81]){box(g,x,.99,1.02,.06,.18,.37,C.steel);bolt(g,x,1.087,1.12);}
+ g=group('transSlider',[.32,-.13,-.33]);bevelBox(g,.25,.94,.93,.30,.065,.18,.01,C.steel,.8);for(let z of [.87,.99])for(let x of [.16,.34])bolt(g,x,.98,z);
+ g=group('longSlider',[-.21,-.16,.25]);bevelBox(g,.16,.87,1.07,.22,.065,.21,.008,C.steel,.8);for(let z of [1.0,1.14])for(let x of [.09,.23])bolt(g,x,.91,z);
+ g=group('stepMotor',[.44,.19,-.18]);stepper(g,.31,1.06,1.00,1);
+ g=group('motorPinion',[.37,-.02,-.34]);gear(g,.31,1.016,.90,.065,.030,'y');
+ g=group('koikeFan',[.66,.03,.19]);fan(g,.39,1.085,1.23,.085,'z');for(let i=0;i<5;i++)rod(g,[.318,1.024+i*.030,1.266],[.462,1.024+i*.030,1.266],.002,AL,8);
+ g=group('koikeSupply',[.37,.10,-.30]);bevelBox(g,.52,1.02,.98,.23,.125,.19,.012,AL,.5);for(let i=0;i<7;i++)box(g,.52,1.089,.918+i*.02,.19,.010,.009,C.dark);
+ g=group('koikeDriver',[.42,.29,.02]);bevelBox(g,.76,1.029,1.07,.11,.165,.095,.01,C.black);for(let i=0;i<6;i++)box(g,.714+i*.018,1.10,1.12,.007,.14,.012,AL);box(g,.76,.969,1.13,.10,.029,.028,PCB);
+ g=group('koikeRelay',[.30,.12,.29]);for(let i=0;i<2;i++){bevelBox(g,.53+i*.06,1.039,1.18,.049,.083,.049,.004,[.65,.68,.67]);box(g,.53+i*.06,1.08,1.18,.034,.008,.035,[.62,.32,.13]);}
+ g=group('avcBoard',[.67,.08,-.06]);board(g,.56,1.105,1.105,.24,.115,'z',1);
+ g=group('dividerBoard',[.48,.20,-.35]);board(g,.75,1.11,.906,.18,.11,'z',2);
+}
+// Detailed visual reconstruction of the user's five recorded legacy Duramax parts.
+// The dimensions below are illustrative mesh coordinates, not factory manufacturing dimensions.
+function consumableModel(){
+ building='consumables';
+ const Y=.83, TAU=2*Math.PI;
+ const BLACK=[.105,.113,.128], RUBBER=[.065,.071,.083], DARK=[.15,.16,.17], AMBER=[.84,.37,.085], AMBEREDGE=[.96,.50,.12],
+       Cu=[.83,.44,.25], CuFace=[.91,.55,.37], CuDark=[.66,.30,.16], BRASS=[.84,.62,.23],
+       STEEL=[.70,.74,.77], SILVER=[.81,.83,.84], SEAL=[.055,.06,.065], HALO=[.54,.58,.60], DEPTH=[.055,.032,.022];
+ const metal=1.27;
+ const pt=(x,r,t)=>[x,Y+r*Math.cos(t),r*Math.sin(t)];
+ // Smooth circumferential normals; the meridional contour preserves machined shoulders.
+ function lathe(g,prof,col,s=metal,n=96){
+  for(let k=0;k<prof.length-1;k++){
+   let [x0,r0]=prof[k],[x1,r1]=prof[k+1],dx=x1-x0,dr=r1-r0;
+   if(Math.abs(dx)+Math.abs(dr)<1e-7)continue;
+   for(let j=0;j<n;j++){
+    let a=j*TAU/n,b=(j+1)*TAU/n;
+    let A=pt(x0,r0,a),B=pt(x0,r0,b),Cc=pt(x1,r1,b),D=pt(x1,r1,a),
+      na=norm([-dr,dx*Math.cos(a),dx*Math.sin(a)]),nb=norm([-dr,dx*Math.cos(b),dx*Math.sin(b)]);
+    tri(g,A,B,Cc,col,s,[na,nb,nb]);tri(g,A,Cc,D,col,s,[na,nb,na]);
+   }
+  }
+ }
+ function ring(g,a,b,r,ri,c,s=metal){lathe(g,[[a,ri],[a,r*.985],[a+.003,r],[b-.003,r],[b,r*.985],[b,ri],[a,ri]],c,s);}
+ function helix(g,start,end,root,depth,pitch,col,shine=metal){
+   const turns=(end-start)/pitch,N=Math.ceil(turns*56),prof=[[-pitch*.42,root],[ -pitch*.13,root+depth],[pitch*.13,root+depth],[pitch*.42,root]];
+   for(let i=0;i<N;i++){let t=i/N,u=(i+1)/N,a=t*turns*TAU,b=u*turns*TAU,x=start+t*(end-start),xx=start+u*(end-start);
+    for(let j=0;j<prof.length-1;j++){
+     let [d,r]=prof[j],[e,q]=prof[j+1];
+     surface(g,pt(x+d,r,a),pt(xx+d,r,b),pt(xx+e,q,b),pt(x+e,q,a),col,shine);
+    }
+   }
+ }
+ function threadBody(g,a,b,root,inner,depth,pitch,c,shine=metal){
+  ring(g,a,b,root,inner,c,shine);
+  helix(g,a+pitch*.46,b-pitch*.46,root,depth,pitch,c,shine);
+ }
+ // A real hollow-sector tip with open U-shaped notches, not painted slits.
+ function castellation(g,profile,count,slotWidth,col,shine=metal){
+  for(let j=0;j<count;j++){
+   const a=j*TAU/count+slotWidth/2,b=(j+1)*TAU/count-slotWidth/2,N=24;
+   for(let k=0;k<profile.length-1;k++){
+    let [x0,r0]=profile[k],[x1,r1]=profile[k+1];
+    for(let i=0;i<N;i++){
+     let t=a+(b-a)*i/N,u=a+(b-a)*(i+1)/N;
+     surface(g,pt(x0,r0,t),pt(x0,r0,u),pt(x1,r1,u),pt(x1,r1,t),col,shine);
+    }
+   }
+   for(let t of [a,b])polygon(g,profile.slice(0,-1).map(([x,r])=>pt(x,r,t)),col,shine);
+  }
+ }
+ // Recessed vent visualization on tapered metal. The central and tip bores are true geometry.
+ function coneVents(g,x,r,slope,N,rr,ang0=0){
+  for(let j=0;j<N;j++){
+   let T=ang0+TAU*j/N,cen=pt(x,r+.00075,T),pts=[];
+   for(let i=0;i<16;i++){let a=TAU*i/16,dx=rr*Math.cos(a),dt=rr*Math.sin(a)/r;pts.push(pt(x+dx,r+slope*dx+.0013,T+dt));}
+   for(let i=0;i<16;i++)tri(g,cen,pts[i],pts[(i+1)%16],DEPTH,.18);
+  }
+ }
+ function faceVents(g,x,r,count,rHole,sign,col){
+  for(let j=0;j<count;j++){
+   let a=TAU*j/count,yy=Y+r*Math.cos(a),zz=r*Math.sin(a);
+   cyl(g,[x+sign*.0007,yy,zz],rHole,.0015,col,'x',18,.13);
+  }
+ }
+ // 180-degree machine torch, long silver tube with a gold-colored rack and black strain relief.
+ let g=group('torch',[-.90,0,0]);
+ lathe(g,[[-1.64,0],[-1.64,.052],[-1.60,.067],[-1.49,.078],[-1.45,.10],[-1.43,.10],[-1.43,0]],RUBBER,.36,64);
+ lathe(g,[[-1.46,0],[-1.46,.091],[-1.40,.115],[-1.35,.132],[-1.18,.132],[-1.14,.147],[-1.12,.147],[-1.12,0]],BLACK,.48);
+ for(let i=0;i<8;i++){let x=-1.44+i*.026;lathe(g,[[x,.08+i*.004],[x,.095+i*.004],[x+.012,.10+i*.004],[x+.018,.084+i*.004]],RUBBER,.22,64);}
+ lathe(g,[[-1.16,0],[-1.16,.139],[-1.144,.156],[-1.11,.160],[-.43,.160],[-.40,.154],[-.39,.141],[-.39,0]],STEEL,1.18);
+ // machined rack strip along the side of the tube, and two retaining screws
+ box(g,-.76,Y+.155,0,.61,.025,.068,BRASS,.94);
+ for(let i=0;i<32;i++)box(g,-1.055+i*.0185,Y+.176,0,.010,.016,.063,[.65,.47,.17],.86);
+ for(let x of [-1.07,-.45]){cyl(g,[x,Y+.180,0],.013,.006,STEEL,'y',12,.85);}
+ lathe(g,[[-.407,0],[-.407,.149],[-.392,.170],[-.36,.174],[-.24,.174],[-.217,.159],[-.217,0]],BLACK,.55);
+ ring(g,-.395,-.374,.178,.146,DARK,.38);ring(g,-.26,-.243,.178,.146,DARK,.38);
+ // The front seat is hollow; black insulating ring and brass threads remain attached to torch.
+ lathe(g,[[-.24,.076],[-.24,.148],[-.205,.148],[-.19,.137],[-.09,.137],[-.077,.127],[.035,.127],[.041,.117],[.041,.079],[-.24,.076]],Cu,metal);
+ threadBody(g,-.078,.034,.127,.079,.010,.023,BRASS,1.13);
+ ring(g,-.119,-.097,.146,.123,SEAL,.22);
+ ring(g,.020,.033,.132,.083,CuDark,metal);
+ sticker(g,'DURAMAX',[-.75,Y,.161],.45,.054,'z','#707981','#ffffff','MACHINE TORCH');
+
+ // 220994 orange/amber swirl ring with deep longitudinal recesses and patterned air openings.
+ g=group('swirl',[-.49,0,0]);
+ const grooves=8,NN=128;const levels=[[-.08,.092,0],[-.071,.116,0],[-.045,.120,0],[-.034,.120,.017],[.115,.120,.017],[.126,.120,0],[.153,.115,0],[.16,.098,0]];
+ function grooveRadius(t,r,d){const f=(t/(TAU/grooves)+.5)%1;let v=Math.abs(f-.5);return r-d*(v<.105?1:v<.17?( .17-v)/.065:0);}
+ for(let k=0;k<levels.length-1;k++){
+  let [x0,r0,d0]=levels[k],[x1,r1,d1]=levels[k+1];
+  for(let i=0;i<NN;i++){let a=TAU*i/NN,b=TAU*(i+1)/NN;surface(g,pt(x0,grooveRadius(a,r0,d0),a),pt(x0,grooveRadius(b,r0,d0),b),pt(x1,grooveRadius(b,r1,d1),b),pt(x1,grooveRadius(a,r1,d1),a),AMBER,.43);}
+ }
+ lathe(g,[[-.08,.092],[-.08,.055],[.16,.055],[.16,.098]],AMBEREDGE,.40,80);
+ ring(g,-.080,-.073,.092,.055,AMBEREDGE,.32);ring(g,.151,.160,.098,.055,AMBEREDGE,.32);
+ faceVents(g,.160,.081,8,.009,1,[.22,.10,.023]);faceVents(g,-.080,.076,8,.008,-1,[.22,.10,.023]);
+ // Minimal genuine bore in end face; geometry remains open on both sides.
+
+ // 220842 electrode: stepped copper stem, prominent threaded/ribbed shoulder, dark O-ring and hafnium insert.
+ g=group('electrode',[-.07,0,0]);
+ lathe(g,[[-.13,0],[-.13,.047],[-.123,.058],[-.075,.058],[-.067,.052],[-.055,.052],[-.05,.071],[.060,.071],[.068,.054],[.078,.042],[.276,.042],[.287,.038],[.292,.014],[.292,0]],Cu,metal);
+ threadBody(g,-.045,.067,.071,.015,.012,.019,CuFace,1.24);
+ threadBody(g,-.126,-.077,.050,.012,.006,.012,CuDark,1.18);
+ ring(g,-.081,-.069,.062,.044,SEAL,.27);
+ ring(g,.275,.285,.043,.022,CuFace,metal);cyl(g,[.293,Y,0],.013,.003,[.37,.42,.43],'x',40,1.22);
+ // machined edge highlights
+ ring(g,.069,.076,.051,.036,CuFace,metal);
+
+ // 220990 nozzle: copper cup, flanged rear rim, tapered nose, fine axial bore and deep cavity.
+ g=group('nozzle',[.28,0,0]);
+ lathe(g,[[.125,.074],[.125,.114],[.134,.124],[.15,.124],[.165,.113],[.294,.113],[.323,.107],[.363,.082],[.405,.044],[.411,.027],[.411,.011],[.382,.011],[.349,.041],[.31,.065],[.18,.075],[.125,.074]],Cu,metal,100);
+ ring(g,.131,.145,.125,.077,CuFace,1.28);
+ ring(g,.153,.160,.117,.074,CuDark,1.20);
+ sticker(g,'105A 220990',[.245,Y,.1138],.17,.039,'z','#b56e45','#63391f');
+
+ // 220854 retaining cap: satin black polymer, recessed open bore, extended yellow male helix.
+ g=group('cap',[1.15,0,0]);
+ lathe(g,[[-.216,.141],[-.216,.163],[-.207,.171],[-.193,.174],[.235,.174],[.255,.169],[.263,.157],[.263,.143],[.242,.143],[.242,.133],[-.216,.141]],BLACK,.42,100);
+ lathe(g,[[.242,.127],[.242,.147],[.255,.155],[.272,.156],[.373,.156],[.388,.148],[.388,.126],[.242,.127]],AMBEREDGE,.58,100);
+ threadBody(g,.269,.384,.156,.126,.012,.024,[.99,.68,.055],.67);
+ // Subtle edge/lip detail — the label is aligned on the barrel rather than a separate panel.
+ ring(g,-.215,-.202,.174,.142,DARK,.39);
+ ring(g,.239,.254,.171,.140,BLACK,.43);
+ sticker(g,'220854', [.02,Y,.1745],.27,.078,'z','#1b1e22','#d5d8da','HYPERTHERM · 10–105 A');
+
+ // 220992 shield — photo-based wide rear collar, stepped copper barrel, six visible recessed
+ // air holes and castellated open crown. The part number follows the factory's stock list.
+ g=group('shield',[1.50,0,0]);
+ lathe(g,[[.357,.132],[.357,.163],[.365,.173],[.473,.173],[.49,.164],[.49,.109],[.565,.109],[.580,.104],[.624,.069],[.647,.064],[.681,.064],[.681,.034],[.651,.032],[.609,.035],[.567,.079],[.49,.118],[.357,.132]],Cu,metal,100);
+ ring(g,.364,.373,.174,.132,CuFace,metal);
+ ring(g,.474,.483,.174,.124,CuFace,metal);
+ coneVents(g,.600,.088,-.79,10,.007,Math.PI/10);
+ castellation(g,[[.672,.034],[.672,.064],[.692,.064],[.713,.060],[.719,.053],[.719,.037],[.704,.034],[.672,.034]],4,.36,CuFace,1.26);
+ // Seat the shield over the cap's yellow mating thread in assembled view.
+ for(let i=0;i<g.verts.length;i+=10)g.verts[i]-=.10;g.min[0]-=.10;g.max[0]-=.10;
+}
+
+// Geometry follows the supplied photographs; only the nominal 3.2m bed is known.
+// No hidden hydraulic or electrical components are invented.
+{
+const yellow=[.97,.66,.015],dark=[.13,.15,.16],steel=[.65,.68,.69],red=[.7,.055,.045],black=[.045,.05,.055];
+building='machine';
+let g=group('frame',[-.25,-.1,0]);
+for(const x of [-1.7,1.7]){
+ box(g,x,.09,0,.40,.12,1.65,dark);box(g,x,1.20,-.45,.22,2.30,.65,dark);
+ box(g,x,2.16,0,.22,.48,1.48,dark);box(g,x,.65,0,.22,1.18,1.48,dark);
+ for(const z of [-.65,.65]){box(g,x,.025,z,.46,.05,.25,dark);cyl(g,[x,.055,z],.025,.018,steel,'y',12);}
+}
+box(g,0,.50,.48,3.35,.90,.32,dark);box(g,0,.12,.6,3.6,.12,.25,dark);
+g=group('cover',[0,.55,-.05]);box(g,0,2.42,.25,3.55,.42,1.06,yellow);
+for(const x of [-1.49,1.49])chamfer(g,x,2.06,.47,.54,1.05,.65,.035,yellow);
+sticker(g,'HARSLE',[-.89,2.46,.787],.92,.16,'z','#edb111','#bdc0b8');
+sticker(g,'TOP LASER',[.80,2.46,.787],.92,.16,'z','#edb111','#6f7066','CNC MACHINES');
+for(const x of [-1.1,1.1])tube(g,[x,2.68,.2],[[.035,-.01],[.035,.02],[.055,.02],[.055,-.01]],yellow,'z',20);
+g=group('ram',[0,.3,.15]);box(g,0,1.68,.5,3.26,.92,.30,dark);
+sticker(g,'CAUTION',[-.65,1.30,.655],.32,.13,'z','#f4dc00','#151515');sticker(g,'DANGER',[1.12,1.30,.655],.23,.17,'z','#dfdfdd','#b92123');
+g=group('clamps',[0,.17,.35]);
+for(let i=0;i<15;i++){const x=-1.50+i*.214;box(g,x,1.18,.64,.18,.145,.11,black);box(g,x,1.24,.65,.17,.045,.13,steel);box(g,x+.025,1.14,.714,.10,.021,.021,red);cyl(g,[x-.052,1.19,.71],.016,.018,steel,'z',10);}
+g=group('punch',[0,.1,.6]);prism(g,[[-1.59,1.12],[1.59,1.12],[1.59,1.00],[-1.59,1.00]],.56,.62,steel,.8);
+g=group('die',[0,-.05,.55]);box(g,0,.91,.58,3.25,.11,.22,steel,.7);
+// Open V channel represented by two separate cheeks; opening is not a measured specification.
+box(g,0,.987,.52,3.20,.04,.07,steel,.9);box(g,0,.987,.64,3.20,.04,.07,steel,.9);
+box(g,0,.80,.59,3.3,.13,.30,steel,.65);for(let j=0;j<3;j++)box(g,0,.765+j*.028,.751,3.3,.006,.008,dark);
+g=group('supports',[0,-.1,.85]);for(const x of [-.94,.90]){box(g,x,.79,1.04,.10,.05,.8,dark);rod(g,[x,.76,.75],[x,.50,1.12],.025,dark);rod(g,[x,.48,.76],[x,.78,.76],.022,steel);cyl(g,[x,.78,.86],.045,.025,black,'y',16);}
+g=group('controller',[.65,.05,.35]);rod(g,[1.75,2.1,.38],[2.12,2.1,.38],.06,dark);rod(g,[2.12,2.1,.38],[2.12,2.1,.72],.06,dark);
+chamfer(g,2.12,1.62,.77,.43,.70,.18,.025,dark);box(g,2.12,1.72,.87,.36,.40,.018,black);
+// Use the photographed E21 face as a texture, not a different controller.
+decalQuad(g,[[1.94,1.92,.883],[2.30,1.92,.883],[2.30,1.52,.883],[1.94,1.52,.883]],'ESTUN E21','#202424','#ddd','','control',[[.26,.20],[.69,.20],[.69,.44],[.26,.44]]);
+for(const [x,c] of [[2.0,steel],[2.12,[.08,.5,.14]],[2.24,red]])cyl(g,[x,1.42,.88],.026,.02,c,'z',18);
+cyl(g,[2.12,1.32,.88],.043,.035,red,'z',20);
+g=group('pedal',[.8,0,.8]);chamfer(g,1.98,.10,1.43,.39,.17,.35,.025,yellow);box(g,1.88,.06,1.60,.13,.05,.18,red);box(g,2.06,.06,1.60,.13,.05,.18,[.08,.18,.31]);
+rod(g,[1.98,.18,1.38],[1.98,.97,1.38],.018,steel);cyl(g,[1.98,1.02,1.38],.055,.085,[.95,.22,.015],'y',24);cyl(g,[1.98,1.08,1.38],.06,.035,red,'y',24);
+cable(g,[[1.98,.07,1.39],[2.17,.04,1.1],[2.2,.05,.45],[1.7,.2,.4]],.009,black);
+g=group('guards',[-.45,0,-.5]);
+function perforated(g,origin,u,v,w,h,nx,ny){
+ const at=(x,y)=>add(origin,add(scale(u,x),scale(v,y)));
+ for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++){
+  let a=ix*w/nx,b=(ix+1)*w/nx,c=iy*h/ny,d=(iy+1)*h/ny,m=(a+b)/2,n=(c+d)/2,rx=(b-a)*.20,ry=(d-c)*.32;
+  for(const p of [[[a,c],[m,n-ry],[a,n]],[[a,n],[m,n-ry],[m-rx,n]],[[a,n],[m-rx,n],[m,n+ry],[a,d]],[[a,c],[b,c],[m,n-ry]],[[b,c],[b,n],[m+rx,n],[m,n-ry]],[[b,n],[b,d],[m,n+ry],[m+rx,n]],[[a,d],[m,n+ry],[b,d]]])polygon(g,p.map(([x,y])=>at(x,y)),dark);
+ }
+ rod(g,origin,at(w,0),.016,dark);rod(g,origin,at(0,h),.016,dark);rod(g,at(w,0),at(w,h),.016,dark);rod(g,at(0,h),at(w,h),.016,dark);
+}
+for(const x of [-1.85,1.85])perforated(g,[x,.45,-.70],[0,0,1],[0,1,0],1.12,1.30,9,16);
+perforated(g,[-1.65,.60,-.83],[1,0,0],[0,1,0],3.30,.78,29,10);
+g=group('tank',[0,.2,-.5]);box(g,0,1.86,-.53,3.15,.46,.44,dark);cyl(g,[.7,1.88,-.76],.025,.02,steel,'z',16);
+g=group('motor',[-.25,.35,-.8]);cyl(g,[-1.05,1.98,-.89],.19,.48,dark,'z',32);cyl(g,[-1.05,1.98,-1.15],.20,.035,steel,'z',32);
+for(let i=0;i<18;i++){let a=i*Math.PI/9;rod(g,[-1.05+.193*Math.cos(a),1.98+.193*Math.sin(a),-.69],[-1.05+.193*Math.cos(a),1.98+.193*Math.sin(a),-1.13],.008,steel,6);}
+box(g,-1.05,2.21,-.87,.16,.12,.23,dark);cyl(g,[-1.05,1.98,-.62],.13,.12,dark,'z',24);
+g=group('valves',[.15,.45,-.65]);box(g,.13,2.16,-.62,.39,.13,.23,steel);for(const x of [.02,.24]){cyl(g,[x,2.29,-.63],.055,.19,dark,'x',20);box(g,x,2.30,-.64,.09,.10,.12,[.14,.24,.28]);}
+g=group('hoses',[0,.3,-.5]);cable(g,[[-1.05,2.06,-.65],[-1.13,2.40,-.42],[-.9,2.45,-.45],[-.22,2.29,-.59],[.15,2.23,-.6]],.027,black);cable(g,[[.15,2.17,-.73],[.55,2.10,-.80],[.9,1.98,-.8]],.022,black);
+g=group('backgauge',[0,-.05,-.8]);box(g,0,1.10,-.30,2.8,.13,.14,dark);rod(g,[-1.4,1.19,-.3],[1.4,1.19,-.3],.033,steel);
+// Other views reuse these exact meshes, preserving part identities.
+for(const m of ['body','power','consumables'])for(const id of modes[m]){const src=scene.machine[id];building=m;let q=group(id,src.delta);q.verts=src.verts.slice();q.min=src.min.slice();q.max=src.max.slice();for(const d of decals.machine.filter(d=>d.id===id))decals[m].push({...d});}
+}
+
+const canvas=el('canvas'), stage=el('stage');let gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});let program,texProgram,gridBuffer,gridCount,pickFbo,pickTex,pickDepth,VP,eye,frameId=0,needs=true,init=true,soft=null,softFaces=[];let camera={yaw:.84,pitch:.56,distance:6.8,target:[0,.60,.18]},desired={...camera,target:camera.target.slice()},zoomMin=.32,zoomMax=16;
+const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+function mul(a,b){let r=Array(16).fill(0);for(let c=0;c<4;c++)for(let row=0;row<4;row++)for(let k=0;k<4;k++)r[c*4+row]+=a[k*4+row]*b[c*4+k];return r;}
+function view(eye,target){let z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];}
+function perspective(fov,aspect,near,far){let f=1/Math.tan(fov/2),nf=1/(near-far);return [f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0];}
+function project(p){let a=[...p,1],v=[0,0,0,0];for(let i=0;i<4;i++)for(let j=0;j<4;j++)v[i]+=VP[j*4+i]*a[j];return [(v[0]/v[3]*.5+.5)*stage.clientWidth,(.5-v[1]/v[3]*.5)*stage.clientHeight,v[3]];}
+function compile(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+function makeProgram(vs,fs,attrs,uniforms){let p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vs));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));let a={},u={};attrs.forEach(k=>a[k]=gl.getAttribLocation(p,k));uniforms.forEach(k=>u[k]=gl.getUniformLocation(p,k));return {p,a,u};}
+const vs=`attribute vec3 aPos,aNormal,aColor;attribute float aShine;uniform mat4 uVP;uniform vec3 uOffset;varying vec3 vP,vN,vC;varying float vS;void main(){vP=aPos+uOffset;vN=aNormal;vC=aColor;vS=aShine;gl_Position=uVP*vec4(vP,1.0);}`;
+const fs=`precision mediump float;varying vec3 vP,vN,vC;varying float vS;uniform vec3 uEye,uId;uniform float uMode,uSelected,uDim;
+void main(){if(uMode>0.5&&uMode<1.5){gl_FragColor=vec4(uId,1.);return;}if(uMode>1.5){gl_FragColor=vec4(vC,.31);return;}vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 l=normalize(vec3(-.55,1.0,1.0));vec3 l2=normalize(vec3(.85,.50,-.65));vec3 e=normalize(uEye-vP);float diffuse=.48+.47*max(dot(n,l),0.)+.14*max(dot(n,l2),0.);float spec=pow(max(dot(n,normalize(l+e)),0.),mix(9.,46.,vS))*(.1+.36*vS);float rim=pow(1.-max(dot(n,e),0.),3.0);vec3 c=vC*diffuse+spec+rim*.055;if(vS>1.01){vec3 rr=reflect(-e,n);float key=exp(-pow((rr.y-.50)*5.5,2.));float fill=exp(-pow((rr.y+.23)*8.,2.));float edge=exp(-pow((rr.z+.68)*6.,2.));float base=.40+.43*max(dot(n,l),0.)+.14*max(dot(n,l2),0.);c=vC*(base+key*.45+fill*.26+edge*.18)+vec3(.20,.17,.15)*key+vec3(.12)*fill+rim*.045;}float ao=clamp(.78+vP.y*.35,.78,1.);c*=ao;vec3 sel=vec3(.08,.43,.95);c=mix(c,sel,uSelected*(vS>1.01?.06:.17));c+=uSelected*rim*vec3(.05,.12,.22);if(uDim>.5)c=mix(c,vec3(.65,.70,.78),.44);gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
+const tvs=`attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uVP;uniform vec3 uOffset;varying vec2 vUV;void main(){vUV=aUV;gl_Position=uVP*vec4(aPos+uOffset,1.);}`;
+const tfs=`precision mediump float;varying vec2 vUV;uniform sampler2D uTexture;void main(){vec4 c=texture2D(uTexture,vUV);if(c.a<.08)discard;gl_FragColor=c;}`;
+
+function photoTexture(d,canvas,complete){
+ const src=photos[d.photoKey];if(!src||!d.photoQuad)return;let im=new Image();
+ im.onload=()=>{try{let W=512,H=Math.max(120,Math.min(512,Math.round(512*d.h/d.w)));canvas.width=W;canvas.height=H;const tx=canvas.getContext('2d'),q=d.photoQuad.map(([x,y])=>[x*im.naturalWidth,y*im.naturalHeight]),N=10;
+  function at(u,v){let a=lerp(q[0],q[1],u),b=lerp(q[3],q[2],u);return lerp(a,b,v);}
+  function affine(S,D){let [s0,s1,s2]=S,[d0,d1,d2]=D;let ux=s1[0]-s0[0],uy=s1[1]-s0[1],vx=s2[0]-s0[0],vy=s2[1]-s0[1],det=ux*vy-uy*vx;if(Math.abs(det)<.001)return;
+   let a=((d1[0]-d0[0])*vy-(d2[0]-d0[0])*uy)/det,c=((d2[0]-d0[0])*ux-(d1[0]-d0[0])*vx)/det,b=((d1[1]-d0[1])*vy-(d2[1]-d0[1])*uy)/det,e=((d2[1]-d0[1])*ux-(d1[1]-d0[1])*vx)/det;
+   tx.save();tx.beginPath();for(let i=0;i<3;i++){let xx=D[i][0],yy=D[i][1];i?tx.lineTo(xx,yy):tx.moveTo(xx,yy);}tx.closePath();tx.clip();tx.setTransform(a,b,c,e,d0[0]-a*s0[0]-c*s0[1],d0[1]-b*s0[0]-e*s0[1]);tx.drawImage(im,0,0);tx.restore();}
+   tx.fillStyle=d.bg;tx.fillRect(0,0,W,H);for(let j=0;j<N;j++)for(let i=0;i<N;i++){let u=i/N,v=j/N,u2=(i+1)/N,v2=(j+1)/N;let A=at(u,v),B=at(u2,v),C=at(u2,v2),D=at(u,v2);let a=[u*W,v*H],b=[u2*W,v*H],c=[u2*W,v2*H],f=[u*W,v2*H];affine([A,B,C],[a,b,c]);affine([A,C,D],[a,c,f]);}
+   complete();}catch(err){console.warn('Photo decal:',err);}};im.src=src.src;
+}
+function initializeGL(){if(!gl)throw Error('WebGL unavailable');program=makeProgram(vs,fs,['aPos','aNormal','aColor','aShine'],['uVP','uOffset','uEye','uId','uMode','uSelected','uDim']);texProgram=makeProgram(tvs,tfs,['aPos','aUV'],['uVP','uOffset','uTexture']);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
+let idx=1;for(let m of Object.keys(scene))for(let g of Object.values(scene[m])){g.index=idx++;g.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,g.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.verts),gl.STATIC_DRAW);g.count=g.verts.length/10;g.center=scale(add(g.min,g.max),.5);g.radius=len(sub(g.max,g.min))/2;g.verts=null;}
+let gv=[];const grid=(a,b,dark)=>{let c=dark?[.36,.47,.60]:[.63,.71,.79];for(let p of [a,b])gv.push(...p,0,1,0,...c,0);};for(let i=-20;i<=20;i++){let n=i*.25;grid([n,-.012,-5],[n,-.012,5],i%4===0);grid([-5,-.012,n],[5,-.012,n],i%4===0);}gridBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,gridBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(gv),gl.STATIC_DRAW);gridCount=gv.length/10;
+for(let ds of Object.values(decals))for(let d of ds){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=d.bg;x.fillRect(0,0,512,128);x.textAlign='center';x.textBaseline='middle';x.fillStyle=d.fg;x.font='bold '+(d.subtext?'58':'72')+'px Arial';x.fillText(d.text,256,d.subtext?43:64,490);if(d.subtext){x.font='bold 30px Arial';x.fillStyle=d.bg.startsWith('#1')?'#d6dce1':'#253344';x.fillText(d.subtext,256,96,490);}d.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,d.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(d.photoKey)photoTexture(d,c,()=>{gl.bindTexture(gl.TEXTURE_2D,d.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);needs=true;});
+let a,b,e,f, [X,Y,Z]=d.center, w=d.w/2,h=d.h/2;if(d.corners){[f,e,b,a]=d.corners;}else if(d.face==='y'){a=[X-w,Y,Z+h];b=[X+w,Y,Z+h];e=[X+w,Y,Z-h];f=[X-w,Y,Z-h];}else if(d.face==='z-back'){a=[X+w,Y-h,Z];b=[X-w,Y-h,Z];e=[X-w,Y+h,Z];f=[X+w,Y+h,Z];}else{a=[X-w,Y-h,Z];b=[X+w,Y-h,Z];e=[X+w,Y+h,Z];f=[X-w,Y+h,Z];}let uv=[...a,0,0,...b,1,0,...e,1,1,...a,0,0,...e,1,1,...f,0,1];d.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);}
+pickFbo=gl.createFramebuffer();pickTex=gl.createTexture();pickDepth=gl.createRenderbuffer();
+}
+function resize(){if(!gl&&!soft)return;const ratio=soft?Math.min(Math.max(devicePixelRatio||1,1.10),1.3):Math.min(devicePixelRatio||1,2),w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);if(w===canvas.width&&h===canvas.height&& !init)return;canvas.width=Math.max(1,w);canvas.height=Math.max(1,h);if(soft){init=false;needs=true;return;}gl.bindTexture(gl.TEXTURE_2D,pickTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,canvas.width,canvas.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.bindRenderbuffer(gl.RENDERBUFFER,pickDepth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,canvas.width,canvas.height);gl.bindFramebuffer(gl.FRAMEBUFFER,pickFbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pickTex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,pickDepth);gl.bindFramebuffer(gl.FRAMEBUFFER,null);init=false;needs=true;}
+function uniforms(p,offset){gl.uniformMatrix4fv(p.u.uVP,false,VP);gl.uniform3fv(p.u.uOffset,offset);}
+function attrib(p,buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let [key,n,o] of [['aPos',3,0],['aNormal',3,12],['aColor',3,24],['aShine',1,36]]){let i=p.a[key];gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,o);}}
+function visible(g){if(isolated)return selected===g.id;if(P[g.id]?.internal&&!internal)return false;if(internal&&!exploded&&((mode==='body'&&['carriage','controller','heatShield'].includes(g.id))||(mode==='power'&&g.id==='powerCase')))return selected===g.id;return true;}
+function render(picking=false){if(soft){if(!picking)renderSoft();return;}if(!gl)return;let ratio=canvas.width/canvas.height;eye=add(camera.target,[Math.sin(camera.yaw)*Math.cos(camera.pitch)*camera.distance,Math.sin(camera.pitch)*camera.distance,Math.cos(camera.yaw)*Math.cos(camera.pitch)*camera.distance]);VP=mul(perspective(Math.PI/4.25,ratio,.015,80),view(eye,camera.target));gl.bindFramebuffer(gl.FRAMEBUFFER,picking?pickFbo:null);gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program.p);gl.uniform3fv(program.u.uEye,eye);gl.uniform1f(program.u.uDim,0);gl.uniform1f(program.u.uSelected,0);gl.uniform3f(program.u.uId,0,0,0);if(!picking&&!isolated&&mode!=='consumables'&&mode!=='body'){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(program.u.uMode,2);uniforms(program,[0,0,0]);attrib(program,gridBuffer);gl.drawArrays(gl.LINES,0,gridCount);gl.depthMask(true);gl.disable(gl.BLEND);}
+for(let g of groups()){if(!visible(g))continue;gl.uniform1f(program.u.uMode,picking?1:0);gl.uniform1f(program.u.uSelected,!picking&&g.id===selected?(mode==='consumables'?.35:.88):0);gl.uniform3f(program.u.uId,g.index/255,0,0);uniforms(program,g.offset);attrib(program,g.buffer);gl.drawArrays(gl.TRIANGLES,0,g.count);}
+if(!picking){gl.useProgram(texProgram.p);for(let d of decals[mode]){let g=scene[mode][d.id];if(!g||!visible(g))continue;uniforms(texProgram,g.offset);gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer);gl.enableVertexAttribArray(texProgram.a.aPos);gl.vertexAttribPointer(texProgram.a.aPos,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(texProgram.a.aUV);gl.vertexAttribPointer(texProgram.a.aUV,2,gl.FLOAT,false,20,12);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,d.texture);gl.uniform1i(texProgram.u.uTexture,0);gl.drawArrays(gl.TRIANGLES,0,6);}updateHotspots();}
+gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
+
+/* 3D software rendering fallback: uses the identical geometry, perspective camera,
+   lighting, depth-sorted faces, object picking and exploded-animation transforms. */
+let softIndex=0,softById={},rasterCanvas,rasterCtx,rasterImage,rasterDepth,rasterIds;
+function initializeSoft(){rasterCanvas=document.createElement('canvas');rasterCtx=rasterCanvas.getContext('2d');
+ soft=canvas.getContext('2d',{alpha:true});if(!soft)throw Error('Canvas unavailable');
+ for(let sc of Object.values(scene))for(let g of Object.values(sc)){
+   g.center=scale(add(g.min,g.max),.5);g.radius=len(sub(g.max,g.min))/2;g.faces=[];
+   g.softIndex=++softIndex;softById[g.softIndex]=g.id;const v=g.verts;for(let i=0;i<v.length;i+=30){let a=v.slice(i,i+3),b=v.slice(i+10,i+13),c=v.slice(i+20,i+23);let n=norm(add(add(v.slice(i+3,i+6),v.slice(i+13,i+16)),v.slice(i+23,i+26))),color=v.slice(i+6,i+9),shine=v[i+9];g.faces.push({a,b,c,n,color,shine,center:scale(add(add(a,b),c),1/3)});}g.verts=null;
+ }
+ for(let ds of Object.values(decals))for(let d of ds){let c=document.createElement('canvas');c.width=512;c.height=128;let x=c.getContext('2d');x.fillStyle=d.bg;x.fillRect(0,0,512,128);x.textAlign='center';x.textBaseline='middle';x.fillStyle=d.fg;x.font='bold '+(d.subtext?'58':'72')+'px Arial';x.fillText(d.text,256,d.subtext?43:64,490);if(d.subtext){x.font='bold 30px Arial';x.fillStyle=d.bg.startsWith('#1')?'#d6dce1':'#253344';x.fillText(d.subtext,256,96,490);}d.image=c;if(d.photoKey)photoTexture(d,c,()=>{d.texPixels=null;needs=true;});}
+}
+const light1=norm([-.55,1,1]),light2=norm([.85,.50,-.65]);
+function calcSoft(p,off=[0,0,0]){
+ let x=p[0]+off[0],y=p[1]+off[1],z=p[2]+off[2],m=VP,ww=m[3]*x+m[7]*y+m[11]*z+m[15];
+ return [(m[0]*x+m[4]*y+m[8]*z+m[12])/ww*canvas.width*.5+canvas.width*.5,canvas.height*.5-(m[1]*x+m[5]*y+m[9]*z+m[13])/ww*canvas.height*.5,ww];
+}
+function softLine(a,b,color,width){if(a[2]<=0||b[2]<=0)return;soft.beginPath();soft.moveTo(a[0],a[1]);soft.lineTo(b[0],b[1]);soft.strokeStyle=color;soft.lineWidth=width;soft.stroke();}
+function renderSoft(){
+ let ratio=canvas.width/canvas.height;eye=add(camera.target,[Math.sin(camera.yaw)*Math.cos(camera.pitch)*camera.distance,Math.sin(camera.pitch)*camera.distance,Math.cos(camera.yaw)*Math.cos(camera.pitch)*camera.distance]);VP=mul(perspective(Math.PI/4.25,ratio,.015,80),view(eye,camera.target));
+ soft.setTransform(1,0,0,1,0,0);soft.clearRect(0,0,canvas.width,canvas.height);let pixel=canvas.width/stage.clientWidth;
+ if(!isolated&&mode!=='consumables'&&mode!=='body'){
+   for(let i=-20;i<=20;i++){let n=i*.25;let co=i%4===0?'rgba(100,127,156,.16)':'rgba(115,145,174,.09)';softLine(calcSoft([n,0,-5]),calcSoft([n,0,5]),co,pixel*.65);softLine(calcSoft([-5,0,n]),calcSoft([5,0,n]),co,pixel*.65);}
+   let ground=mode==='machine'?[[-1.69,.005,-.92],[1.69,.005,-.92],[1.69,.005,1.22],[-1.69,.005,1.22]]:[[-.46,.005,-.46],[.46,.005,-.46],[.46,.005,.46],[-.46,.005,.46]];
+   soft.save();soft.filter='blur('+10*pixel+'px)';soft.beginPath();ground.map(p=>calcSoft(p)).forEach((p,i)=>i?soft.lineTo(p[0],p[1]):soft.moveTo(p[0],p[1]));soft.closePath();soft.fillStyle='rgba(22,40,60,.15)';soft.fill();soft.restore();
+ }
+ let faces=[];const W=canvas.width,H=canvas.height;
+ for(let g of groups()){
+   if(!visible(g))continue;let off=g.offset,selectedPart=g.id===selected;
+   for(let f of g.faces){
+     let a=calcSoft(f.a,off),b=calcSoft(f.b,off),c=calcSoft(f.c,off);
+     if(a[2]<.018||b[2]<.018||c[2]<.018||Math.max(a[0],b[0],c[0])<0||Math.min(a[0],b[0],c[0])>W||Math.max(a[1],b[1],c[1])<0||Math.min(a[1],b[1],c[1])>H)continue;
+     let ed=norm(sub(eye,add(f.center,off))),n=f.n;if(dot(n,ed)<0)n=scale(n,-1);
+     let diffuse=.48+.47*Math.max(dot(n,light1),0)+.14*Math.max(dot(n,light2),0);
+     let spec=Math.pow(Math.max(dot(n,norm(add(light1,ed))),0),10+35*f.shine)*(.1+.36*f.shine);
+     let rim=Math.pow(1-Math.max(dot(n,ed),0),3), ao=Math.min(1,Math.max(.78,.78+(f.center[1]+off[1])*.35));
+     let reflected=sub(scale(n,2*dot(n,ed)),ed),key=Math.exp(-Math.pow((reflected[1]-.50)*5.5,2)),fill=Math.exp(-Math.pow((reflected[1]+.23)*8,2)),edge=Math.exp(-Math.pow((reflected[2]+.68)*6,2));
+     let col=f.color.map((v,j)=>{let v2=(v*diffuse+spec+rim*.055)*ao;
+      if(f.shine>1.01){let base=.40+.43*Math.max(dot(n,light1),0)+.14*Math.max(dot(n,light2),0);v2=(v*(base+key*.45+fill*.26+edge*.18)+[.20,.17,.15][j]*key+.12*fill+rim*.045)*ao;}
+      if(selectedPart){let amt=mode==='consumables'?(f.shine>1.01?.055:.10):.24;v2=v2*(1-amt)+[.08,.43,.95][j]*amt+rim*[.05,.12,.22][j]*(mode==='consumables'?.20:.65);}
+      return Math.round(Math.max(0,Math.min(1,v2))*255);});
+     faces.push({a,b,c,rgb:col,id:g.id,pick:g.softIndex});
+   }
+ }
+ for(let d of decals[mode]){
+   let g=scene[mode][d.id];if(!g||!visible(g))continue;let [x,y,z]=d.center,w=d.w/2,h=d.h/2,A,B,E,F,normal;
+   if(d.corners){[A,B,E,F]=d.corners;normal=norm(cross(sub(F,A),sub(B,A)));if(normal[1]<0&&normal[2]<0)normal=scale(normal,-1);}else if(d.face==='y'){A=[x-w,y,z-h];B=[x+w,y,z-h];E=[x+w,y,z+h];F=[x-w,y,z+h];normal=[0,1,0];}
+   else if(d.face==='z-back'){A=[x+w,y+h,z];B=[x-w,y+h,z];E=[x-w,y-h,z];F=[x+w,y-h,z];normal=[0,0,-1];}
+   else {A=[x-w,y+h,z];B=[x+w,y+h,z];E=[x+w,y-h,z];F=[x-w,y-h,z];normal=[0,0,1];}
+   if(dot(normal,sub(eye,add(d.center,g.offset)))<=0)continue;
+   let a=calcSoft(A,g.offset),b=calcSoft(B,g.offset),c=calcSoft(E,g.offset),f=calcSoft(F,g.offset);
+   if([a,b,c,f].some(p=>p[2]<.018))continue;faces.push({a,b,c,f,image:d.image,decal:d,id:g.id,pick:g.softIndex});
+ }
+ if(!rasterImage||rasterCanvas.width!==W||rasterCanvas.height!==H){rasterCanvas.width=W;rasterCanvas.height=H;rasterImage=rasterCtx.createImageData(W,H);rasterDepth=new Float32Array(W*H);rasterIds=new Uint16Array(W*H);}
+ rasterImage.data.fill(0);rasterDepth.fill(0);rasterIds.fill(0);
+ for(let f of faces){if(!f.image)rasterTri(f.a,f.b,f.c,f.rgb,f.pick);else {if(!f.decal.texPixels)f.decal.texPixels=f.image.getContext('2d').getImageData(0,0,f.image.width,f.image.height).data;let tex={data:f.decal.texPixels,w:f.image.width,h:f.image.height};rasterTri(f.a,f.b,f.c,null,f.pick,tex,[[0,0],[1,0],[1,1]]);rasterTri(f.a,f.c,f.f,null,f.pick,tex,[[0,0],[1,1],[0,1]]);}}
+ rasterCtx.putImageData(rasterImage,0,0);soft.drawImage(rasterCanvas,0,0);
+ softFaces=faces;updateHotspots();
+}
+
+function rasterTri(a,b,c,rgb,id,tex=null,uv=null){
+ const W=rasterCanvas.width,H=rasterCanvas.height,D=rasterDepth,IDs=rasterIds,buf=rasterImage.data;
+ const minX=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),maxX=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],c[0]))),minY=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),maxY=Math.min(H-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+ const den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(den)<.015||minX>maxX||minY>maxY)return;
+ let ax=(b[1]-c[1])/den,ay=(c[0]-b[0])/den,bx=(c[1]-a[1])/den,by=(a[0]-c[0])/den;
+ let za=1/a[2],zb=1/b[2],zc=1/c[2],dzx=ax*(za-zc)+bx*(zb-zc),dzy=ay*(za-zc)+by*(zb-zc);
+ let dx=minX+.5-c[0],dy=minY+.5-c[1],la0=ax*dx+ay*dy,lb0=bx*dx+by*dy,zz0=la0*za+lb0*zb+(1-la0-lb0)*zc;
+ let rgb0=rgb?.[0]||0,rgb1=rgb?.[1]||0,rgb2=rgb?.[2]||0;
+ for(let y=minY;y<=maxY;y++){let la=la0,lb=lb0,z=zz0,idx=y*W+minX;for(let x=minX;x<=maxX;x++,idx++,la+=ax,lb+=bx,z+=dzx){let lc=1-la-lb;if(la<-.0001||lb<-.0001||lc<-.0001)continue;let depth=z+(tex?.00007:0);if(depth<D[idx])continue;let at=idx*4;
+  if(tex){let u=(la*za*uv[0][0]+lb*zb*uv[1][0]+lc*zc*uv[2][0])/z,v=(la*za*uv[0][1]+lb*zb*uv[1][1]+lc*zc*uv[2][1])/z,tx=Math.max(0,Math.min(tex.w-1,Math.round(u*(tex.w-1)))),ty=Math.max(0,Math.min(tex.h-1,Math.round(v*(tex.h-1)))),ti=(ty*tex.w+tx)*4;if(tex.data[ti+3]<120)continue;buf[at]=tex.data[ti];buf[at+1]=tex.data[ti+1];buf[at+2]=tex.data[ti+2];}else{buf[at]=rgb0;buf[at+1]=rgb1;buf[at+2]=rgb2;}
+  buf[at+3]=255;D[idx]=depth;IDs[idx]=id;
+ }la0+=ay;lb0+=by;zz0+=dzy;}
+}
+function pickSoft(e){let r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*canvas.width/r.width),y=Math.floor((e.clientY-r.top)*canvas.height/r.height);if(x<0||y<0||x>=canvas.width||y>=canvas.height||!rasterIds)return;let id=softById[rasterIds[y*canvas.width+x]];if(id)select(id);}
+function getOffset(g){return exploded?g.delta:[0,0,0];}
+let hotspotKey='';function updateHotspots(){const list=labels?groups().filter(visible):[];let key=mode+':'+list.map(g=>g.id).join(',');if(key!==hotspotKey){hotspotKey=key;el('hotspots').innerHTML='';for(let g of list){let b=document.createElement('button');b.className='hotspot';b.dataset.g=g.id;b.onclick=e=>{e.stopPropagation();select(g.id);};el('hotspots').appendChild(b);}}
+for(let b of el('hotspots').children){let g=scene[mode][b.dataset.g];if(!g)continue;let pos=add(g.center,g.offset);pos[1]+=mode==="consumables"?Math.min(.46,(g.max[1]-g.min[1])*.52+.12):Math.min(.22,g.radius*.45);let [x,y,z]=project(pos);b.style.left=x+'px';b.style.top=y+'px';b.style.display=(z>0&&x>30&&x<stage.clientWidth-30&&y>12&&y<stage.clientHeight-18)?'flex':'none';b.classList.toggle('active',g.id===selected);b.textContent=P[g.id].pn||name(g.id);}}
+function resetCamera(){focus=null;const aspect=stage.clientWidth/Math.max(stage.clientHeight,1);desired={yaw:mode==='body'?3.72:.36,pitch:.25,distance:(mode==='power'?5.2:7.6)*Math.max(1,1.05/aspect),target:mode==='power'?[2.0,1.15,1.05]:[.1,1.2,0]};needs=true;}
+function focusOn(id){let g=scene[mode][id];if(!g)return;desired.target=add(g.center,exploded?g.delta:g.offset);desired.distance=Math.max(.8,g.radius*3.5);desired.yaw=['motor','valves','tank','backgauge','hoses'].includes(id)?3.7:.25;desired.pitch=.22;needs=true;}
+function pick(e){if(soft){pickSoft(e);return;}if(!gl)return;const rect=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-rect.left)*canvas.width/rect.width),y=Math.floor((rect.bottom-e.clientY)*canvas.height/rect.height);if(x<0||y<0||x>=canvas.width||y>=canvas.height)return;render(true);let p=new Uint8Array(4);gl.bindFramebuffer(gl.FRAMEBUFFER,pickFbo);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);const g=groups().find(g=>g.index===p[0]);if(g)select(g.id);needs=true;}
+let dragging=null;canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);dragging={x:e.clientX,y:e.clientY,dx:0,dy:0,pan:e.button===2||e.button===1||e.shiftKey};auto=false;el('rotate').classList.remove('active');});canvas.addEventListener('pointermove',e=>{if(!dragging)return;let dx=e.clientX-dragging.x,dy=e.clientY-dragging.y;dragging.x=e.clientX;dragging.y=e.clientY;dragging.dx+=Math.abs(dx);dragging.dy+=Math.abs(dy);if(dragging.pan){let k=desired.distance*.0014;desired.target=add(desired.target,[-dx*Math.cos(desired.yaw)*k,dy*k,dx*Math.sin(desired.yaw)*k]);}else{desired.yaw-=dx*.008;desired.pitch=Math.max(-1.40,Math.min(1.40,desired.pitch+dy*.008));}needs=true;});canvas.addEventListener('pointerup',e=>{if(dragging&&!dragging.pan&&dragging.dx+dragging.dy<6)pick(e);dragging=null;});canvas.addEventListener('pointercancel',()=>dragging=null);canvas.addEventListener('contextmenu',e=>e.preventDefault());function zoom(f){desired.distance=Math.max(zoomMin,Math.min(zoomMax,desired.distance*f));needs=true;}canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(Math.min(120,Math.max(-120,e.deltaY))*.002));},{passive:false});el('zoomIn').onclick=()=>zoom(.80);el('zoomOut').onclick=()=>zoom(1.25);el('reset').onclick=()=>{isolated=false;auto=false;resetCamera();updateUI();};canvas.addEventListener('keydown',e=>{let ok=true;switch(e.key){case 'ArrowLeft':desired.yaw+=.12;break;case 'ArrowRight':desired.yaw-=.12;break;case 'ArrowUp':desired.pitch=Math.min(1.4,desired.pitch+.12);break;case 'ArrowDown':desired.pitch=Math.max(-1.4,desired.pitch-.12);break;case '+':case '=':zoom(.8);break;case '-':zoom(1.25);break;case 'Home':resetCamera();break;default:ok=false;}if(ok){e.preventDefault();needs=true;}});
+let prev=performance.now();function tick(now){let dt=Math.min(.05,(now-prev)/1000);prev=now;resize();if(auto){desired.yaw+=dt*.4;needs=true;}let rate=1-Math.exp(-dt*15);for(let k of ['yaw','pitch','distance']){if(Math.abs(desired[k]-camera[k])>.0002){camera[k]+=(desired[k]-camera[k])*rate;needs=true;}}if(len(sub(desired.target,camera.target))>.0002){camera.target=lerp(camera.target,desired.target,rate);needs=true;}for(let g of groups()){let target=getOffset(g);if(len(sub(target,g.offset))>.0002){g.offset=lerp(g.offset,target,rate);needs=true;}}if(needs){render();needs=false;}frameId=requestAnimationFrame(tick);}
+let originalUpdate=updateUI;updateUI=function(){originalUpdate();needs=true;};
+function destroy(){cancelAnimationFrame(frameId);}
+try{if(gl)initializeGL();else initializeSoft();resetCamera();camera={...desired,target:desired.target.slice()};applyLang();resize();requestAnimationFrame(tick);new ResizeObserver(()=>{needs=true;}).observe(stage);}catch(e){console.error(e);stage.classList.add('fail');stage.dataset.error=tr('error');applyLang();}
+window.StockFlowMachinery={version:'2.1.0-prototype',catalog:catalog.map(c=>({...c})),sources:SOURCES,assetId:'MCH-002',parts:Object.values(P).map(({id,ar,en,cat,pn,brand})=>({id,nameAr:ar,nameEn:en,category:cat,partNumber:pn,brand})),setMode,select,destroy};
+})();
+</script></body></html>
