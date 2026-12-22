@@ -2948,28 +2948,50 @@ function initSalesMonthlyTrend(){
   if(typeof IntersectionObserver==='undefined'){start();return;}
   const observer=new IntersectionObserver(entries=>{if(!entries.some(entry=>entry.isIntersecting))return;observer.disconnect();if(salesMonthlyObserver===observer)salesMonthlyObserver=null;start();},{threshold:.2});salesMonthlyObserver=observer;observer.observe(card);
 }
-function salesStatusCellCounts(rows){
-  const total=rows.reduce((sum,row)=>sum+row.list.length,0);
-  if(!total)return rows.map(()=>0);
-  const weights=rows.map((row,index)=>({index,exact:row.list.length/total*100,count:Math.floor(row.list.length/total*100)}));
-  const remainder=100-weights.reduce((sum,row)=>sum+row.count,0);
-  [...weights].sort((a,b)=>(b.exact-b.count)-(a.exact-a.count)||a.index-b.index).slice(0,remainder).forEach(row=>row.count++);
-  return weights.map(row=>row.count);
+function salesStatusDonutPaths(rows,flat=0,turn=0){
+  const total=rows.reduce((sum,row)=>sum+row.list.length,0),tau=Math.PI*2;
+  const scale=.62+.38*flat,depth=15*(1-flat),outer=120,inner=81.6;
+  const point=(r,a,drop=0)=>[160+r*Math.cos(a),120+r*Math.sin(a)*scale+drop];
+  const xy=p=>p.map(v=>Number(v.toFixed(3))).join(' ');
+  const band=(r,a,b)=>{const n=Math.max(2,Math.ceil((b-a)*24)),top=Array.from({length:n+1},(_,i)=>point(r,a+(b-a)*i/n)),bottom=top.map(p=>[p[0],p[1]+depth]).reverse();return 'M'+[...top,...bottom].map(xy).join('L')+'Z';};
+  let angle=-Math.PI/2+turn;
+  return rows.map(row=>{
+    const sweep=total?row.list.length/total*tau:0,a=angle+.02,b=angle+sweep-.02;angle+=sweep;
+    if(!sweep)return {top:'',walls:'',x:0,y:0};
+    const gap=Math.min(.02,sweep*.12),start=sweep<.08?angle-sweep+gap:a,end=sweep<.08?angle-gap:b,c=Math.min(.035,(end-start)/4),large=end-start-2*c>Math.PI?1:0;
+    const top=`M${xy(point(outer,start+c))}A${outer} ${outer*scale} 0 ${large} 1 ${xy(point(outer,end-c))}Q${xy(point(outer,end))} ${xy(point(outer-4,end))}L${xy(point(inner+4,end))}Q${xy(point(inner,end))} ${xy(point(inner,end-c))}A${inner} ${inner*scale} 0 ${large} 0 ${xy(point(inner,start+c))}Q${xy(point(inner,start))} ${xy(point(inner+4,start))}L${xy(point(outer-4,start))}Q${xy(point(outer,start))} ${xy(point(outer,start+c))}Z`;
+    const walls=[];
+    for(let k=Math.floor(start/tau)-1;k<=Math.ceil(end/tau);k++){
+      for(const [r,lo,hi] of [[outer,k*tau,k*tau+Math.PI],[inner,k*tau+Math.PI,(k+1)*tau]]){const l=Math.max(start,lo),h=Math.min(end,hi);if(h>l)walls.push(band(r,l,h));}
+    }
+    for(const at of [start,end])walls.push('M'+[point(inner,at),point(outer,at),point(outer,at,depth),point(inner,at,depth)].map(xy).join('L')+'Z');
+    const mid=(start+end)/2;return {top,walls:walls.join(''),x:Math.cos(mid)*7,y:Math.sin(mid)*7*scale};
+  });
 }
 function renderSalesStatusCard(rows,total){
-  const counts=salesStatusCellCounts(rows),cells=[];
-  counts.forEach((count,index)=>{for(let i=0;i<count;i++)cells.push(index);});
-  while(cells.length<100)cells.push(-1);
+  total=rows.reduce((sum,row)=>sum+row.list.length,0);
+  const paths=salesStatusDonutPaths(rows),data=rows.map(row=>({label:row.label,count:row.list.length,value:Number(row.value)||0}));
   const description=rows.map(row=>`${row.label}: ${row.list.length} (${Math.round(row.list.length/Math.max(1,total)*100)}%)`).join('، ');
-  return `<div class="sd-card sd-status-card"><div class="sd-waffle-header"><b>${lang==='en'?'Quotation status':'حالة العروض'}</b><span><strong>${total}</strong><small>${lang==='en'?'quotes':'عرض'}</small></span></div><div class="sd-waffle-grid" role="img" aria-label="${salesDashEsc(description)}">${cells.map((status,index)=>`<i aria-hidden="true" class="sd-waffle-cell${status<0?' empty':''}" style="--sd-cell-color:${status<0?'transparent':`var(--sd-status-${status})`};--sd-cell-delay:${Math.floor(index/10)*35+(index%10)*10}ms"></i>`).join('')}</div><div class="sd-waffle-legend">${rows.map((row,index)=>`<div class="sd-waffle-row"><i style="background:var(--sd-status-${index})"></i><span>${row.label}<small>${row.list.length} ${lang==='en'?'quotes':'عروض'} · ${salesDashCompact(row.value)} ${RYAL}</small></span><b>${Math.round(row.list.length/Math.max(1,total)*100)}%</b></div>`).join('')}</div></div>`;
+  return `<div class="sd-card sd-status-card" data-status-rows="${salesDashEsc(JSON.stringify(data))}"><div class="sd-donut-header"><b>${lang==='en'?'Quotation status':'حالة العروض'}</b><div class="sd-donut-switch" role="group" aria-label="${lang==='en'?'Chart view':'عرض الرسم'}"><button type="button" data-donut-view="3d" aria-pressed="true">3D</button><button type="button" data-donut-view="flat" aria-pressed="false">${lang==='en'?'Flat':'مسطح'}</button></div></div>
+    <div class="sd-donut-stage"><svg class="sd-donut-svg" viewBox="0 0 320 260" role="group" aria-label="${salesDashEsc(description)}"><ellipse class="sd-donut-empty" cx="160" cy="120" rx="100.8" ry="62.5" fill="none" stroke-width="38.4" ${total?'hidden':''}/>${paths.map((p,i)=>p.top?`<g class="sd-donut-slice" data-donut-slice="${i}" role="button" tabindex="0" aria-pressed="false" aria-label="${salesDashEsc(data[i].label+': '+data[i].count+' ('+Math.round(data[i].count/total*100)+'%)')}" style="--sd-slice-color:var(--sd-status-${i});--sd-slice-delay:${i*110}ms"><g class="sd-donut-arrival"><path class="sd-donut-wall" d="${p.walls}"/><path class="sd-donut-top" d="${p.top}"/></g></g>`:'').join('')}</svg><button class="sd-donut-center" type="button" aria-label="${lang==='en'?'Show all quotations':'عرض جميع العروض'}"><strong data-donut-count>${total}</strong><span data-donut-label>${lang==='en'?'Total quotes':'إجمالي العروض'}</span><small data-donut-value>${salesDashCompact(data.reduce((s,r)=>s+r.value,0))} ${RYAL}</small></button></div>
+    <div class="sd-donut-legend" role="group" aria-label="${lang==='en'?'Quotation statuses':'حالات العروض'}">${data.map((row,i)=>`<button type="button" data-donut-select="${i}" aria-pressed="false"><i style="background:var(--sd-status-${i})"></i><span>${salesDashEsc(row.label)}</span><b>${Math.round(row.count/Math.max(1,total)*100)}%</b></button>`).join('')}</div></div>`;
 }
 let salesStatusObserver=null;
 function initSalesStatusAnimation(){
   salesStatusObserver?.disconnect();salesStatusObserver=null;
   const card=document.querySelector('.sd-status-card');if(!card)return;
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  card.classList.add('sd-waffle-pending');
-  const reveal=()=>{if(card.isConnected)card.classList.add('sd-waffle-visible');};
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches,rows=JSON.parse(card.dataset.statusRows),geometryRows=rows.map(r=>({list:{length:r.count}})),total=rows.reduce((s,r)=>s+r.count,0);
+  const slices=[...card.querySelectorAll('[data-donut-slice]')],buttons=[...card.querySelectorAll('[data-donut-select]')],count=card.querySelector('[data-donut-count]'),label=card.querySelector('[data-donut-label]'),value=card.querySelector('[data-donut-value]');
+  let selected=-1,flat=0,viewToken=0,countToken=0;
+  const paint=(f,turn=0)=>{const paths=salesStatusDonutPaths(geometryRows,f,turn);slices.forEach(slice=>{const p=paths[Number(slice.dataset.donutSlice)];slice.querySelector('.sd-donut-top').setAttribute('d',p.top);slice.querySelector('.sd-donut-wall').setAttribute('d',p.walls);slice.style.transform=selected===Number(slice.dataset.donutSlice)?`translate(${p.x}px,${p.y}px)`:'';});const empty=card.querySelector('.sd-donut-empty');empty.setAttribute('ry',100.8*(.62+.38*f));};
+  const counter=target=>{const token=++countToken,from=Number(count.textContent.replace(/,/g,''))||0;if(reduced){count.textContent=target;return;}let start;const frame=t=>{if(token!==countToken||!card.isConnected)return;start??=t;const p=Math.min(1,(t-start)/650);count.textContent=Math.round(from+(target-from)*(1-Math.pow(1-p,3))).toLocaleString('en-US');if(p<1)requestAnimationFrame(frame);};requestAnimationFrame(frame);};
+  const select=index=>{selected=selected===index?-1:index;const row=rows[selected];card.classList.toggle('has-selection',selected>=0);slices.forEach(slice=>{const active=Number(slice.dataset.donutSlice)===selected;slice.classList.toggle('is-selected',active);slice.setAttribute('aria-pressed',String(active));});buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));label.textContent=row?row.label:(lang==='en'?'Total quotes':'إجمالي العروض');value.innerHTML=salesDashCompact(row?row.value:rows.reduce((s,r)=>s+r.value,0))+' '+RYAL;counter(row?row.count:total);paint(flat);};
+  slices.forEach(slice=>{slice.addEventListener('click',()=>select(Number(slice.dataset.donutSlice)));slice.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(Number(slice.dataset.donutSlice));}});});
+  buttons.forEach((button,i)=>button.addEventListener('click',()=>select(i)));card.querySelector('.sd-donut-center').addEventListener('click',()=>select(-1));card.addEventListener('keydown',e=>{if(e.key==='Escape')select(-1);});
+  card.querySelectorAll('[data-donut-view]').forEach(button=>button.addEventListener('click',()=>{const target=button.dataset.donutView==='flat'?1:0,from=flat,token=++viewToken;card.querySelectorAll('[data-donut-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(reduced){flat=target;paint(flat);return;}let start;const frame=t=>{if(token!==viewToken||!card.isConnected)return;start??=t;const p=Math.min(1,(t-start)/850),ease=1-Math.pow(1-p,3);flat=from+(target-from)*ease;paint(flat,Math.PI*2*ease);if(p<1)requestAnimationFrame(frame);else paint(flat);};requestAnimationFrame(frame);}));
+  if(reduced)return;
+  card.classList.add('sd-donut-pending');count.textContent='0';
+  const reveal=()=>{if(card.isConnected){card.classList.add('sd-donut-visible');counter(total);}};
   if(typeof IntersectionObserver==='undefined'){requestAnimationFrame(reveal);return;}
   const observer=new IntersectionObserver(entries=>{if(!entries.some(entry=>entry.isIntersecting))return;observer.disconnect();if(salesStatusObserver===observer)salesStatusObserver=null;reveal();},{threshold:.2});
   salesStatusObserver=observer;observer.observe(card);
@@ -7181,6 +7203,100 @@ function bindProjectPlanGrid(){
   planGrid.ondragover=e=>e.preventDefault();
 }
 
+let dashboardPhaseProjectId='';
+let dashboardPhaseZoom='month';
+function projectPhaseTimelineData(project){
+  const day=value=>{const iso=phaseDateToIso(value);return iso?Date.parse(iso+'T00:00:00Z')/86400000:null;};
+  const rows=(project?.phases||[]).map(ph=>{
+    const start=day(ph.start),end=day(ph.end);
+    return {phase:ph,start,end,scheduled:start!==null&&end!==null&&end>=start};
+  });
+  const dated=rows.filter(r=>r.scheduled);
+  const first=dated.length?Math.min(...dated.map(r=>r.start)):null;
+  const last=dated.length?Math.max(...dated.map(r=>r.end)):null;
+  const span=first===null?0:last-first+1;
+  return {rows,first,last,span};
+}
+function renderProjectPhaseTimeline(){
+  const en=lang==='en',L=STR[lang].projects;
+  const p=projects.find(p=>String(p.id)===dashboardPhaseProjectId)||projects.find(p=>p.status==='active')||projects[0];
+  if(p)dashboardPhaseProjectId=String(p.id);
+  const data=projectPhaseTimelineData(p);
+  const stamp=day=>new Intl.DateTimeFormat(en?'en-GB':'ar-SA-u-ca-gregory',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day*86400000));
+  const todayIso=new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0');
+  const today=Date.parse(todayIso+'T00:00:00Z')/86400000;
+  const todayPosition=data.span&&(today>=data.first&&today<=data.last)?((today-data.first+.5)/data.span*100):null;
+  const colors={completed:'var(--green)',inProgress:'var(--blue)',delayed:'var(--red)',notStarted:'var(--text-3)'};
+  const title=en?'Project phases':'مراحل المشروع';
+  const week=dashboardPhaseZoom==='week';
+  const trackWidth=week?Math.max(560,Math.min(18000,data.span*32)):560;
+  const dayWidth=week?trackWidth/Math.max(1,data.span):0;
+  const tickStep=week?Math.max(1,Math.ceil(data.span/400)):Math.max(1,Math.ceil(data.span/8));
+  const ticks=[];for(let d=0;d<data.span;d+=tickStep)ticks.push(d);
+  return `<section class="card project-phase-timeline" id="projectPhaseTimeline" aria-label="${title}">
+    <div class="card-head"><div><div class="card-title">${title}</div><div class="ppt-sub">${en?'Schedule and status of each phase':'الجدول الزمني وحالة كل مرحلة'}</div></div>
+      ${p?`<div class="ppt-tools"><select id="dashboardPhaseProject" aria-label="${en?'Select project':'اختيار المشروع'}">${projects.map(q=>`<option value="${escapeHtml(String(q.id))}" ${String(q.id)===String(p.id)?'selected':''}>${escapeHtml((en?q.name:q.nameAr)||q.name||q.id)} · ${escapeHtml(q.contractNo||q.id)}</option>`).join('')}</select><div class="ppt-zoom" role="group" aria-label="${en?'Timeline zoom':'مقياس الخط الزمني'}">${['week','month'].map(z=>`<button type="button" data-phase-zoom="${z}" aria-pressed="${dashboardPhaseZoom===z}">${z==='week'?(en?'Week':'أسبوع'):(en?'Month':'شهر')}</button>`).join('')}</div></div>`:''}
+    </div>
+    ${!p?`<div class="empty-state">${L.noData}</div>`:`<div class="ppt-meta"><span>${escapeHtml((en?p.client:p.clientAr)||p.client||'—')}</span><span>${data.span?stamp(data.first)+' — '+stamp(data.last):(en?'No scheduled phases':'لم تحدد تواريخ المراحل')}</span><button type="button" class="ppt-open" data-open-phase-project="${escapeHtml(String(p.id))}">${en?'Open phases':'فتح المراحل'} ↗</button></div>
+      ${!data.rows.length?`<div class="empty-state">${L.noPhases}</div>`:`<div class="ppt-scroll"><div class="ppt-grid" style="--ppt-track-min:${trackWidth}px;--ppt-column:${week?dayWidth+'px':100/Math.max(1,ticks.length)+'%'}">
+        <div class="ppt-axis-row"><div class="ppt-axis-label">${L.phase}</div><div class="ppt-axis" dir="ltr">${data.span?`<strong>${stamp(data.first)}</strong>`:''}${ticks.map(d=>`<span style="left:${(d+.5)/data.span*100}%" class="${data.first+d===today?'is-today':''}">${week?new Date((data.first+d)*86400000).getUTCDate():new Intl.DateTimeFormat(en?'en-GB':'ar-SA-u-ca-gregory',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date((data.first+d)*86400000))}</span>`).join('')}</div></div>
+        ${data.rows.map(({phase:ph,start,end,scheduled},i)=>{
+          const name=ph.name||getPhaseLabel(ph.id),status=getPhaseStatusLabel(ph.status)||L.phaseNotStarted;
+          const storedProgress=ph.progress!==''&&ph.progress!=null?Number(ph.progress):NaN;
+          const progress=Math.max(0,Math.min(100,Number.isFinite(storedProgress)?storedProgress:getPhaseProgressFromStatus(ph.status)||0));
+          const dates=scheduled?stamp(start)+' — '+stamp(end):en?'Dates missing or invalid':'التواريخ غير محددة أو غير صحيحة';
+          const groupStart=i===0||data.rows[i-1].phase.status!==ph.status;
+          let groupCount=0;for(let n=i;n<data.rows.length&&data.rows[n].phase.status===ph.status;n++)groupCount++;
+          const owner=String(ph.resp||'').trim(),initials=owner?owner.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase():'◇';
+          const notes=(en?ph.notes:ph.notesAr)||ph.notes||'';
+          return `${groupStart?`<div class="ppt-group"><div>${escapeHtml(status)}<span>${groupCount}</span></div><div class="ppt-group-line"><i></i></div></div>`:''}<div class="ppt-row"><div class="ppt-label"><span class="ppt-owner" title="${escapeHtml(owner||'—')}">${escapeHtml(initials)}</span><b title="${escapeHtml(name)}">${escapeHtml(name)}</b><i class="ppt-state" style="background:${colors[ph.status]||colors.notStarted}"></i></div><div class="ppt-track" dir="ltr">
+            ${todayPosition!==null?`<i class="ppt-today" style="left:${todayPosition}%" title="${en?'Today':'اليوم'}"></i>`:''}
+            ${scheduled?`<button type="button" class="ppt-bar" data-phase-tip="${i}" data-open-phase-project="${escapeHtml(String(p.id))}" style="left:${(start-data.first)/data.span*100}%;width:${(end-start+1)/data.span*100}%;--ppt-color:var(--blue);--ppt-delay:${Math.min(i,12)*45}ms" aria-label="${escapeHtml(name+' · '+status+' · '+progress+'% · '+dates)}"><span class="ppt-bar-fill" style="width:${progress}%"></span></button>`:`<span class="ppt-unscheduled">${dates}</span>`}
+          </div><template class="ppt-tip-template"><div class="ppt-tip-status">${escapeHtml(status)}</div><strong>${escapeHtml(name)}</strong><div class="ppt-tip-dates">${dates}${scheduled?' · '+(end-start+1)+' '+(en?'days':'يوم'):''}</div><div class="ppt-tip-progress"><span><i style="width:${progress}%"></i></span><b>${progress}%</b></div><div class="ppt-tip-owner">${en?'Responsible':'المسؤول'}: ${escapeHtml(owner||'—')}</div>${notes?`<p>${escapeHtml(notes)}</p>`:''}</template></div>`;
+        }).join('')}</div></div>`}
+      <div class="ppt-legend">${Object.keys(colors).map(s=>`<span><i style="background:${colors[s]}"></i>${getPhaseStatusLabel(s)}</span>`).join('')}${todayPosition!==null?`<span class="ppt-today-key">│ ${en?'Today':'اليوم'}</span>`:''}</div>`}
+  </section>`;
+}
+function hideProjectPhaseTooltip(){
+  document.getElementById('projectPhaseTooltip')?.remove();
+  document.querySelectorAll('.ppt-row.is-active').forEach(row=>row.classList.remove('is-active'));
+  document.querySelectorAll('[aria-describedby="projectPhaseTooltip"]').forEach(bar=>bar.removeAttribute('aria-describedby'));
+}
+function positionProjectPhaseTooltip(tip,x,y){
+  const rect=tip.getBoundingClientRect();
+  tip.style.left=Math.max(10,Math.min(x+14,window.innerWidth-rect.width-10))+'px';
+  tip.style.top=Math.max(10,y+18+rect.height>window.innerHeight?y-rect.height-12:y+18)+'px';
+}
+function mountProjectPhaseTimeline(){
+  const card=document.getElementById('projectPhaseTimeline');if(!card)return;
+  const redraw=()=>{hideProjectPhaseTooltip();card.outerHTML=renderProjectPhaseTimeline();mountProjectPhaseTimeline();};
+  card.querySelector('#dashboardPhaseProject')?.addEventListener('change',e=>{
+    dashboardPhaseProjectId=e.target.value;
+    redraw();
+  });
+  const show=(bar,event)=>{
+    hideProjectPhaseTooltip();
+    const row=bar.closest('.ppt-row'),template=row?.querySelector('.ppt-tip-template');if(!template)return;
+    const tip=document.createElement('div');tip.id='projectPhaseTooltip';tip.className='ppt-tooltip';tip.setAttribute('role','tooltip');tip.dir=lang==='en'?'ltr':'rtl';tip.innerHTML=template.innerHTML;
+    document.body.appendChild(tip);row.classList.add('is-active');bar.setAttribute('aria-describedby',tip.id);
+    const r=bar.getBoundingClientRect();positionProjectPhaseTooltip(tip,event?.clientX??r.left+r.width/2,event?.clientY??r.bottom);
+    document.addEventListener('scroll',hideProjectPhaseTooltip,{capture:true,once:true});window.addEventListener('resize',hideProjectPhaseTooltip,{once:true});
+  };
+  card.addEventListener('pointerover',e=>{const bar=e.target.closest('[data-phase-tip]');if(bar&&!bar.contains(e.relatedTarget))show(bar,e);});
+  card.addEventListener('pointermove',e=>{const tip=document.getElementById('projectPhaseTooltip');if(tip&&e.target.closest('[data-phase-tip]'))positionProjectPhaseTooltip(tip,e.clientX,e.clientY);});
+  card.addEventListener('pointerout',e=>{const bar=e.target.closest('[data-phase-tip]');if(bar&&!bar.contains(e.relatedTarget))hideProjectPhaseTooltip();});
+  card.addEventListener('focusin',e=>{const bar=e.target.closest('[data-phase-tip]');if(bar)requestAnimationFrame(()=>{if(document.activeElement===bar&&card.isConnected&&!document.getElementById('projDetailOverlay'))show(bar);});});
+  card.addEventListener('focusout',hideProjectPhaseTooltip);
+  card.addEventListener('keydown',e=>{if(e.key==='Escape')hideProjectPhaseTooltip();});
+  card.addEventListener('click',e=>{
+    const zoom=e.target.closest('[data-phase-zoom]');
+    if(zoom){dashboardPhaseZoom=zoom.dataset.phaseZoom==='week'?'week':'month';redraw();return;}
+    const button=e.target.closest('[data-open-phase-project]');if(!button)return;
+    hideProjectPhaseTooltip();
+    const idx=projects.findIndex(p=>String(p.id)===button.dataset.openPhaseProject);if(idx<0)return;
+    openProjectDetail(idx,'phases');
+  });
+}
 function renderProjectsDashboard(){
   const L = STR[lang].projects;
   const active = projects.filter(p=>p.status==='active');
@@ -7197,6 +7313,7 @@ function renderProjectsDashboard(){
     ${statCard(ICONS.dollar,'var(--blue)','var(--blue-soft)',L.totalProjectsValue,'SAR '+totalVal.toLocaleString('en',{minimumFractionDigits:0}),'',true)}
     ${statCard(ICONS.dollar,'var(--green)','var(--green-soft)',lang==='en'?'Total collected':'إجمالي المبالغ المحصلة','SAR '+totalCollected.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2}),'',true)}
   </div>
+  ${renderProjectPhaseTimeline()}
   <div class="row-2 proj-dash-row" style="grid-template-columns:1.5fr 1fr;">
     <div class="card"><div class="card-head"><div class="card-title">${L.upcomingDeadlines}</div></div>
       ${(active.length ? [...active].sort((a,b)=>calcEndDate(a.startDate,a.duration)>calcEndDate(b.startDate,b.duration)?1:-1).slice(0,5) : []).length ? `<table><thead><tr><th>${lang==='en'?'Project':'المشروع'}</th><th>${lang==='en'?'End Date':'النهاية'}</th><th>${L.progress}</th><th>${lang==='en'?'Left':'متبقي'}</th></tr></thead><tbody>${active.sort((a,b)=>calcEndDate(a.startDate,a.duration)>calcEndDate(b.startDate,b.duration)?1:-1).slice(0,5).map(p=>{
@@ -7303,7 +7420,7 @@ function renderProjectsList(){
 }
 
 /* ── Project Detail ── */
-function openProjectDetail(idx){
+function openProjectDetail(idx,initialTab='info'){
   const p = projects[idx]; if(!p) return;
   currentProjectIdx = idx;
   const projectId = String(p.id);
@@ -7311,7 +7428,7 @@ function openProjectDetail(idx){
   const L = STR[lang].projects;
   const end = calcEndDate(p.startDate, p.duration);
   const remain = calcDaysRemaining(end);
-  let detailTab = 'info';
+  let detailTab = initialTab==='phases'?'phases':'info';
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay show';
   overlay.id = 'projDetailOverlay';
@@ -7339,7 +7456,7 @@ function openProjectDetail(idx){
       </div>
       <div style="padding:20px 28px;">
         <div class="report-tabs" style="margin-bottom:16px;gap:4px;">${tabs.map(t => `<span class="report-tab${detailTab===t.key?' active':''}" data-dtab="${t.key}" style="font-size:11.5px;padding:7px 12px;">${t.label}</span>`).join('')}</div>
-        <div id="projDetailBody">${renderProjInfoTab(p, L, end, remain, idx)}</div>
+        <div id="projDetailBody">${detailTab==='phases'?renderProjPhasesTab(p,idx,L):renderProjInfoTab(p, L, end, remain, idx)}</div>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -10658,6 +10775,7 @@ function buildNav(){
 }
 
 function navigate(page, opts){
+  hideProjectPhaseTooltip();
   if(machineryCleanup){machineryCleanup();machineryCleanup=null;}
   if(!canAccessPage(page)) page = 'dashboard';
   currentPage = page;
@@ -10869,6 +10987,7 @@ function postRenderHooks(page){
   }
   
   if(page==='projects'){
+    mountProjectPhaseTimeline();
     wireSelFields();
     bindSelDismiss();
     bindProjectNavigation();
