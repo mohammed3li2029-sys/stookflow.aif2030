@@ -2949,26 +2949,59 @@ function initSalesMonthlyTrend(){
   const observer=new IntersectionObserver(entries=>{if(!entries.some(entry=>entry.isIntersecting))return;observer.disconnect();if(salesMonthlyObserver===observer)salesMonthlyObserver=null;start();},{threshold:.2});salesMonthlyObserver=observer;observer.observe(card);
 }
 function salesStatusDonutPaths(rows,flat=0,turn=0){
-  const total=rows.reduce((sum,row)=>sum+row.list.length,0),tau=Math.PI*2;
-  const scale=.59+.41*flat,depth=15*(1-flat),outer=120,inner=81.6;
-  const point=(r,a,drop=0)=>[160+r*Math.cos(a),120+r*Math.sin(a)*scale+drop];
-  const xy=p=>p.map(v=>Number(v.toFixed(3))).join(' ');
-  // Overlapping side faces must wind in the same direction, or SVG's
-  // nonzero fill rule can subtract their overlap and expose a hollow corner.
-  const face=points=>{const area=points.reduce((sum,p,i)=>{const next=points[(i+1)%points.length];return sum+p[0]*next[1]-next[0]*p[1];},0);return 'M'+(area<0?[...points].reverse():points).map(xy).join('L')+'Z';};
-  const band=(r,a,b)=>{const n=Math.max(2,Math.ceil((b-a)*24)),top=Array.from({length:n+1},(_,i)=>point(r,a+(b-a)*i/n)),bottom=top.map(p=>[p[0],p[1]+depth]).reverse();return face([...top,...bottom]);};
-  let angle=-Math.PI/2+turn;
-  return rows.map(row=>{
-    const sweep=total?row.list.length/total*tau:0,a=angle+.02,b=angle+sweep-.02;angle+=sweep;
-    if(!sweep)return {top:'',walls:'',x:0,y:0};
-    const gap=Math.min(.02,sweep*.12),start=sweep<.08?angle-sweep+gap:a,end=sweep<.08?angle-gap:b,c=Math.min(.035,(end-start)/4),large=end-start-2*c>Math.PI?1:0;
-    const top=`M${xy(point(outer,start+c))}A${outer} ${outer*scale} 0 ${large} 1 ${xy(point(outer,end-c))}Q${xy(point(outer,end))} ${xy(point(outer-4,end))}L${xy(point(inner+4,end))}Q${xy(point(inner,end))} ${xy(point(inner,end-c))}A${inner} ${inner*scale} 0 ${large} 0 ${xy(point(inner,start+c))}Q${xy(point(inner,start))} ${xy(point(inner+4,start))}L${xy(point(outer-4,start))}Q${xy(point(outer,start))} ${xy(point(outer,start+c))}Z`;
-    const walls=[];
-    for(let k=Math.floor(start/tau)-1;k<=Math.ceil(end/tau);k++){
-      for(const [r,lo,hi] of [[outer,k*tau,k*tau+Math.PI],[inner,k*tau+Math.PI,(k+1)*tau]]){const l=Math.max(start,lo),h=Math.min(end,hi);if(h>l)walls.push(band(r,l,h));}
+  const total = rows.reduce((sum, row) => sum + row.list.length, 0);
+  const scale = .6 + .4 * flat, depth = 15 * (1 - flat);
+  const outer = 130, inner = 88.4;
+  const point = (r, a) => [160 + r*Math.cos(a), 120 + r*Math.sin(a)*scale];
+  const polygon = points => 'M' + points.map(p => p.map(n => Number(n.toFixed(3))).join(' ')).join('L') + 'Z';
+  let angle = turn - Math.PI/2;
+  return rows.map(row => {
+    if (!row.list.length) return {top:'', walls:'', x:0, y:0};
+    const sweep = 2*Math.PI*row.list.length/total;
+    const gap = Math.min(.018, sweep*.12);
+    const start = angle + gap, end = angle + sweep - gap;
+    angle += sweep;
+    const corner = Math.min(9, inner*(end-start)/4);
+    const outline = [];
+    function arc(r, from, to) {
+      const steps = Math.max(1, Math.ceil(Math.abs(to-from)*24));
+      for (let i=0; i<=steps; i++) outline.push(point(r, from+(to-from)*i/steps));
     }
-    for(const at of [start,end])walls.push(face([point(inner,at),point(outer,at),point(outer,at,depth),point(inner,at,depth)]));
-    const mid=(start+end)/2;return {top,walls:walls.join(''),x:Math.cos(mid)*7,y:Math.sin(mid)*7*scale};
+    function round(control, finish) {
+      const begin = outline[outline.length-1];
+      for (let i=1; i<=6; i++) {
+        const t=i/6, u=1-t;
+        outline.push(begin.map((v,k) => u*u*v + 2*t*u*control[k] + t*t*finish[k]));
+      }
+    }
+    arc(outer,start+corner/outer,end-corner/outer);
+    round(point(outer,end),point(outer-corner,end));
+    outline.push(point(inner+corner,end));
+    round(point(inner,end),point(inner,end-corner/inner));
+    arc(inner,end-corner/inner,start+corner/inner);
+    round(point(inner,start),point(inner+corner,start));
+    outline.push(point(outer-corner,start));
+    round(point(outer,start),outline[0]);
+
+    // Form each visible side from the very same rounded edge as the top.
+    const walls = [];
+    let edge = [];
+    function finishEdge() {
+      if (!edge.length) return;
+      const lower = edge.map(([x,y]) => [x,y+depth]);
+      walls.push(polygon([...edge.reverse(), ...lower]));
+      edge = [];
+    }
+    for (let i=1; depth && i<outline.length; i++) {
+      const previous = outline[i-1], next = outline[i];
+      if (next[0] < previous[0]) {
+        if (!edge.length) edge.push(previous);
+        edge.push(next);
+      } else finishEdge();
+    }
+    finishEdge();
+    const middle = (start+end)/2;
+    return {top:polygon(outline),walls:walls.join(''),x:7*Math.cos(middle),y:7*Math.sin(middle)*scale};
   });
 }
 let salesStatusColour=false;
@@ -2977,7 +3010,7 @@ function renderSalesStatusCard(rows,total){
   const paths=salesStatusDonutPaths(rows),data=rows.map(row=>({label:row.label,count:row.list.length,value:Number(row.value)||0}));
   const description=rows.map(row=>`${row.label}: ${row.list.length} (${Math.round(row.list.length/Math.max(1,total)*100)}%)`).join('، ');
   return `<div class="sd-card sd-status-card${salesStatusColour?' is-colour':''}" data-status-rows="${salesDashEsc(JSON.stringify(data))}"><div class="sd-donut-header"><b>${lang==='en'?'Quotation status':'حالة العروض'}</b><div class="sd-donut-switch" role="group" aria-label="${lang==='en'?'Chart view':'عرض الرسم'}"><button type="button" data-donut-view="3d" aria-pressed="true">3D</button><button type="button" data-donut-view="flat" aria-pressed="false">${lang==='en'?'Flat':'مسطح'}</button><button type="button" class="sd-donut-colour" data-donut-colour aria-pressed="${salesStatusColour}" aria-label="${lang==='en'?'Colour chart':'تلوين الرسم'}"><i aria-hidden="true"></i>${lang==='en'?'Colour':'ألوان'}</button></div></div>
-    <div class="sd-donut-stage"><svg class="sd-donut-svg" viewBox="0 0 320 260" role="group" aria-label="${salesDashEsc(description)}"><ellipse class="sd-donut-empty" cx="160" cy="120" rx="100.8" ry="59.472" fill="none" stroke-width="38.4" ${total?'hidden':''}/>${paths.map((p,i)=>p.top?`<g class="sd-donut-slice" data-donut-slice="${i}" role="button" tabindex="0" aria-pressed="false" aria-label="${salesDashEsc(data[i].label+': '+data[i].count+' ('+Math.round(data[i].count/total*100)+'%)')}" style="--sd-slice-color:var(--sd-status-${i});--sd-slice-delay:${i*110}ms"><g class="sd-donut-arrival"><path class="sd-donut-wall" d="${p.walls}"/><path class="sd-donut-top" d="${p.top}"/></g></g>`:'').join('')}</svg><button class="sd-donut-center" type="button" aria-label="${lang==='en'?'Show all quotations':'عرض جميع العروض'}"><strong data-donut-count>${total}</strong><span data-donut-label>${lang==='en'?'Total quotes':'إجمالي العروض'}</span><small data-donut-value>${salesDashCompact(data.reduce((s,r)=>s+r.value,0))} ${RYAL}</small></button></div>
+    <div class="sd-donut-stage"><svg class="sd-donut-svg" viewBox="0 0 320 260" role="group" aria-label="${salesDashEsc(description)}"><ellipse class="sd-donut-empty" cx="160" cy="120" rx="109.2" ry="65.52" fill="none" stroke-width="41.6" ${total?'hidden':''}/>${paths.map((p,i)=>p.top?`<g class="sd-donut-slice" data-donut-slice="${i}" role="button" tabindex="0" aria-pressed="false" aria-label="${salesDashEsc(data[i].label+': '+data[i].count+' ('+Math.round(data[i].count/total*100)+'%)')}" style="--sd-slice-color:var(--sd-status-${i});--sd-slice-delay:${i*110}ms"><g class="sd-donut-arrival"><path class="sd-donut-wall" d="${p.walls}"/><path class="sd-donut-top" d="${p.top}"/></g></g>`:'').join('')}</svg><button class="sd-donut-center" type="button" aria-label="${lang==='en'?'Show all quotations':'عرض جميع العروض'}"><strong data-donut-count>${total}</strong><span data-donut-label>${lang==='en'?'Total quotes':'إجمالي العروض'}</span><small data-donut-value>${salesDashCompact(data.reduce((s,r)=>s+r.value,0))} ${RYAL}</small></button></div>
     <div class="sd-donut-legend" role="group" aria-label="${lang==='en'?'Quotation statuses':'حالات العروض'}">${data.map((row,i)=>`<button type="button" data-donut-select="${i}" aria-pressed="false"><i style="background:var(--sd-status-${i})"></i><span>${salesDashEsc(row.label)}</span><b>${Math.round(row.count/Math.max(1,total)*100)}%</b></button>`).join('')}</div></div>`;
 }
 let salesStatusObserver=null;
@@ -2989,7 +3022,7 @@ function initSalesStatusAnimation(){
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches,rows=JSON.parse(card.dataset.statusRows),geometryRows=rows.map(r=>({list:{length:r.count}})),total=rows.reduce((s,r)=>s+r.count,0);
   const slices=[...card.querySelectorAll('[data-donut-slice]')],buttons=[...card.querySelectorAll('[data-donut-select]')],count=card.querySelector('[data-donut-count]'),label=card.querySelector('[data-donut-label]'),value=card.querySelector('[data-donut-value]');
   let selected=-1,flat=0,viewToken=0,countToken=0;
-  const paint=(f,turn=0)=>{const paths=salesStatusDonutPaths(geometryRows,f,turn);slices.forEach(slice=>{const p=paths[Number(slice.dataset.donutSlice)];slice.querySelector('.sd-donut-top').setAttribute('d',p.top);slice.querySelector('.sd-donut-wall').setAttribute('d',p.walls);slice.style.transform=selected===Number(slice.dataset.donutSlice)?`translate(${p.x}px,${p.y}px)`:'';});const empty=card.querySelector('.sd-donut-empty');empty.setAttribute('ry',100.8*(.59+.41*f));};
+  const paint=(f,turn=0)=>{const paths=salesStatusDonutPaths(geometryRows,f,turn);slices.forEach(slice=>{const p=paths[Number(slice.dataset.donutSlice)];slice.querySelector('.sd-donut-top').setAttribute('d',p.top);slice.querySelector('.sd-donut-wall').setAttribute('d',p.walls);slice.style.transform=selected===Number(slice.dataset.donutSlice)?`translate(${p.x}px,${p.y}px)`:'';});const empty=card.querySelector('.sd-donut-empty');empty.setAttribute('ry',109.2*(.6+.4*f));};
   const counter=target=>{const token=++countToken,from=Number(count.textContent.replace(/,/g,''))||0;if(reduced){count.textContent=target;return;}let start;const frame=t=>{if(token!==countToken||!card.isConnected)return;start??=t;const p=Math.min(1,(t-start)/650);count.textContent=Math.round(from+(target-from)*(1-Math.pow(1-p,3))).toLocaleString('en-US');if(p<1)requestAnimationFrame(frame);};requestAnimationFrame(frame);};
   const select=index=>{selected=selected===index?-1:index;const row=rows[selected];card.classList.toggle('has-selection',selected>=0);slices.forEach(slice=>{const active=Number(slice.dataset.donutSlice)===selected;slice.classList.toggle('is-selected',active);slice.setAttribute('aria-pressed',String(active));});buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));label.textContent=row?row.label:(lang==='en'?'Total quotes':'إجمالي العروض');value.innerHTML=salesDashCompact(row?row.value:rows.reduce((s,r)=>s+r.value,0))+' '+RYAL;counter(row?row.count:total);paint(flat);};
   slices.forEach(slice=>{slice.addEventListener('click',()=>select(Number(slice.dataset.donutSlice)));slice.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(Number(slice.dataset.donutSlice));}});});
