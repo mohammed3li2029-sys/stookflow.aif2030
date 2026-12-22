@@ -5865,6 +5865,25 @@ function renderPurchasing(){
    PAGE RENDER: ISSUES / WITHDRAWALS / CONSUMPTION
 =================================================================== */
 let reqSearchValue='';
+function bindIssueSearch(input){
+  let timer;
+  const refresh=()=>{
+    if(!input.isConnected||currentPage!=='issues')return;
+    const focused=document.activeElement===input;
+    const start=input.selectionStart,end=input.selectionEnd,direction=input.selectionDirection;
+    navigate('issues',{quiet:true});
+    if(focused){
+      const next=document.getElementById('reqSearch');
+      if(next){next.focus({preventScroll:true});next.setSelectionRange(start,end,direction);}
+    }
+  };
+  input.oninput=event=>{
+    reqSearchValue=input.value;
+    clearTimeout(timer);
+    if(!event?.isComposing)timer=setTimeout(refresh,250);
+  };
+  input.oncompositionend=()=>input.oninput();
+}
 function issueSearchText(value){
   return String(value??'').normalize('NFKC').replace(/[٠-٩۰-۹]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.includes(d)?'٠١٢٣٤٥٦٧٨٩'.indexOf(d):'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).toLowerCase().replace(/[\s\u200e\u200f\u061c]+/g,' ').trim();
 }
@@ -11141,10 +11160,7 @@ function postRenderHooks(page){
     document.getElementById('newIssueBtn').addEventListener('click', ()=>openIssueModal(null));
     bindSharedDateRangePicker(()=>navigate('issues'));
     const reqSearch=document.getElementById('reqSearch');
-    if(reqSearch){
-      let searchTimer;
-      reqSearch.oninput=()=>{reqSearchValue=reqSearch.value;clearTimeout(searchTimer);searchTimer=setTimeout(()=>navigate('issues',{quiet:true}),250);};
-    }
+    if(reqSearch)bindIssueSearch(reqSearch);
     document.querySelectorAll('[data-action="viewreq"]').forEach(b=>b.addEventListener('click',()=>viewIssue(parseInt(b.dataset.idx))));
     document.querySelectorAll('[data-action="editreq"]').forEach(b=>b.addEventListener('click',()=>openIssueModal(parseInt(b.dataset.idx))));
     liquidSortBind('reqSort', LSORT.req, v=>{
