@@ -2953,7 +2953,10 @@ function salesStatusDonutPaths(rows,flat=0,turn=0){
   const scale=.59+.41*flat,depth=15*(1-flat),outer=120,inner=81.6;
   const point=(r,a,drop=0)=>[160+r*Math.cos(a),120+r*Math.sin(a)*scale+drop];
   const xy=p=>p.map(v=>Number(v.toFixed(3))).join(' ');
-  const band=(r,a,b)=>{const n=Math.max(2,Math.ceil((b-a)*24)),top=Array.from({length:n+1},(_,i)=>point(r,a+(b-a)*i/n)),bottom=top.map(p=>[p[0],p[1]+depth]).reverse();return 'M'+[...top,...bottom].map(xy).join('L')+'Z';};
+  // Overlapping side faces must wind in the same direction, or SVG's
+  // nonzero fill rule can subtract their overlap and expose a hollow corner.
+  const face=points=>{const area=points.reduce((sum,p,i)=>{const next=points[(i+1)%points.length];return sum+p[0]*next[1]-next[0]*p[1];},0);return 'M'+(area<0?[...points].reverse():points).map(xy).join('L')+'Z';};
+  const band=(r,a,b)=>{const n=Math.max(2,Math.ceil((b-a)*24)),top=Array.from({length:n+1},(_,i)=>point(r,a+(b-a)*i/n)),bottom=top.map(p=>[p[0],p[1]+depth]).reverse();return face([...top,...bottom]);};
   let angle=-Math.PI/2+turn;
   return rows.map(row=>{
     const sweep=total?row.list.length/total*tau:0,a=angle+.02,b=angle+sweep-.02;angle+=sweep;
@@ -2964,7 +2967,7 @@ function salesStatusDonutPaths(rows,flat=0,turn=0){
     for(let k=Math.floor(start/tau)-1;k<=Math.ceil(end/tau);k++){
       for(const [r,lo,hi] of [[outer,k*tau,k*tau+Math.PI],[inner,k*tau+Math.PI,(k+1)*tau]]){const l=Math.max(start,lo),h=Math.min(end,hi);if(h>l)walls.push(band(r,l,h));}
     }
-    for(const at of [start,end])walls.push('M'+[point(inner,at),point(outer,at),point(outer,at,depth),point(inner,at,depth)].map(xy).join('L')+'Z');
+    for(const at of [start,end])walls.push(face([point(inner,at),point(outer,at),point(outer,at,depth),point(inner,at,depth)]));
     const mid=(start+end)/2;return {top,walls:walls.join(''),x:Math.cos(mid)*7,y:Math.sin(mid)*7*scale};
   });
 }

@@ -13,6 +13,12 @@ test('donut uses real proportions, supports zero and tiny categories, and safely
  const empty=ctx.renderSalesStatusCard(rows([0,0,0]),0);assert.doesNotMatch(empty,/NaN|Infinity|class="sd-donut-slice"/);assert.match(empty,/data-donut-count>0</);
  const unsafe=rows([1,0,0]);unsafe[0].label='<unsafe>';assert.match(ctx.renderSalesStatusCard(unsafe,1),/&lt;unsafe>/);
 });
+test('side faces keep a consistent winding so overlapping corners stay filled throughout rotation',()=>{
+ const ctx=context();for(const turn of [0,.4,1.6,3.2,5.8])for(const flat of [0,.5])for(const shape of ctx.salesStatusDonutPaths(rows([46,32,22]),flat,turn)){
+  const faces=shape.walls.match(/M[^Z]+Z/g)||[];assert.ok(faces.length);
+  for(const face of faces){const points=face.slice(1,-1).split('L').map(p=>p.split(' ').map(Number));const area=points.reduce((s,p,i)=>{const n=points[(i+1)%points.length];return s+p[0]*n[1]-n[0]*p[1];},0);assert.ok(area>=-.01,'a reversed face would cut a hole in overlapping sides');}
+ }
+});
 function fixture(reduced=false){
  const frames=[];let observer;const make=dataset=>({dataset:dataset||{},textContent:'',style:{},attrs:{},events:{},classList:{values:new Set(),add(v){this.values.add(v);},toggle(v,on){on?this.values.add(v):this.values.delete(v);}},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,fn){this.events[k]=fn;}});
  const items=rows([2,1,0]),buttons=items.map((_,i)=>make({donutSelect:String(i)})),views=['3d','flat'].map(v=>make({donutView:v}));
