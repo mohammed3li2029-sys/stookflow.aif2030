@@ -7745,9 +7745,97 @@ function refreshProjectPhases(projectRef){
   const body=overlay.querySelector('#projDetailBody');
   if(body) body.innerHTML=renderProjPhasesTab(p,idx,STR[lang].projects);
 }
+function moveProjectPhase(projectRef, phaseRef, targetRef, after){
+  const idx=projectIndexForRef(projectRef), project=projects[idx];
+  if(!project)return;
+  const source=phaseIndexForRef(project,phaseRef), target=phaseIndexForRef(project,targetRef);
+  if(source<0||target<0||source===target)return;
+  let destination=target+(after?1:0);
+  if(source<destination)destination--;
+  if(source===destination)return;
+  const [phase]=project.phases.splice(source,1);
+  project.phases.splice(destination,0,phase);
+  syncCurrentProject(idx);
+  refreshProjectPhases(String(project.id));
+}
+function phaseReorderKey(event,projectRef,phaseRef){
+  if(!['ArrowUp','ArrowDown'].includes(event.key))return;
+  event.preventDefault();
+  const project=projects[projectIndexForRef(projectRef)];
+  if(!project)return;
+  const index=phaseIndexForRef(project,phaseRef), next=index+(event.key==='ArrowUp'?-1:1);
+  if(index<0||next<0||next>=project.phases.length)return;
+  const target=project.phases[next];
+  moveProjectPhase(projectRef,phaseRef,target.id==null?next:String(target.id),next>index);
+  document.getElementById('projDetailBody')?.querySelectorAll('.phase-drag-handle')[next]?.focus({preventScroll:true});
+}
+function startPhaseReorder(event,projectRef,phaseRef){
+  if(event.button!==0)return;
+  event.preventDefault();
+  const handle=event.currentTarget,row=handle.closest('tr'),table=row.closest('tbody');
+  const project=projects[projectIndexForRef(projectRef)];
+  const source=project?.phases?.[phaseIndexForRef(project,phaseRef)];
+  if(!source)return;
+  const startY=event.clientY, startX=event.clientX;
+  const rows=Array.from(table.rows);
+  const bounds=rows.map(item=>item.getBoundingClientRect());
+  const sourcePosition=rows.indexOf(row), sourceBounds=bounds[sourcePosition];
+  const phaseSnapshot=project.phases.slice();
+  let dragging=false,destination=sourcePosition;
+  const preview=document.createElement('div');
+  preview.className='phase-row-preview table-card';
+  preview.dir=lang==='en'?'ltr':'rtl';
+  preview.setAttribute('aria-hidden','true');
+  preview.style.width=sourceBounds.width+'px';
+  const previewTable=document.createElement('table'),previewBody=document.createElement('tbody');
+  const clone=row.cloneNode(true);
+  clone.removeAttribute('data-phase-position');
+  Array.from(clone.cells).forEach((cell,index)=>{
+    cell.style.width=row.cells[index].getBoundingClientRect().width+'px';
+  });
+  const originalFields=row.querySelectorAll('input,select,textarea');
+  clone.querySelectorAll('input,select,textarea').forEach((field,index)=>{field.value=originalFields[index].value;field.tabIndex=-1;});
+  clone.querySelectorAll('[id]').forEach(element=>element.removeAttribute('id'));
+  previewBody.appendChild(clone);previewTable.appendChild(previewBody);preview.appendChild(previewTable);
+  const move=e=>{
+    if(e.pointerId!==event.pointerId)return;
+    if(!dragging&&Math.abs(e.clientY-startY)<5)return;
+    if(!dragging){
+      document.body.appendChild(preview);handle.setAttribute('aria-pressed','true');
+      table.classList.add('phase-reordering');row.classList.add('phase-lifted');
+    }
+    dragging=true;
+    preview.style.left=(sourceBounds.left+e.clientX-startX)+'px';
+    preview.style.top=(sourceBounds.top+e.clientY-startY)+'px';
+    destination=bounds.reduce((position,rect,index)=>position+(index!==sourcePosition&&e.clientY>rect.top+rect.height/2?1:0),0);
+    rows.forEach((item,index)=>{
+      let offset=0;
+      if(index>sourcePosition&&index<=destination)offset=-sourceBounds.height;
+      if(index<sourcePosition&&index>=destination)offset=sourceBounds.height;
+      if(index===sourcePosition)offset=bounds[destination].top-sourceBounds.top;
+      item.style.transform='translateY('+offset+'px)';
+    });
+  };
+  const finish=e=>{
+    if(e.pointerId!==event.pointerId)return;
+    for(const [type,handler] of [['pointermove',move],['pointerup',finish],['pointercancel',finish],['lostpointercapture',finish]])handle.removeEventListener(type,handler);
+    row.classList.remove('phase-lifted');table.classList.remove('phase-reordering');
+    rows.forEach(item=>item.style.removeProperty('transform'));
+    preview.remove();handle.removeAttribute('aria-pressed');
+    if(e.type!=='pointerup'||!dragging||destination===sourcePosition||!table.isConnected)return;
+    const live=projects[projectIndexForRef(projectRef)];
+    if(!live||phaseSnapshot.some((phase,index)=>live.phases?.[index]!==phase)||live.phases.length!==phaseSnapshot.length)return;
+    const targetPhase=phaseSnapshot[destination];
+    moveProjectPhase(projectRef,source.id==null?sourcePosition:String(source.id),targetPhase.id==null?destination:String(targetPhase.id),destination>sourcePosition);
+  };
+  handle.setPointerCapture(event.pointerId);
+  handle.addEventListener('pointermove',move);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(type,finish);
+}
 function renderProjPhasesTab(p, idx, L){
   const projectRef=escapeHtml(JSON.stringify(String(p.id)));
-  return `<div class="table-card"><table><thead><tr><th>${L.phase}</th><th>${L.startDatePhase}</th><th>${L.endDatePhase}</th><th>${L.responsible}</th><th>${L.progress}</th><th>${L.phaseStatus}</th><th>${lang==='en'?'Notes':'ملاحظات'}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${p.phases.map((ph, pi) => `<tr style="${ph.status==='inProgress'?'background:var(--blue-soft);':''}">
+  return `<div class="table-card"><table><thead><tr><th class="phase-order-column">${lang==='en'?'Order':'الترتيب'}</th><th>${L.phase}</th><th>${L.startDatePhase}</th><th>${L.endDatePhase}</th><th>${L.responsible}</th><th>${L.progress}</th><th>${L.phaseStatus}</th><th>${lang==='en'?'Notes':'ملاحظات'}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${p.phases.map((ph, pi) => `<tr data-phase-position="${pi}" style="${ph.status==='inProgress'?'background:var(--blue-soft);':''}">
+    <td class="phase-order-column"><button type="button" class="phase-drag-handle" aria-label="${lang==='en'?'Reorder phase':'ترتيب المرحلة'} ${pi+1}" title="${lang==='en'?'Drag or use arrow keys to reorder':'اسحب أو استخدم الأسهم لترتيب المرحلة'}" onpointerdown="startPhaseReorder(event,${projectRef},${phaseHandlerRef(ph,pi)})" onkeydown="phaseReorderKey(event,${projectRef},${phaseHandlerRef(ph,pi)})"><span aria-hidden="true">⠿</span><span class="phase-order-number">${pi+1}</span></button></td>
     <td><input class="phase-inline" value="${escapeHtml(ph.name||getPhaseLabel(ph.id))}" placeholder="${lang==='en'?'Phase Name':'اسم المرحلة'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'name',this.value)" style="font-weight:700;max-width:120px;width:80px;"></td>
     <td>${phaseDateField(idx,pi,'start',ph.start)}</td>
     <td>${phaseDateField(idx,pi,'end',ph.end)}</td>

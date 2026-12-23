@@ -9,7 +9,7 @@ function functionSource(name){
   assert.notEqual(start,-1,`Missing ${name}`);
   return source.slice(start,source.indexOf('\n}',start)+2);
 }
-const names=['projectIndexForRef','phaseIndexForRef','phaseHandlerRef','refreshProjectPhases','renderProjPhasesTab','showAddPhaseModal','saveNewPhase','getPhaseProgressFromStatus','formatPhaseDate','calendarIcon','phaseDateField','standalonePhaseDateField','applyPhaseDatePicker','phaseDateToIso','updatePhaseDateField','updatePhaseField','deletePhase','savePhases','silentReplace','syncCurrentProject'];
+const names=['moveProjectPhase','projectIndexForRef','phaseIndexForRef','phaseHandlerRef','refreshProjectPhases','renderProjPhasesTab','showAddPhaseModal','saveNewPhase','getPhaseProgressFromStatus','formatPhaseDate','calendarIcon','phaseDateField','standalonePhaseDateField','applyPhaseDatePicker','phaseDateToIso','updatePhaseDateField','updatePhaseField','deletePhase','savePhases','silentReplace','syncCurrentProject'];
 const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const decode=value=>value.replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 function project(id){return {id,phases:[{id:'P1',name:'One',notes:'',status:'notStarted'},{id:'P2',name:'Two',notes:'',status:'completed'}],progress:0};}
@@ -81,4 +81,38 @@ test('saving one project cannot replace another project window or a different ta
   assert.equal(f.success[0].callback,undefined);
   f.overlay.dataset.projectId='A';f.overlay.tab='docs';f.body.innerHTML='Documents';
   f.context.savePhases('A');assert.equal(f.body.innerHTML,'Documents');
+});
+
+test('phase order moves to first, middle and last and persists only the intended project',()=>{
+  const f=fixture(),p=f.context.projects[0];
+  p.phases.push({id:'P3',name:'Three',status:'notStarted'},{id:'P4',name:'Four',status:'completed'});
+  const originals=p.phases.slice(),other=JSON.stringify(f.context.projects[1]);
+  const ids=()=>Array.from(p.phases,ph=>ph.id);
+  f.context.moveProjectPhase('A','P4','P1',false);
+  assert.deepEqual(ids(),['P4','P1','P2','P3']);
+  f.context.moveProjectPhase('A','P4','P3',true);
+  assert.deepEqual(ids(),['P1','P2','P3','P4']);
+  f.context.moveProjectPhase('A','P1','P3',true);
+  assert.deepEqual(ids(),['P2','P3','P1','P4']);
+  for(const phase of originals)assert.ok(p.phases.includes(phase));
+  assert.equal(JSON.stringify(f.context.projects[1]),other);
+  assert.deepEqual(f.writes,['A','A','A']);
+  assert.match(f.body.innerHTML,/phase-drag-handle/);
+});
+test('phase reorder resolves current identities after realtime changes and ignores stale targets',()=>{
+  const f=fixture();f.reload();
+  f.context.moveProjectPhase('A','P1','P2',false);
+  assert.deepEqual(Array.from(f.context.projects[1].phases,ph=>ph.id),['P1','P2']);
+  const writes=f.writes.length;
+  f.context.moveProjectPhase('A','P1','P2',false);
+  f.context.moveProjectPhase('A','gone','P2',true);
+  f.context.moveProjectPhase('deleted','P1','P2',true);
+  assert.equal(f.writes.length,writes);
+});
+test('legacy phases without ids can also be reordered without changing their data',()=>{
+  const f=fixture(),p=f.context.projects[0];
+  p.phases=[{name:'First',notes:'Keep this'},{name:'Second'},{name:'Third'}];
+  f.context.moveProjectPhase('A',2,0,false);
+  assert.deepEqual(Array.from(p.phases,ph=>ph.name),['Third','First','Second']);
+  assert.equal(p.phases[1].notes,'Keep this');
 });
