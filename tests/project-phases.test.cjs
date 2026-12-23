@@ -116,3 +116,20 @@ test('legacy phases without ids can also be reordered without changing their dat
   assert.deepEqual(Array.from(p.phases,ph=>ph.name),['Third','First','Second']);
   assert.equal(p.phases[1].notes,'Keep this');
 });
+
+test('Arabic-only and English-only additions are visible, persisted and survive reload',()=>{
+  for(const [name,nameAr] of [['','مرحلة تركيب'],['New stage','']]){
+    const f=fixture();f.context.projects[0].phases=undefined;
+    Object.assign(f.fields,{addPhaseName:{value:name},addPhaseNameAr:{value:nameAr},addPhaseStart:{value:''},addPhaseEnd:{value:''},addPhaseResp:{value:''},addPhaseStatus:{value:'notStarted'}});
+    f.context.saveNewPhase('A');
+    const p=f.context.projects[0],phase=p.phases[0];
+    assert.equal(phase.name,name||nameAr);assert.equal(phase.nameAr,nameAr||name);
+    assert.deepEqual(f.writes,['A']);assert.ok(f.body.innerHTML.includes(name||nameAr));
+    const saved=JSON.parse(JSON.stringify(p));f.context.silentReplace(f.context.projects,[saved]);
+    assert.ok(f.context.renderProjPhasesTab(f.context.projects[0],0,{}).includes(name||nameAr));
+  }
+});
+test('empty names do not create a phase or report a successful write',()=>{
+  const f=fixture();Object.assign(f.fields,{addPhaseName:{value:' '},addPhaseNameAr:{value:''}});
+  f.context.saveNewPhase('A');assert.equal(f.context.projects[0].phases.length,2);assert.equal(f.writes.length,0);
+});

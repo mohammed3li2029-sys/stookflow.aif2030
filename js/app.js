@@ -7834,9 +7834,9 @@ function startPhaseReorder(event,projectRef,phaseRef){
 }
 function renderProjPhasesTab(p, idx, L){
   const projectRef=escapeHtml(JSON.stringify(String(p.id)));
-  return `<div class="table-card"><table><thead><tr><th class="phase-order-column">${lang==='en'?'Order':'الترتيب'}</th><th>${L.phase}</th><th>${L.startDatePhase}</th><th>${L.endDatePhase}</th><th>${L.responsible}</th><th>${L.progress}</th><th>${L.phaseStatus}</th><th>${lang==='en'?'Notes':'ملاحظات'}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${p.phases.map((ph, pi) => `<tr data-phase-position="${pi}" style="${ph.status==='inProgress'?'background:var(--blue-soft);':''}">
+  return `<div class="table-card"><table><thead><tr><th class="phase-order-column">${lang==='en'?'Order':'الترتيب'}</th><th>${L.phase}</th><th>${L.startDatePhase}</th><th>${L.endDatePhase}</th><th>${L.responsible}</th><th>${L.progress}</th><th>${L.phaseStatus}</th><th>${lang==='en'?'Notes':'ملاحظات'}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${(Array.isArray(p.phases)?p.phases:[]).map((ph, pi) => `<tr data-phase-position="${pi}" style="${ph.status==='inProgress'?'background:var(--blue-soft);':''}">
     <td class="phase-order-column"><button type="button" class="phase-drag-handle" aria-label="${lang==='en'?'Reorder phase':'ترتيب المرحلة'} ${pi+1}" title="${lang==='en'?'Drag or use arrow keys to reorder':'اسحب أو استخدم الأسهم لترتيب المرحلة'}" onpointerdown="startPhaseReorder(event,${projectRef},${phaseHandlerRef(ph,pi)})" onkeydown="phaseReorderKey(event,${projectRef},${phaseHandlerRef(ph,pi)})"><span aria-hidden="true">⠿</span><span class="phase-order-number">${pi+1}</span></button></td>
-    <td><input class="phase-inline" value="${escapeHtml(ph.name||getPhaseLabel(ph.id))}" placeholder="${lang==='en'?'Phase Name':'اسم المرحلة'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'name',this.value)" style="font-weight:700;max-width:120px;width:80px;"></td>
+    <td><input class="phase-inline" value="${escapeHtml(ph.name||ph.nameAr||getPhaseLabel(ph.id))}" placeholder="${lang==='en'?'Phase Name':'اسم المرحلة'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'name',this.value)" style="font-weight:700;max-width:120px;width:80px;"></td>
     <td>${phaseDateField(idx,pi,'start',ph.start)}</td>
     <td>${phaseDateField(idx,pi,'end',ph.end)}</td>
     <td><input class="phase-inline" value="${escapeHtml(ph.resp||'')}" placeholder="${lang==='en'?'Name':'الاسم'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'resp',this.value)" style="max-width:120px;width:80px;"></td>
@@ -9998,19 +9998,22 @@ function saveNewPhase(projectRef){
   const overlay=document.getElementById('projDetailOverlay');
   if(!overlay || overlay.dataset.projectId!==String(p.id)) return;
   const name = document.getElementById('addPhaseName').value.trim();
-  if(!name){ showToast(lang==='en'?'Phase name required':'اسم المرحلة مطلوب','error'); return; }
+  const nameAr = document.getElementById('addPhaseNameAr').value.trim();
+  if(!name&&!nameAr){ showToast(lang==='en'?'Enter a phase name in either language':'أدخل اسم المرحلة بالعربية أو الإنجليزية','error'); return; }
+  p.phases=Array.isArray(p.phases)?p.phases:[];
   p.phases.push({
-    id: 'P'+Date.now(),
-    name: name,
-    nameAr: document.getElementById('addPhaseNameAr').value.trim(),
+    id: 'P'+Date.now()+'-'+Math.random().toString(36).slice(2,8),
+    name: name||nameAr,
+    nameAr: nameAr||name,
     start: phaseDateToIso(document.getElementById('addPhaseStart').value),
     end: phaseDateToIso(document.getElementById('addPhaseEnd').value),
     resp: document.getElementById('addPhaseResp').value.trim(),
     status: document.getElementById('addPhaseStatus').value,
     notes: '', notesAr: '', progress: getPhaseProgressFromStatus(document.getElementById('addPhaseStatus').value),
   });
-  refreshProjectPhases(String(p.id));
   syncCurrentProject(idx);
+  refreshProjectPhases(String(p.id));
+  showToast(lang==='en'?'Phase added':'تمت إضافة المرحلة');
 }
 function getPhaseProgressFromStatus(status){
   return status==='completed' ? 100 : status==='inProgress'||status==='delayed' ? 50 : 0;
