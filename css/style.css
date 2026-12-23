@@ -4318,3 +4318,18 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .phase-row-preview td { background:var(--surface)!important; }
 .phase-row-preview .phase-drag-handle { background:var(--blue); color:#fff; border-color:var(--blue); }
 @media(prefers-reduced-motion:reduce){.phase-reordering>tr{transition:none;}}
+/* Anchor the toggle to the divider below the brand. */
+.sidebar .brand { position:relative; flex-shrink:0; }
+.sidebar .brand-text { min-width:0; }
+.sidebar .brand-logo { flex-shrink:0; }
+.sidebar .brand .sidebar-toggle { position:absolute; inset-inline-end:0; bottom:-12px; width:24px; height:24px; z-index:1; }
+.sidebar.collapsed .brand { gap:0!important; }
+.sidebar.collapsed .brand-logo { width:42px; height:42px; margin:0 auto; }
+.sidebar.collapsed .brand-text { display:none; }
+.sidebar.collapsed .brand .sidebar-toggle { inset-inline-end:-6px; border-radius:6px; }
+@media(max-width:900px){
+  .sidebar .brand .sidebar-toggle { display:none; }
+  .sidebar .brand .sidebar-close-btn { position:absolute; inset-inline-end:0; top:3px; }
+  .sidebar.collapsed .brand { padding-inline-end:36px!important; gap:10px!important; }
+  .sidebar.collapsed .brand-text { display:block; }
+}
