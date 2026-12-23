@@ -120,7 +120,6 @@ async function uploadFileOrFallback(file, folder, onProgress){
       const result = await window.StockFlowBackend.uploadFile(folder, file, onProgress);
       if(result) return { url: result.url, path: result.path };
     }catch(err){
-      showToast(lang==='en' ? 'File upload failed. Please try again.' : 'تعذر حفظ المرفق. حاول مرة أخرى.');
       throw err;
     }
   }
@@ -133,6 +132,7 @@ async function uploadFileOrFallback(file, folder, onProgress){
   });
   return { url: dataUrl, path: null };
 }
+
 
 /* Once the backend reports its status, try loading Inventory & Warehouses
    from Supabase. If the tables are empty/unavailable, the built-in demo
@@ -7010,6 +7010,9 @@ let projPlanStatus = 'all';
    reopening the page so no projects disappear unexpectedly for a user. */
 let projPlanPeriod = 'all';
 let projPlanType = 'all';
+let projDashboardStatus='all';
+let projDashboardPeriod='all';
+let projDashboardType='all';
 let projListStatus = 'all';
 let projListPeriod = 'all';
 let projListType = 'all';
@@ -7070,12 +7073,34 @@ function calcDaysRemaining(endDate){
   return Math.ceil(diff / (1000*60*60*24));
 }
 
+function dashboardFilteredProjects(){
+  return projects.filter(project=>
+    (projDashboardStatus==='all'||project.status===projDashboardStatus)&&
+    (projDashboardType==='all'||String(project.type||project.typeAr||'')===projDashboardType)&&
+    projectMatchesPeriod(project,projDashboardPeriod));
+}
+function projectDashboardFiltersHTML(){
+  return '<div class="plan-filters-bar">'+
+    planToggleGroupHTML('projDashboardStatusToggle',lang==='en'?'Project status':'حالة المشروع',projDashboardStatus,planStatusOptions())+
+    '<span class="plan-filter-separator" aria-hidden="true"></span>'+
+    planToggleGroupHTML('projDashboardPeriodToggle',lang==='en'?'Period':'الفترة',projDashboardPeriod,planPeriodOptions())+
+    '<span class="plan-filter-separator" aria-hidden="true"></span>'+
+    planToggleGroupHTML('projDashboardTypeToggle',lang==='en'?'Type':'النوع',projDashboardType,planTypeOptions())+'</div>';
+}
+function setProjectDashboardFilter(filter,value){
+  if(currentPage!=='projects'||currentProjectTab!=='dashboard')return;
+  if(filter==='projDashboardStatusToggle')projDashboardStatus=value;
+  else if(filter==='projDashboardPeriodToggle')projDashboardPeriod=value;
+  else if(filter==='projDashboardTypeToggle')projDashboardType=value;
+  else return;
+  navigate('projects',{quiet:true});
+}
 function renderProjects(){
   const L = STR[lang].projects;
   const page = currentProjectTab === 'dashboard' ? renderProjectsDashboard() : currentProjectTab === 'plan' ? renderProjectsPlan() : renderProjectsList();
-  return `<div data-page="proj">${liquidSortHTMLDefs()}<div class="project-page-header"><div class="project-page-tabs" id="projectPageTabs" role="tablist">${[
+  return `<div data-page="proj">${liquidSortHTMLDefs()}<div class="project-page-header${currentProjectTab==='dashboard'?' has-dashboard-filters':''}"><div class="project-page-tabs" id="projectPageTabs" role="tablist">${[
     {key:'dashboard',label:L.dashboard},{key:'list',label:L.list},{key:'plan',label:L.plan}
-  ].map(t => `<button type="button" class="project-page-tab${currentProjectTab===t.key?' active':''}" role="tab" aria-selected="${currentProjectTab===t.key}" data-ptab="${t.key}">${t.label}</button>`).join('')}<span class="project-page-tab-glide" aria-hidden="true"></span></div><div id="projectHeaderSearch">${currentProjectTab==='list'?projectHeaderSearchHTML():''}</div><div id="projectReportAction">${currentProjectTab==='dashboard'?projectPaymentsReportButtonHTML():''}</div></div><div id="projectTabContent" class="project-tab-content">${page}</div></div>`;
+  ].map(t => `<button type="button" class="project-page-tab${currentProjectTab===t.key?' active':''}" role="tab" aria-selected="${currentProjectTab===t.key}" data-ptab="${t.key}">${t.label}</button>`).join('')}<span class="project-page-tab-glide" aria-hidden="true"></span></div><div id="projectDashboardFilters">${currentProjectTab==='dashboard'?projectDashboardFiltersHTML():''}</div><div id="projectHeaderSearch">${currentProjectTab==='list'?projectHeaderSearchHTML():''}</div><div id="projectReportAction">${currentProjectTab==='dashboard'?projectPaymentsReportButtonHTML():''}</div></div><div id="projectTabContent" class="project-tab-content">${page}</div></div>`;
 }
 function projectPaymentsReportButtonHTML(){return `<button class="btn btn-primary" onclick="openProjectPaymentsReport()">${ICONS.reports} ${lang==='en'?'Payments Report':'تقرير الدفعات'}</button>`;}
 function projectHeaderSearchHTML(){return `<div class="project-header-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="projSearch" value="${escapeHtml(projSearchValue)}" placeholder="${lang==='en'?'Search projects':'بحث'}"></div>`;}
@@ -7096,6 +7121,9 @@ function switchProjectTab(tab){
   currentProjectTab=tab;
   document.querySelectorAll('[data-ptab]').forEach(button=>{const active=button.dataset.ptab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
   placeProjectPageTabGlide(true);
+  const dashboardFilters=document.getElementById('projectDashboardFilters');
+  if(dashboardFilters)dashboardFilters.innerHTML=tab==='dashboard'?projectDashboardFiltersHTML():'';
+  document.querySelector('.project-page-header')?.classList.toggle('has-dashboard-filters',tab==='dashboard');
   const searchHost=document.getElementById('projectHeaderSearch');
   if(searchHost)searchHost.innerHTML=tab==='list'?projectHeaderSearchHTML():'';
   const reportHost=document.getElementById('projectReportAction');
@@ -7167,7 +7195,7 @@ function bindPlanToggleGroups(){
     group.querySelectorAll('.plan-toggle-item').forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);item.setAttribute('aria-checked',String(active));});
     placePlanToggleGlide(group,true);
     const value=button.dataset.value, filter=button.dataset.planFilter;
-    setTimeout(()=>{if(filter==='projPlanStatusToggle')projPlanSetStatus(value);if(filter==='projPlanPeriodToggle')projPlanSetPeriod(value);if(filter==='projPlanTypeToggle')projPlanSetType(value);if(filter==='projListStatusToggle')projListSetStatus(value);if(filter==='projListPeriodToggle')projListSetPeriod(value);if(filter==='projListTypeToggle')projListSetType(value);if(filter==='quoteTypeToggle')quoteSetType(value);if(filter==='salesDashPeriodToggle')salesDashSetPeriod(value);if(filter==='salesDashRepToggle')salesDashSetRep(value);},180);
+    setTimeout(()=>{if(filter.startsWith('projDashboard'))setProjectDashboardFilter(filter,value);if(filter==='projPlanStatusToggle')projPlanSetStatus(value);if(filter==='projPlanPeriodToggle')projPlanSetPeriod(value);if(filter==='projPlanTypeToggle')projPlanSetType(value);if(filter==='projListStatusToggle')projListSetStatus(value);if(filter==='projListPeriodToggle')projListSetPeriod(value);if(filter==='projListTypeToggle')projListSetType(value);if(filter==='quoteTypeToggle')quoteSetType(value);if(filter==='salesDashPeriodToggle')salesDashSetPeriod(value);if(filter==='salesDashRepToggle')salesDashSetRep(value);},180);
   }));
 }
 function projectPlanDate(project){
@@ -7299,9 +7327,9 @@ function projectPhaseTimelineData(project){
   const span=first===null?0:last-first+1;
   return {rows,first,last,span};
 }
-function renderProjectPhaseTimeline(){
+function renderProjectPhaseTimeline(visibleProjects=projects){
   const en=lang==='en',L=STR[lang].projects;
-  const p=projects.find(p=>String(p.id)===dashboardPhaseProjectId)||projects.find(p=>p.status==='active')||projects[0];
+  const p=visibleProjects.find(p=>String(p.id)===dashboardPhaseProjectId)||visibleProjects.find(p=>p.status==='active')||visibleProjects[0];
   if(p)dashboardPhaseProjectId=String(p.id);
   const data=projectPhaseTimelineData(p);
   const stamp=day=>new Intl.DateTimeFormat(en?'en-GB':'ar-SA-u-ca-gregory',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day*86400000));
@@ -7317,7 +7345,7 @@ function renderProjectPhaseTimeline(){
   const ticks=[];for(let d=0;d<data.span;d+=tickStep)ticks.push(d);
   return `<section class="card project-phase-timeline" id="projectPhaseTimeline" aria-label="${title}">
     <div class="card-head"><div><div class="card-title">${title}</div><div class="ppt-sub">${en?'Schedule and status of each phase':'الجدول الزمني وحالة كل مرحلة'}</div></div>
-      ${p?`<div class="ppt-tools"><select id="dashboardPhaseProject" aria-label="${en?'Select project':'اختيار المشروع'}">${projects.map(q=>`<option value="${escapeHtml(String(q.id))}" ${String(q.id)===String(p.id)?'selected':''}>${escapeHtml((en?q.name:q.nameAr)||q.name||q.id)} · ${escapeHtml(q.contractNo||q.id)}</option>`).join('')}</select><div class="ppt-zoom" role="group" aria-label="${en?'Timeline zoom':'مقياس الخط الزمني'}">${['week','month'].map(z=>`<button type="button" data-phase-zoom="${z}" aria-pressed="${dashboardPhaseZoom===z}">${z==='week'?(en?'Week':'أسبوع'):(en?'Month':'شهر')}</button>`).join('')}</div></div>`:''}
+      ${p?`<div class="ppt-tools"><select id="dashboardPhaseProject" aria-label="${en?'Select project':'اختيار المشروع'}">${visibleProjects.map(q=>`<option value="${escapeHtml(String(q.id))}" ${String(q.id)===String(p.id)?'selected':''}>${escapeHtml((en?q.name:q.nameAr)||q.name||q.id)} · ${escapeHtml(q.contractNo||q.id)}</option>`).join('')}</select><div class="ppt-zoom" role="group" aria-label="${en?'Timeline zoom':'مقياس الخط الزمني'}">${['week','month'].map(z=>`<button type="button" data-phase-zoom="${z}" aria-pressed="${dashboardPhaseZoom===z}">${z==='week'?(en?'Week':'أسبوع'):(en?'Month':'شهر')}</button>`).join('')}</div></div>`:''}
     </div>
     ${!p?`<div class="empty-state">${L.noData}</div>`:`<div class="ppt-meta"><span>${escapeHtml((en?p.client:p.clientAr)||p.client||'—')}</span><span>${data.span?stamp(data.first)+' — '+stamp(data.last):(en?'No scheduled phases':'لم تحدد تواريخ المراحل')}</span><button type="button" class="ppt-open" data-open-phase-project="${escapeHtml(String(p.id))}">${en?'Open phases':'فتح المراحل'} ↗</button></div>
       ${!data.rows.length?`<div class="empty-state">${L.noPhases}</div>`:`<div class="ppt-scroll"><div class="ppt-grid" style="--ppt-track-min:${trackWidth}px;--ppt-column:${week?dayWidth+'px':100/Math.max(1,ticks.length)+'%'}">
@@ -7351,7 +7379,7 @@ function positionProjectPhaseTooltip(tip,x,y){
 }
 function mountProjectPhaseTimeline(){
   const card=document.getElementById('projectPhaseTimeline');if(!card)return;
-  const redraw=()=>{hideProjectPhaseTooltip();card.outerHTML=renderProjectPhaseTimeline();mountProjectPhaseTimeline();};
+  const redraw=()=>{hideProjectPhaseTooltip();card.outerHTML=renderProjectPhaseTimeline(dashboardFilteredProjects());mountProjectPhaseTimeline();};
   card.querySelector('#dashboardPhaseProject')?.addEventListener('change',e=>{
     dashboardPhaseProjectId=e.target.value;
     redraw();
@@ -7381,21 +7409,22 @@ function mountProjectPhaseTimeline(){
 }
 function renderProjectsDashboard(){
   const L = STR[lang].projects;
-  const active = projects.filter(p=>p.status==='active');
-  const completed = projects.filter(p=>p.status==='completed');
-  const overdue = projects.filter(p=>p.status==='active' && calcDaysRemaining(calcEndDate(p.startDate,p.duration)) < 0);
-  const totalVal = projects.reduce((s,p)=>s+p.contractValue,0);
-  const totalCollected = projects.reduce((sum,p)=>sum+projectPaymentInstallments(p.paymentPlan).reduce((paid,installment)=>paid+projectPaymentPaid(installment),0),0);
+  const visibleProjects=dashboardFilteredProjects();
+  const active = visibleProjects.filter(p=>p.status==='active');
+  const completed = visibleProjects.filter(p=>p.status==='completed');
+  const overdue = visibleProjects.filter(p=>p.status==='active' && calcDaysRemaining(calcEndDate(p.startDate,p.duration)) < 0);
+  const totalVal = visibleProjects.reduce((s,p)=>s+p.contractValue,0);
+  const totalCollected = visibleProjects.reduce((sum,p)=>sum+projectPaymentInstallments(p.paymentPlan).reduce((paid,installment)=>paid+projectPaymentPaid(installment),0),0);
   return `
   <div class="kpi-strip">
-    ${statCard(ICONS.box,'var(--blue)','var(--blue-soft)',lang==='en'?'Total Projects':'إجمالي المشاريع',String(projects.length),'',true)}
+    ${statCard(ICONS.box,'var(--blue)','var(--blue-soft)',lang==='en'?'Total Projects':'إجمالي المشاريع',String(visibleProjects.length),'',true)}
     ${statCard(ICONS.flag,'var(--green)','var(--green-soft)',L.activeProjects,String(active.length),'',true)}
     ${statCard(ICONS.issue,'var(--amber)','var(--amber-soft)',L.completedProjects,String(completed.length),'',true)}
     ${statCard(ICONS.issue,'var(--red)','var(--red-soft)',L.overdueProjects,String(overdue.length),'',true)}
     ${statCard(ICONS.dollar,'var(--blue)','var(--blue-soft)',L.totalProjectsValue,'SAR '+totalVal.toLocaleString('en',{minimumFractionDigits:0}),'',true)}
     ${statCard(ICONS.dollar,'var(--green)','var(--green-soft)',lang==='en'?'Total collected':'إجمالي المبالغ المحصلة','SAR '+totalCollected.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2}),'',true)}
   </div>
-  ${renderProjectPhaseTimeline()}
+  ${renderProjectPhaseTimeline(visibleProjects)}
   <div class="row-2 proj-dash-row" style="grid-template-columns:1.5fr 1fr;">
     <div class="card"><div class="card-head"><div class="card-title">${L.upcomingDeadlines}</div></div>
       ${(active.length ? [...active].sort((a,b)=>calcEndDate(a.startDate,a.duration)>calcEndDate(b.startDate,b.duration)?1:-1).slice(0,5) : []).length ? `<table><thead><tr><th>${lang==='en'?'Project':'المشروع'}</th><th>${lang==='en'?'End Date':'النهاية'}</th><th>${L.progress}</th><th>${lang==='en'?'Left':'متبقي'}</th></tr></thead><tbody>${active.sort((a,b)=>calcEndDate(a.startDate,a.duration)>calcEndDate(b.startDate,b.duration)?1:-1).slice(0,5).map(p=>{
@@ -7412,7 +7441,7 @@ function renderProjectsDashboard(){
     </div>
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">
-    ${projects.map(p=>{
+    ${visibleProjects.map(p=>{
       const e=calcEndDate(p.startDate,p.duration), r=calcDaysRemaining(e);
       const col=r!==null?(r<0?'var(--red)':r<30?'var(--amber)':'var(--green)'):'var(--text-2)';
       return `<div class="stat-card" style="padding:14px;cursor:pointer;" onclick="openProjectDetail(${projects.indexOf(p)})">
@@ -10988,10 +11017,11 @@ function mountProjectsChart(){
   const ctx = document.getElementById('projChart');
   if(!ctx) return;
   if(ctx.chart) ctx.chart.destroy();
+  const visibleProjects=dashboardFilteredProjects();
   const isDark = theme === 'dark';
-  const labels = projects.map(p => lang==='en'?p.name:p.nameAr);
-  const progs = projects.map(p => p.progress);
-  const colors = projects.map(p => {
+  const labels = visibleProjects.map(p => lang==='en'?p.name:p.nameAr);
+  const progs = visibleProjects.map(p => p.progress);
+  const colors = visibleProjects.map(p => {
     const e = calcEndDate(p.startDate, p.duration);
     const r = calcDaysRemaining(e);
     if(r < 0) return '#E0282A';

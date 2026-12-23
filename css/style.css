@@ -4335,3 +4335,13 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 }
 
 .public-links{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:18px;font-size:11px}.public-links a{color:var(--text-2);text-decoration:none}.public-links a:hover{text-decoration:underline}.public-links a:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.project-page-header.has-dashboard-filters { flex-wrap:nowrap; }
+.has-dashboard-filters .project-page-tabs { flex-shrink:0; }
+#projectDashboardFilters:empty,#projectHeaderSearch:empty { display:none; }
+#projectDashboardFilters { flex:1; min-width:0; }
+#projectDashboardFilters .plan-filters-bar { width:100%; }
+.has-dashboard-filters #projectReportAction { flex-shrink:0; }
+@media(max-width:760px){
+  .project-page-header.has-dashboard-filters { overflow-x:auto; padding-bottom:4px; }
+  #projectDashboardFilters { min-width:220px; }
+}
