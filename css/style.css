@@ -4333,3 +4333,5 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
   .sidebar.collapsed .brand { padding-inline-end:36px!important; gap:10px!important; }
   .sidebar.collapsed .brand-text { display:block; }
 }
+
+.public-links{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:18px;font-size:11px}.public-links a{color:var(--text-2);text-decoration:none}.public-links a:hover{text-decoration:underline}.public-links a:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
