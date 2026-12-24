@@ -15,7 +15,7 @@ test('notice attachment save reports database failure and rejects unloaded table
   context.successfullyLoadedTables.clear();await assert.rejects(context.saveDeliveryNoticeAttachments('DN-1',[attachment]),/not loaded/);
 });
 test('local attachments survive reload; failed local persistence rolls back',async()=>{
-  const notice={id:'DN-1'},storage=new Map();const context=vm.createContext({window:{},deliveryNotices:[notice],localStorage:{setItem:(key,value)=>storage.set(key,value)},canDeleteRecords:()=>true});vm.runInContext(extract(app,'persistDeliveryNoticeAttachments'),context);
+  const notice={id:'DN-1'},storage=new Map();const context=vm.createContext({window:{},canEditDeliveryNotice:()=>true,deliveryNotices:[notice],localStorage:{setItem:(key,value)=>storage.set(key,value)},canDeleteRecords:()=>true});vm.runInContext(extract(app,'persistDeliveryNoticeAttachments'),context);
   await context.persistDeliveryNoticeAttachments('DN-1',[attachment]);assert.equal(JSON.parse(storage.get('stockflow_delivery_notices'))[0].attachments[0].name,'test.pdf');
   context.localStorage.setItem=()=>{throw new Error('Quota full');};await assert.rejects(context.persistDeliveryNoticeAttachments('DN-1',[]),/Quota full/);assert.equal(notice.attachments[0].name,'test.pdf');
 });

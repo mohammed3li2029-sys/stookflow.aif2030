@@ -105,3 +105,23 @@ test('confirmed deletion targets the notice ID and respects delete permission',(
   f.context.deleteDeliveryNoticeDirect('DN-TEST');
   assert.equal(f.context.deliveryNotices.length,1);assert.equal(f.context.deliveryNotices[0].id,'OTHER');assert.equal(f.calls.sync,1);
 });
+
+test('unapproved notices remain editable; approved notices require system administrator',()=>{
+ const f=fixture();vm.runInContext(extract('canEditDeliveryNotice')+'\n'+extract('denyApprovedDeliveryEdit')+'\n'+extract('showDeliveryNoticeModal'),f.context);
+ assert.equal(f.context.canEditDeliveryNotice(f.notice),true);
+ f.notice.approvedBy={name:'Approver'};
+ assert.equal(f.context.canEditDeliveryNotice(f.notice),false);
+ f.context.showDeliveryNoticeModal(f.notice.id);assert.equal(f.calls.toasts.length,1);
+ f.context.isRootUser=()=>true;assert.equal(f.context.canEditDeliveryNotice(f.notice),true);
+});
+test('approval while the edit form is open blocks a non-admin save',()=>{
+ const f=fixture(),save={};let removed=false;
+ const overlay={style:{},querySelector:()=>save,remove:()=>{removed=true;}};
+ f.context.document={createElement:()=>overlay,body:{appendChild(){}},getElementById:()=>({focus(){}})};
+ f.context.ICONS={};f.context.cwField=()=>'';f.context.dnItemRow=()=>'';f.context.dnCollect=()=>({...f.notice,customer:'Changed'});
+ vm.runInContext(extract('canEditDeliveryNotice')+'\n'+extract('denyApprovedDeliveryEdit')+'\n'+extract('showDeliveryNoticeModal'),f.context);
+ f.context.showDeliveryNoticeModal(f.notice.id);assert.equal(typeof save.onclick,'function');
+ f.notice.approvedBy={name:'Another user'};save.onclick();
+ assert.equal(f.calls.sync,0);assert.equal(removed,false);assert.equal(f.notice.customer,'عميل تجريبي');
+ f.context.isRootUser=()=>true;save.onclick();assert.equal(f.calls.sync,1);assert.equal(f.notice.customer,'Changed');assert.equal(f.notice.approvedBy,null);
+});

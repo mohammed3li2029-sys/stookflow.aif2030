@@ -4706,6 +4706,7 @@ async function persistQuoteAttachments(quoteId, attachments){
   if(current) current.attachments = attachments;
 }
 async function persistDeliveryNoticeAttachments(noticeId, attachments){
+  if(!canEditDeliveryNotice(deliveryNotices.find(n=>n.id===noticeId)))throw new Error('approved_delivery_locked');
   if(!attachments.length && !canDeleteRecords()){denyDeletePermission();throw new Error('Deletion is not allowed');}
   const backend=window.StockFlowBackend;
   if(backend?.enabled){
@@ -4740,16 +4741,19 @@ function mountDeliveryFileCapsules(onlyNoticeId){
     rows:document.querySelectorAll('#dnResults [data-dn-attachment]'),
     recordForRow:cell=>deliveryNotices.find(n=>n.id===cell.dataset.dnAttachment),cellForRow:cell=>cell,
     onlyId:onlyNoticeId,pendingStore:pendingDeliveryAttachments,folder:'delivery-notices',persist:persistDeliveryNoticeAttachments,
+    editable:record=>canEditDeliveryNotice(deliveryNotices.find(n=>n.id===record.id)),
     onDetached:id=>{if(currentPage==='documents'&&docsTab==='delivery')mountDeliveryFileCapsules(id);}
   });
 }
-function mountAttachmentCapsules({rows,recordForRow,cellForRow,onlyId,pendingStore,folder,persist,onDetached}){
+function mountAttachmentCapsules({rows,recordForRow,cellForRow,onlyId,pendingStore,folder,persist,onDetached,editable=()=>true}){
   rows.forEach(row=>{
     const record=recordForRow(row), cell=cellForRow(row);
     if(!record||!cell)return;
     if(onlyId && record.id!==onlyId)return;
     cell.innerHTML=quoteFileCapsuleMarkup();
     const stage=cell.querySelector('.qcap-stage'),card=stage.querySelector('.qcap-card'),ico=stage.querySelector('.qcap-ico'),trash=stage.querySelector('.qcap-trash'),picker=stage.querySelector('.qcap-picker'),nameTxt=stage.querySelector('.qcap-fname b'),sizeTxt=stage.querySelector('.qcap-fname small'),addTxt=stage.querySelector('.qcap-add-text'),delTxt=stage.querySelector('.qcap-deleted-text');
+    picker.disabled=!editable(record);
+    if(!editable(record))trash.style.display='none';
     const attachment=Array.isArray(record.attachments)&&record.attachments.length?record.attachments[0]:null;
     let FILE_NAME=attachment?.name||'',FILE_SIZE=attachment?.size||'',FILE_URL=attachment?.data||'',busy=false,deleted=false;
     const ADD_TEXT=lang==='en'?'Add file':'إضافة ملف',DELETED_TEXT=lang==='en'?'Deleted':'تم الحذف',reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(n<10240?1:0)+' KB':(n/1048576).toFixed(1)+' MB';
@@ -4843,7 +4847,7 @@ function mountAttachmentCapsules({rows,recordForRow,cellForRow,onlyId,pendingSto
       }
     }
     async function download(){if(busy||deleted)return;busy=true;card.classList.add('dl');await sleep(950);card.classList.add('dlok');if(FILE_URL){const a=document.createElement('a');a.href=FILE_URL;a.download=FILE_NAME;document.body.appendChild(a);a.click();a.remove();}await sleep(900);card.classList.remove('dl','dlok');busy=false;}
-async function remove(){if(busy||deleted||card.classList.contains('empty'))return;busy=true;try{await onDelete();}catch(error){busy=false;showToast(lang==='en'?'Could not save attachment deletion':'تعذر حفظ حذف المرفق');return;}const from=center(ico),to=center(trash);if(!reduce){const fly=document.createElement('span');fly.className='qcap-fly';fly.innerHTML=ico.querySelector('.qcap-g-file').outerHTML.replace('qcap-g-file qcap-solid','qcap-solid');fly.firstChild.style.cssText='position:static;width:22px;height:22px;fill:currentColor;stroke:none';stage.appendChild(fly);card.classList.add('hide-glyph');const mx=from.x+(to.x-from.x)*.45,my=Math.min(from.y,to.y)-46,t=(x,y,s,r)=>`translate(${x-11}px,${y-11}px) scale(${s}) rotate(${r}deg)`;setTimeout(()=>trash.classList.add('open'),120);setTimeout(()=>card.classList.add('fading'),170);await fly.animate([{transform:t(from.x,from.y,1,0)},{transform:t(mx,my,.85,-14),offset:.45},{transform:t(to.x,to.y,.4,16)}],{duration:560,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).finished;fly.remove();trash.classList.remove('open');await sleep(180);}else card.classList.add('fading','hide-glyph');card.classList.add('shrunk');await sleep(600);card.classList.add('busy');await sleep(reduce?50:700);card.classList.add('done');deleted=true;busy=false;if(FILE_URL.indexOf('blob:')===0)try{URL.revokeObjectURL(FILE_URL);}catch(e){}FILE_URL='';await sleep(1800);if(card.classList.contains('done'))setEmpty();}
+async function remove(){if(!editable(record)){denyApprovedDeliveryEdit();return;}if(busy||deleted||card.classList.contains('empty'))return;busy=true;try{await onDelete();}catch(error){busy=false;showToast(lang==='en'?'Could not save attachment deletion':'تعذر حفظ حذف المرفق');return;}const from=center(ico),to=center(trash);if(!reduce){const fly=document.createElement('span');fly.className='qcap-fly';fly.innerHTML=ico.querySelector('.qcap-g-file').outerHTML.replace('qcap-g-file qcap-solid','qcap-solid');fly.firstChild.style.cssText='position:static;width:22px;height:22px;fill:currentColor;stroke:none';stage.appendChild(fly);card.classList.add('hide-glyph');const mx=from.x+(to.x-from.x)*.45,my=Math.min(from.y,to.y)-46,t=(x,y,s,r)=>`translate(${x-11}px,${y-11}px) scale(${s}) rotate(${r}deg)`;setTimeout(()=>trash.classList.add('open'),120);setTimeout(()=>card.classList.add('fading'),170);await fly.animate([{transform:t(from.x,from.y,1,0)},{transform:t(mx,my,.85,-14),offset:.45},{transform:t(to.x,to.y,.4,16)}],{duration:560,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).finished;fly.remove();trash.classList.remove('open');await sleep(180);}else card.classList.add('fading','hide-glyph');card.classList.add('shrunk');await sleep(600);card.classList.add('busy');await sleep(reduce?50:700);card.classList.add('done');deleted=true;busy=false;if(FILE_URL.indexOf('blob:')===0)try{URL.revokeObjectURL(FILE_URL);}catch(e){}FILE_URL='';await sleep(1800);if(card.classList.contains('done'))setEmpty();}
     ico.addEventListener('click',()=>card.classList.contains('empty')?(!busy&&picker.click()):download());stage.querySelector('.qcap-meta').addEventListener('click',()=>{if(busy||deleted)return;if(card.classList.contains('empty'))picker.click();else window.openQuoteAttachmentPreview({url:FILE_URL,name:FILE_NAME,size:FILE_SIZE},card);});trash.addEventListener('click',remove);picker.addEventListener('change',()=>{const f=picker.files&&picker.files[0];picker.value='';if(f)add(f);});['dragenter','dragover'].forEach(ev=>card.addEventListener(ev,e=>{if(card.classList.contains('empty')){e.preventDefault();card.classList.add('dropping');}}));['dragleave','drop'].forEach(ev=>card.addEventListener(ev,()=>card.classList.remove('dropping')));card.addEventListener('drop',e=>{if(!card.classList.contains('empty'))return;e.preventDefault();const f=e.dataTransfer?.files?.[0];if(f)add(f);});
   });
 }
@@ -9107,6 +9111,12 @@ function dnWithLocalApproval(n){
   const local=dnLocalApprovals.get(n.id);
   return !n.approvedBy && dnIsLocalDemo() && local?.snapshot===dnContentSnapshot(n) ? {...n,...local.approval} : n;
 }
+function canEditDeliveryNotice(notice){
+  return !!notice&&(!dnWithLocalApproval(notice).approvedBy||isRootUser());
+}
+function denyApprovedDeliveryEdit(){
+  showToast(lang==='en'?'Only the system administrator can edit an approved delivery notice.':'تعديل إشعار التسليم المعتمد متاح لمدير النظام فقط.');
+}
 function canApproveDeliveryNotices(){return isRootUser() || currentUserPerms.includes('documents');}
 function dnApprovalLabel(n){n=dnWithLocalApproval(n);return n.approvedBy?.localTest ? (lang==='en'?'Local test approved':'اعتماد تجريبي محلي') : n.approvedBy ? (lang==='en'?'Approved':'معتمد') : (lang==='en'?'Awaiting approval':'بانتظار الاعتماد');}
 function dnApprovalButton(n){
@@ -9166,7 +9176,7 @@ function renderDeliveryNotices(){
 }
 function deliveryNoticeRows(rows,T){
   if(!rows.length) return `<div class="empty-state">${ICONS.inbox}<div>${T.no}</div><button class="btn-mini" style="margin-top:12px" onclick="showDeliveryNoticeModal()">+ ${T.new}</button></div>`;
-  return `<div class="table-card"><table class="docs-table"><thead><tr><th>${T.noticeNo}</th><th>${T.date}</th><th>${T.customer}</th><th>${T.location}</th><th>${T.items}</th><th>${lang==='en'?'Approval':'الاعتماد'}</th><th class="dn-attachment-head">${lang==='en'?'Files':'الملفات'}</th><th class="trace-cell"></th><th style="text-align:left">${T.action}</th></tr></thead><tbody>${rows.map(n=>`<tr><td style="font-weight:800;direction:ltr;text-align:right">${escapeHtml(n.number||n.id)}</td><td>${escapeHtml(n.date||'—')}</td><td style="font-weight:700">${escapeHtml(n.customer||'—')}</td><td>${escapeHtml(n.location||'—')}</td><td><span class="cat-tag">${(n.items||[]).length}</span></td><td><span class="pill ${n.approvedBy?'pill-ok':'pill-low'}">${dnApprovalLabel(n)}</span></td><td class="dn-attachment-cell" data-dn-attachment="${escapeHtml(n.id)}"></td><td class="trace-cell">${traceTrailHtml(dnCreator(n),n.createdAt,n.edits,{created:T.created,edited:T.modified})}</td><td><div class="po-row-actions dn-row-actions">${dnApprovalButton(n)}<div class="row-actions dw-actions dw-3 po-actions-core"><button title="${T.preview}" onclick="openDeliveryPreview('${escapeHtml(n.id)}')">${ICONS.eye}</button><button title="${T.edit}" onclick="showDeliveryNoticeModal('${escapeHtml(n.id)}')">${ICONS.edit}</button>${dwHtml(0,'delivery',escapeHtml(n.id))}</div></div></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-card"><table class="docs-table"><thead><tr><th>${T.noticeNo}</th><th>${T.date}</th><th>${T.customer}</th><th>${T.location}</th><th>${T.items}</th><th>${lang==='en'?'Approval':'الاعتماد'}</th><th class="dn-attachment-head">${lang==='en'?'Files':'الملفات'}</th><th class="trace-cell"></th><th style="text-align:left">${T.action}</th></tr></thead><tbody>${rows.map(n=>`<tr><td style="font-weight:800;direction:ltr;text-align:right">${escapeHtml(n.number||n.id)}</td><td>${escapeHtml(n.date||'—')}</td><td style="font-weight:700">${escapeHtml(n.customer||'—')}</td><td>${escapeHtml(n.location||'—')}</td><td><span class="cat-tag">${(n.items||[]).length}</span></td><td><span class="pill ${n.approvedBy?'pill-ok':'pill-low'}">${dnApprovalLabel(n)}</span></td><td class="dn-attachment-cell" data-dn-attachment="${escapeHtml(n.id)}"></td><td class="trace-cell">${traceTrailHtml(dnCreator(n),n.createdAt,n.edits,{created:T.created,edited:T.modified})}</td><td><div class="po-row-actions dn-row-actions">${dnApprovalButton(n)}<div class="row-actions dw-actions dw-3 po-actions-core"><button title="${T.preview}" onclick="openDeliveryPreview('${escapeHtml(n.id)}')">${ICONS.eye}</button><button title="${canEditDeliveryNotice(n)?T.edit:(lang==='en'?'Administrator only after approval':'لمدير النظام فقط بعد الاعتماد')}" ${canEditDeliveryNotice(n)?'':'disabled'} onclick="showDeliveryNoticeModal('${escapeHtml(n.id)}')">${ICONS.edit}</button>${dwHtml(0,'delivery',escapeHtml(n.id))}</div></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 function dnFilter(value){
   const q=String(value||'').trim().toLowerCase(), T=deliveryText();
@@ -9216,6 +9226,7 @@ function showDeliveryNoticeModal(id, projectId){
   if(!id && projectId===undefined){showDeliveryProjectPicker();return;}
   const T=deliveryText(), existing=id?deliveryNotices.find(n=>n.id===id):null, today=new Date().toISOString().slice(0,10);
   if(id&&!existing)return;
+  if(existing&&!canEditDeliveryNotice(existing)){denyApprovedDeliveryEdit();return;}
   const n=existing||{number:dnNumber(),date:today,...dnProjectDefaults(projectId),items:[{}]}; const items=n.items?.length?n.items:[{}];
   const overlay=document.createElement('div'); overlay.className='modal-overlay show'; overlay.style.cssText='z-index:9999;overflow-y:auto;'; overlay.onclick=e=>{if(e.target===overlay) overlay.remove();};
   overlay.innerHTML=`<div class="modal cw-modal-wide dn-editor" role="dialog" aria-modal="true" aria-label="${existing?T.edit:T.new}">
@@ -9230,7 +9241,10 @@ function showDeliveryNoticeModal(id, projectId){
     <div class="modal-actions dn-editor-actions"><button class="btn" onclick="this.closest('.modal-overlay').remove()">${T.cancel}</button><button class="btn btn-primary" id="dnSave">${T.save}</button></div></div>`;
   document.body.appendChild(overlay); document.getElementById('dnCustomer')?.focus();
   const originalSnapshot=dnContentSnapshot(n);
-  overlay.querySelector('#dnSave').onclick=()=>{const data=dnCollect(); if(!data.customer){showToast(T.needCustomer);return;} if(!data.items.length || data.items.some(it=>!it.desc || !(Number(it.qty)>0))){showToast(lang==='en'?'Enter a description and a positive quantity for each item.':'أدخل البيان وكمية أكبر من صفر لكل بند.');return;} const now=new Date().toISOString(), who=cwActorName();
+  overlay.querySelector('#dnSave').onclick=()=>{
+    const latest=existing?deliveryNotices.find(item=>item.id===id):null;
+    if(existing&&(!latest||!canEditDeliveryNotice(latest))){denyApprovedDeliveryEdit();return;}
+    const data=dnCollect(); if(!data.customer){showToast(T.needCustomer);return;} if(!data.items.length || data.items.some(it=>!it.desc || !(Number(it.qty)>0))){showToast(lang==='en'?'Enter a description and a positive quantity for each item.':'أدخل البيان وكمية أكبر من صفر لكل بند.');return;} const now=new Date().toISOString(), who=cwActorName();
     if(existing){const current=deliveryNotices.find(item=>item.id===id);if(!current)return;if(dnContentSnapshot(current)!==originalSnapshot){showToast(lang==='en'?'The notice was changed elsewhere. Reopen it before saving.':'تم تعديل الإشعار من مكان آخر. أعد فتحه قبل الحفظ.');return;}current.edits=Array.isArray(current.edits)?current.edits:[]; if(who) current.edits.push({name:who,at:now}); const changed=dnContentSnapshot(data)!==originalSnapshot;Object.assign(current,data,{updatedAt:now},changed?{approvedBy:null,approvedAt:null}:{});}
     else deliveryNotices.push(Object.assign({id:'DN-'+Date.now().toString(36).toUpperCase(),createdAt:now,createdBy:{name:who,at:now},edits:[],preparedBy:who},data));
     syncDeliveryNotices(); overlay.remove(); navigate('documents',{quiet:true}); showToast(existing?T.updated:T.saved);
