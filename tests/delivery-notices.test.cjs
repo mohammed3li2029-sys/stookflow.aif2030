@@ -55,7 +55,7 @@ test('local demo approval without a signature stays out of persistent data',asyn
   await f.context.approveDeliveryNotice('DN-TEST');assert.equal(f.calls.sync,0);
 });
 test('print has three empty handwriting boxes, real item rows, and a separate system approval',async()=>{
-  const f=fixture();await f.context.approveDeliveryNotice('DN-TEST');
+  const f=fixture();delete f.notice.driver;delete f.notice.driverPhone;await f.context.approveDeliveryNotice('DN-TEST');
   for(const lang of ['ar','en']){
     f.context.lang=lang;
     const html=f.context.buildDeliverySheet(f.notice);
@@ -124,4 +124,24 @@ test('approval while the edit form is open blocks a non-admin save',()=>{
  f.notice.approvedBy={name:'Another user'};save.onclick();
  assert.equal(f.calls.sync,0);assert.equal(removed,false);assert.equal(f.notice.customer,'عميل تجريبي');
  f.context.isRootUser=()=>true;save.onclick();assert.equal(f.calls.sync,1);assert.equal(f.notice.customer,'Changed');assert.equal(f.notice.approvedBy,null);
+});
+
+test('optional driver fields are collected as text and appear individually in both print languages',()=>{
+ const f=fixture(),fields={dnDriver:{value:'  سائق <تجربة>  '},dnDriverPhone:{value:'0500123456'},dnDriverId:{value:'0012345678'},dnVehiclePlate:{value:'ABC 0123'}};
+ f.context.document.getElementById=id=>fields[id]||null;
+ vm.runInContext(extract('dnCollect'),f.context);
+ const data=f.context.dnCollect();assert.equal(data.driver,'سائق <تجربة>');assert.equal(data.driverPhone,'0500123456');assert.equal(data.driverId,'0012345678');assert.equal(data.vehiclePlate,'ABC 0123');
+ for(const language of ['ar','en']){
+  f.context.lang=language;
+  const html=f.context.buildDeliverySheet({...f.notice,...data});
+  assert.match(html,/سائق &lt;تجربة&gt;/);assert.match(html,/0500123456/);assert.match(html,/0012345678/);assert.match(html,/ABC 0123/);
+  assert.equal((html.match(/class="dn-written-value"/g)||[]).length,4);
+  const partial=f.context.buildDeliverySheet({...f.notice,driver:'Only name',driverPhone:'',driverId:'',vehiclePlate:''});
+  assert.equal((partial.match(/class="dn-written-value"/g)||[]).length,1);
+  assert.match(partial,/Only name/);
+ }
+});
+test('driver changes count as notice content changes for approval and conflict checks',()=>{
+ const f=fixture(),before=f.context.dnContentSnapshot(f.notice);
+ for(const key of ['driver','driverPhone','driverId','vehiclePlate'])assert.notEqual(f.context.dnContentSnapshot({...f.notice,[key]:'new value'}),before);
 });

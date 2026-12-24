@@ -36,3 +36,10 @@
 .dn-row-actions>.dn-approve-btn{position:absolute;inset-inline-start:0;top:0;width:28px;min-width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center}
 .dn-row-actions>.dn-approve-btn span{display:none}
 .dn-row-actions>.dn-approve-btn svg{width:13px;height:13px}
+/* Keep the delivery title at the centre of the printed page in both languages. */
+.dn-modern-sheet .cw-head{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));direction:ltr}
+.dn-modern-sheet .cw-head>.cw-org{grid-column:1;grid-row:1;text-align:left;min-width:0}
+.cw-sheet.dn-modern-sheet .cw-doc-title{grid-column:2;grid-row:1;text-align:center;min-width:0}
+.dn-modern-sheet .cw-head>.cw-logo-box{grid-column:3;grid-row:1;justify-self:end}
+.dn-write-field i:has(.dn-written-value){height:auto;min-height:4mm;font-style:normal;overflow-wrap:anywhere}
+.dn-written-value{display:block;font-size:8.5pt;font-weight:700;line-height:1.5}

@@ -9100,7 +9100,7 @@ function dnNumber(){
 }
 function dnCreator(n){ return (n.createdBy && n.createdBy.name) || n.preparedBy || cwActorName(); }
 function dnContentSnapshot(n){
-  return JSON.stringify([n.number||'',n.date||'',n.customer||'',n.projectNo||'',n.projectId||'',n.contact||'',n.location||'',n.phone||'',(n.items||[]).map(it=>[it.desc||'',it.qty||'',it.notes||it.unit||''])]);
+  return JSON.stringify([n.number||'',n.date||'',n.customer||'',n.projectNo||'',n.projectId||'',n.contact||'',n.location||'',n.phone||'',n.driver||'',n.driverPhone||'',n.driverId||'',n.vehiclePlate||'',(n.items||[]).map(it=>[it.desc||'',it.qty||'',it.notes||it.unit||''])]);
 }
 const dnLocalApprovals=new Map();
 function dnIsLocalDemo(){
@@ -9187,7 +9187,7 @@ function dnCollect(){
   const get=id=>document.getElementById(id)?.value?.trim()||'';
   const body=document.getElementById('dnItemsBody');
   const items=body?[...body.querySelectorAll('tr')].map(tr=>({desc:tr.querySelector('[data-dn="desc"]')?.value.trim()||'',qty:tr.querySelector('[data-dn="qty"]')?.value.trim()||'',notes:tr.querySelector('[data-dn="notes"]')?.value.trim()||''})).filter(x=>x.desc||x.qty||x.notes):[];
-  return {number:get('dnNumber'),date:get('dnDate'),customer:get('dnCustomer'),projectNo:get('dnProjectNo'),projectId:get('dnLinkedProject'),contact:get('dnContact'),location:get('dnLocation'),phone:get('dnPhone'),items};
+  return {number:get('dnNumber'),date:get('dnDate'),customer:get('dnCustomer'),projectNo:get('dnProjectNo'),projectId:get('dnLinkedProject'),contact:get('dnContact'),location:get('dnLocation'),phone:get('dnPhone'),driver:get('dnDriver'),driverPhone:get('dnDriverPhone'),driverId:get('dnDriverId'),vehiclePlate:get('dnVehiclePlate'),items};
 }
 function dnProjectDefaults(projectId){
   const p=projects.find(project=>String(project.id)===projectId);
@@ -9237,7 +9237,13 @@ function showDeliveryNoticeModal(id, projectId){
     </div></section><section class="dn-form-section"><h4>${lang==='en'?'Customer details':'بيانات العميل'}</h4><div class="cw-form-grid dn-customer-grid">
       ${cwField('dnCustomer',T.customer,n.customer,'text')}${cwField('dnContact',T.contact,n.contact,'text')}${cwField('dnPhone',lang==='en'?'Mobile No.':'رقم الجوال',n.phone,'tel','dir="ltr"')}${cwField('dnLocation',T.location,n.location,'text')}
     </div></section><section class="dn-form-section"><div class="cw-items-bar"><h4>${T.items}</h4><button type="button" class="btn-mini" onclick="dnAddRow()">+ ${T.add}</button></div><div class="cw-items-wrap"><table class="cw-items dn-items"><thead><tr><th>#</th><th>${T.item}</th><th>${T.qty}</th><th>${T.notes}</th><th></th></tr></thead><tbody id="dnItemsBody">${items.map((it,i)=>dnItemRow(it,i+1,T)).join('')}</tbody></table></div></section>
-    <p class="dn-editor-hint">${lang==='en'?'Shipping, driver and receipt boxes are printed blank for handwriting.':'خانات الشحن والسائق والاستلام تظهر في الطباعة فارغة للكتابة اليدوية.'}</p>${existing?.approvedBy?`<p class="dn-editor-warning">${lang==='en'?'Changing the notice details requires a new approval.':'تعديل بيانات الإشعار يستلزم إعادة الاعتماد.'}</p>`:''}</div>
+    <section class="dn-form-section"><h4>${lang==='en'?'Driver details (optional)':'بيانات السائق (اختياري)'}</h4><div class="cw-form-grid dn-customer-grid">
+      ${cwField('dnDriver',lang==='en'?'Driver name':'اسم السائق',n.driver,'text')}
+      ${cwField('dnDriverPhone',lang==='en'?'Driver mobile':'جوال السائق',n.driverPhone,'tel','dir="ltr"')}
+      ${cwField('dnDriverId',lang==='en'?'ID / Iqama No.':'رقم الهوية / الإقامة',n.driverId,'text','dir="ltr"')}
+      ${cwField('dnVehiclePlate',lang==='en'?'Vehicle plate No.':'رقم لوحة المركبة',n.vehiclePlate,'text')}
+    </div></section>
+    <p class="dn-editor-hint">${lang==='en'?'Shipping and receipt boxes, and any empty driver fields, are left for handwriting.':'خانات الشحن والاستلام وبيانات السائق غير المعبأة تظهر فارغة للكتابة اليدوية.'}</p>${existing?.approvedBy?`<p class="dn-editor-warning">${lang==='en'?'Changing the notice details requires a new approval.':'تعديل بيانات الإشعار يستلزم إعادة الاعتماد.'}</p>`:''}</div>
     <div class="modal-actions dn-editor-actions"><button class="btn" onclick="this.closest('.modal-overlay').remove()">${T.cancel}</button><button class="btn btn-primary" id="dnSave">${T.save}</button></div></div>`;
   document.body.appendChild(overlay); document.getElementById('dnCustomer')?.focus();
   const originalSnapshot=dnContentSnapshot(n);
@@ -9277,14 +9283,14 @@ function buildDeliverySheet(n){
   const T=deliveryText(), en=lang==='en', items=n.items||[], approval=n.approvedBy, approved=dnApprovalDate(n.approvedAt);
   const text=(english,arabic)=>en?english:arabic;
   const field=(label,value)=>`<div class="cw-gl">${label}</div><div class="cw-gf">${escapeHtml(value||'—')}</div>`;
-  const line=label=>`<div class="dn-write-field"><span>${label}</span><i></i></div>`;
-  const box=(title,labels,extra='')=>`<section class="dn-manual-box"><div class="cw-section-title">${title}</div><div class="dn-write-grid ${extra}">${labels.map(line).join('')}</div></section>`;
+  const line=(label,value)=>`<div class="dn-write-field"><span>${label}</span><i>${value?'<bdi class="dn-written-value">'+escapeHtml(value)+'</bdi>':''}</i></div>`;
+  const box=(title,labels,extra='')=>`<section class="dn-manual-box"><div class="cw-section-title">${title}</div><div class="dn-write-grid ${extra}">${labels.map(entry=>Array.isArray(entry)?line(entry[0],entry[1]):line(entry)).join('')}</div></section>`;
   const lastEdit=(n.edits||[]).slice(-1)[0];
   return `<div class="cw-sheet dn-sheet dn-modern-sheet" dir="${en?'ltr':'rtl'}" lang="${en?'en':'ar'}">
     <header class="cw-head">
       <span class="cw-logo-box"><img class="cw-logo" src="assets/aif-logo.png" alt="AIF" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="cw-logo-fb">AIF</span></span>
       <div class="cw-org"><b>${text('Abu Duhair Iron Factory','مصنع أبو ظهير للحديد')}</b><span>Abu Duhair Iron Factory</span></div>
-      <div class="cw-doc-title"><small>${text('DELIVERY DOCUMENT','مستند تسليم')}</small><h1>${text('Delivery Note','إشعار تسليم')}</h1><span>${text('OUT · Material delivery','صادر · تسليم المواد')}</span></div>
+      <div class="cw-doc-title"><h1>${text('Delivery Note','إشعار تسليم')}</h1><span>${text('OUT · Material delivery','صادر · تسليم المواد')}</span></div>
     </header><div class="cw-rule"></div>
     <div class="cw-document-meta"><div><span>${T.noticeNo}</span><b dir="ltr">${escapeHtml(n.number||n.id)}</b></div><div><span>${text('Project No.','رقم المشروع')}</span><b dir="ltr">${escapeHtml(n.projectNo||'—')}</b></div><div><span>${T.date}</span><b dir="ltr">${escapeHtml(formatPhaseDate(n.date)||n.date||'—')}</b></div></div>
     <section class="cw-info-section"><div class="cw-section-title">${text('Delivery details','بيانات التسليم')}</div><div class="cw-grid dn-details-grid">
@@ -9300,7 +9306,7 @@ function buildDeliverySheet(n){
     </section>
     <div class="dn-handwriting">
       ${box(text('Goods dispatched by','تم شحن البضاعة بواسطة'),[text('Name','الاسم'),text('Signature','التوقيع'),text('Date','التاريخ')])}
-      ${box(text('Driver / carrier details','بيانات السائق / الموصل'),[text('Driver name','اسم السائق'),text('Driver mobile','جوال السائق'),text('ID / Iqama No.','رقم الهوية / الإقامة'),text('Vehicle plate No.','رقم لوحة المركبة'),text('Signature & date','التوقيع والتاريخ')],'dn-driver-lines')}
+      ${box(text('Driver / carrier details','بيانات السائق / الموصل'),[[text('Driver name','اسم السائق'),n.driver],[text('Driver mobile','جوال السائق'),n.driverPhone],[text('ID / Iqama No.','رقم الهوية / الإقامة'),n.driverId],[text('Vehicle plate No.','رقم لوحة المركبة'),n.vehiclePlate],text('Signature & date','التوقيع والتاريخ')],'dn-driver-lines')}
       <div class="dn-receipt-note">${text('The materials listed above have been received by the customer. AIF disclaims liability for damages arising after receipt.','تم استلام المواد الموضحة أعلاه من قبل العميل. يخلي المصنع مسؤوليته عن الأضرار التي قد تنتج بعد الاستلام.')}</div>
       ${box(text('Goods received by','تم استلام البضاعة بواسطة'),[text('Name','الاسم'),text('Stamp / signature','الختم / التوقيع'),text('Date','التاريخ')])}
     </div>
