@@ -32,3 +32,7 @@
 .dn-modern-sheet .cw-tbl thead{display:table-header-group}.dn-modern-sheet .cw-tbl tr{break-inside:avoid}
 @media(max-width:640px){.dn-editor .dn-form-grid,.dn-editor .dn-customer-grid{grid-template-columns:1fr}.dn-editor-body{padding:14px}.dn-editor-head{padding:16px}.dn-form-section{padding:12px}.dn-customer-grid>.field:last-child{grid-column:auto}}
 @media print{#dnPrintHost .dn-modern-sheet{page:cw-sheet;box-shadow:none}.dn-modern-sheet .cw-head,.dn-modern-sheet .cw-info-section,.dn-modern-sheet .cw-foot{break-inside:avoid}}
+/* Match purchasing: reserve the approval slot and anchor the three core actions. */
+.dn-row-actions>.dn-approve-btn{position:absolute;inset-inline-start:0;top:0;width:28px;min-width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center}
+.dn-row-actions>.dn-approve-btn span{display:none}
+.dn-row-actions>.dn-approve-btn svg{width:13px;height:13px}
