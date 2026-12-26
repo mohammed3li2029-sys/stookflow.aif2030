@@ -1,0 +1,76 @@
+
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172b40;font:15px Tahoma,Arial,sans-serif}
+main{max-width:1150px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+h1{font-size:25px;margin:0 0 8px}
+h2{font-size:17px;margin:0 0 20px}
+small,.muted{color:#64748b;line-height:1.8}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:white;border:1px solid #dce4ed;border-radius:16px;padding:22px;margin-bottom:18px}
+.fields,.metrics{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+label{display:block;font-size:13px;color:#475569;margin-bottom:7px}
+input,select,button{font:inherit}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172b40}
+input:read-only{background:#f1f5f9}
+input:focus,select:focus{outline:2px solid #0d9488}
+input[type=checkbox]{width:auto}
+input[type=range]{padding:0;accent-color:#0d9488}
+.metric{background:#f5f8fb;padding:16px;border-radius:10px}
+.metric strong{display:block;font-size:24px;margin-top:8px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.total{background:#12334a;color:white}
+.total small{color:#cbd5e1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:12px 5px;border-bottom:1px solid #e2e8f0}
+th{color:#64748b}
+td:not(:first-child){direction:ltr;text-align:left}
+button{border:0;border-radius:8px;padding:12px 18px;cursor:pointer;background:#0f766e;color:white}
+button.secondary{background:#e2e8f0;color:#172b40}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px;color:#9a3412;line-height:1.8}
+svg{width:100%;height:auto;display:block}
+ .brand{direction:ltr;font-weight:bold;letter-spacing:1px;color:#0f766e}
+.wide{grid-column:1/-1}
+@media(max-width:760px){.layout{grid-template-columns:1fr}
+main{padding:12px}
+.card{padding:15px}
+.metric strong{font-size:19px}
+}
+@media print{body{background:white}
+.actions{display:none}
+main{max-width:none;padding:0}
+.card{break-inside:avoid}
+.layout{display:block}
+}
+
+
+/* Inherit the application palette within the embedded calculator. */
+:root{--surface:#fff;--surface-2:#eef2f7;--ink:#172b40;--muted:#64748b;--border:#dce4ed;--accent:#0a66ff;color-scheme:light}
+:root[data-theme="dark"]{--surface:#1e2128;--surface-2:#292e38;--ink:#eef1f7;--muted:#a7b1c2;--border:#383e49;color-scheme:dark}
+body{background:transparent;color:var(--ink);font-family:'Inter',sans-serif}
+html[dir="rtl"] body{font-family:'Tajawal','Inter',sans-serif}
+html[dir="ltr"] th,html[dir="ltr"] td,html[dir="ltr"] .metric strong{text-align:left}
+main{max-width:none;padding:0}
+header{margin-bottom:16px}h1{font-size:20px}h2{color:var(--ink)}
+.card{background:var(--surface);border-color:var(--border)}
+small,.muted,label,th{color:var(--muted)}
+input,select{background:var(--surface);color:var(--ink);border-color:var(--border)}
+input:read-only,.metric{background:var(--surface-2)}
+input:focus,select:focus{outline-color:var(--accent)}
+input[type=range]{accent-color:var(--accent)}
+button{background:var(--accent)}button.secondary{background:var(--surface-2);color:var(--ink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+th,td{border-color:var(--border)}
+.total{background:#12334a;color:white}
+.layout>div{min-width:0}
+#lengthText,#diamText{fill:var(--ink)}
+.ai-steel-price{display:grid;gap:7px;padding:11px;margin:0 0 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:12px;line-height:1.6;min-height:128px}
+.ai-steel-price strong{color:var(--accent);font-size:12px}
+.ai-steel-price small{font-size:10px}
+.ai-steel-actions{display:flex;gap:6px;flex-wrap:wrap}
+.ai-steel-actions button{padding:5px 9px;font-size:11px}
+.ai-steel-sources{display:flex;gap:5px;flex-wrap:wrap;font-size:10px}
+.ai-steel-sources a{color:var(--accent);overflow-wrap:anywhere}
+#steelSearchSuggestions iframe{border:0;width:100%;height:130px;background:var(--surface)}
+@media print{.ai-steel-actions,#steelSearchSuggestions{display:none}.ai-steel-price{background:white;color:#172b40}}
+@media print{body{background:white;color:#172b40}.card{background:white;color:#172b40;border-color:#dce4ed}.metric,input,select{color:#172b40;background:#f5f8fb}.total{background:#12334a;color:white}header{display:block}main{padding:8mm}.note{color:#9a3412}small,.muted,label,th{color:#64748b}}

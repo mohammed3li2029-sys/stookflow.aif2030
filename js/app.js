@@ -3081,9 +3081,12 @@ function renderSalesDashboard(){
     <div class="sd-grid sd-grid-follow"><div class="sd-card"><div class="sd-title">${icon('checkCircle')}<b>${lang==='en'?'Created contracts':'العقود المنشأة'}</b><small>${contracts.length} ${lang==='en'?'contracts':'عقد'}</small></div>${contracts.length?`<div class="sd-table"><table><thead><tr><th>${lang==='en'?'Contract':'العقد'}</th><th>${lang==='en'?'Customer':'العميل'}</th><th>${lang==='en'?'Salesperson':'المندوب'}</th><th>${lang==='en'?'Value':'القيمة'}</th><th>${lang==='en'?'Date':'التاريخ'}</th></tr></thead><tbody>${contracts.slice(0,6).map(c=>`<tr><td>${salesDashEsc(c.id)}</td><td>${salesDashEsc(c.client)}</td><td>${salesDashEsc(c.rep)}</td><td>${salesDashMoney(c.value)} ${RYAL}</td><td>${salesDashEsc(c.date)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="sd-empty">${lang==='en'?'No contracts in this period.':'لا توجد عقود في هذه الفترة.'}</div>`}</div><div class="sd-card sd-type-performance"><div class="sd-title">${icon('target')}<b>${lang==='en'?'Performance by type':'الأداء حسب النوع'}</b></div>${renderSalesTypePerformance(types)}</div></div>
   </section>`;
 }
+function renderSalesPricing(){
+  return '<iframe class="sales-pricing-frame" title="'+(lang==='en'?'Tank pricing calculator':'حاسبة تسعير الخزانات')+'" src="assets/pricing/tank.html?v=3&theme='+theme+'&lang='+lang+'"></iframe>';
+}
 function renderSales(){
-  const tabs=`<div class="sales-view-tabs"><button class="${salesView==='dashboard'?'active':''}" data-sales-view="dashboard">${ICONS.dashboard}${lang==='en'?'Sales dashboard':'لوحة المبيعات'}</button><button class="${salesView==='quotes'?'active':''}" data-sales-view="quotes">${ICONS.sales}${lang==='en'?'Quotations':'عروض الأسعار'}</button></div>`;
-  return `<div data-page="sales">${tabs}${salesView==='dashboard'?renderSalesDashboard():renderSalesQuotes()}</div>`;
+  const tabs=`<div class="sales-view-tabs"><button class="${salesView==='dashboard'?'active':''}" data-sales-view="dashboard">${ICONS.dashboard}${lang==='en'?'Sales dashboard':'لوحة المبيعات'}</button><button class="${salesView==='pricing'?'active':''}" data-sales-view="pricing"><img class="pricing-riyal-icon" src="assets/pricing/saudi-riyal.png" width="16" height="18" alt="" aria-hidden="true">${lang==='en'?'Pricing':'التسعير'}</button><button class="${salesView==='quotes'?'active':''}" data-sales-view="quotes">${ICONS.sales}${lang==='en'?'Quotations':'عروض الأسعار'}</button></div>`;
+  return `<div data-page="sales">${tabs}${salesView==='dashboard'?renderSalesDashboard():salesView==='pricing'?renderSalesPricing():renderSalesQuotes()}</div>`;
 }
 
 let quoteLines = [];

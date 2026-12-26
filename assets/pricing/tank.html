@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Flow | تسعير الخزانات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tank.css?v=3">
+</head>
+<body>
+<main>
+<header>
+<div>
+<h1><span data-i18n="text0">تسعير خزانات المحروقات</span></h1>
+<small><span data-i18n="text1">حساب تكلفة التصنيع وسعر البيع</span></small>
+</div>
+</header>
+<div class="layout">
+<div>
+<section class="card">
+<h2><span data-i18n="text2">مواصفات الخزان</span></h2>
+<div class="fields">
+<div>
+<label for="length"><span data-i18n="text3">طول الجسم الأسطواني (متر)</span></label>
+<input id="length" type="number" min="0.01" step="0.01" value="6.20">
+</div>
+<div>
+<label for="diam"><span data-i18n="text4">قطر الخزان / الصحن</span></label>
+<select id="diam">
+</select>
+</div>
+<div>
+<label for="thick"><span data-i18n="text5">سماكة الجسم (مم)</span></label>
+<select id="thick">
+<option>5.80</option>
+<option>6.80</option>
+</select>
+</div>
+<div>
+<label><span data-i18n="text6">سماكة الصحون (مم)</span></label>
+<input readonly value="5.80">
+</div>
+<div>
+<label for="mh"><span data-i18n="text7">عدد المناهل</span></label>
+<input id="mh" type="number" min="0" step="1" value="1">
+</div>
+<div>
+<label><span data-i18n="text8">عدد الصحون</span></label>
+<input readonly value="2">
+</div>
+</div>
+</section>
+<section class="card">
+<h2><span data-i18n="text9">أسعار المواد الخام</span></h2>
+<div class="fields">
+<div>
+<label for="p58"><span data-i18n="text10">طن صاج 5.80 (ريال)</span></label>
+<div class="ai-steel-price" data-steel-price="5.80" aria-live="polite"></div>
+<input id="p58" type="number" min="0" value="2800">
+</div>
+<div>
+<label for="p68"><span data-i18n="text11">طن صاج 6.80 (ريال)</span></label>
+<div class="ai-steel-price" data-steel-price="6.80" aria-live="polite"></div>
+<input id="p68" type="number" min="0" value="2900">
+</div>
+<div>
+<label for="mp"><span data-i18n="text12">المنهل الواحد (ريال)</span></label>
+<input id="mp" type="number" min="0" value="1500">
+</div>
+<div>
+<label for="waste"><span data-i18n="text13">هدر إضافي للصاج (%)</span></label>
+<input id="waste" type="number" min="0" max="100" value="5">
+</div>
+</div>
+<p class="muted"><span data-i18n="text14">أسعار الصاج افتراضية وليست عروض موردين مؤكدة.</span></p>
+<div id="steelSearchSuggestions" hidden></div>
+</section>
+<section class="card">
+<h2><span data-i18n="text15">التصنيع والربحية</span></h2>
+<div class="fields">
+<div>
+<label for="labor"><span data-i18n="text16">العمالة والتصنيع (ريال)</span></label>
+<input id="labor" type="number" min="0" placeholder="أدخل التكلفة">
+</div>
+<div>
+<label for="extra"><span data-i18n="text17">الدهان والملحقات والاختبار (ريال)</span></label>
+<input id="extra" type="number" min="0" placeholder="أدخل التكلفة">
+</div>
+<div class="wide">
+<label for="margin"><span data-i18n="text18">هامش الربح من سعر البيع: </span><b id="marginLabel">25%</b>
+</label>
+<input id="margin" type="range" min="0" max="70" value="25">
+</div>
+<label class="wide">
+<input id="vat" type="checkbox"><span data-i18n="text19"> إضافة ضريبة القيمة المضافة 15%</span></label>
+</div>
+</section>
+</div>
+<div>
+<section class="card">
+<h2><span data-i18n="text20">معاينة الخزان</span></h2>
+<svg viewBox="0 0 420 230" role="img" aria-label="رسم توضيحي لخزان أسطواني">
+<defs>
+<linearGradient id="steel" x2="0" y2="1">
+<stop stop-color="#dce5ed"/>
+<stop offset=".5" stop-color="#91a5b6"/>
+<stop offset="1" stop-color="#475e70"/>
+</linearGradient>
+</defs>
+<ellipse cx="340" cy="108" rx="35" ry="65" fill="#91a5b6" stroke="#475e70"/>
+<path d="M80 43 H340 A35 65 0 0 1 340 173 H80 Z" fill="url(#steel)" stroke="#475e70"/>
+<ellipse cx="80" cy="108" rx="35" ry="65" fill="#cbd5e1" stroke="#475e70"/>
+<g id="manholes">
+</g>
+<g font-family="inherit" text-anchor="middle" font-size="13">
+<text id="bodyText" x="215" y="110" fill="white"/>
+<text id="headText" x="80" y="103" fill="#334155"/>
+<text x="80" y="120" fill="#334155">5.80 mm</text>
+<path d="M80 184 V207 M340 184 V207 M80 198 H340" stroke="#64748b" fill="none"/>
+<text id="lengthText" x="210" y="222" fill="#334155"/>
+<path d="M30 43 H17 M30 173 H17 M23 43 V173" stroke="#64748b"/>
+<text id="diamText" transform="translate(12 108) rotate(-90)" fill="#334155"/>
+</g>
+</svg>
+<small><span data-i18n="text21">رسم توضيحي غير مطابق للمقياس الهندسي.</span></small>
+<div class="metrics">
+<div class="metric">
+<small><span data-i18n="text22">السعة الاسمية (لتر)</span></small>
+<strong id="volume">
+</strong>
+</div>
+<div class="metric">
+<small><span data-i18n="text23">وزن الصاج النظري (كجم)</span></small>
+<strong id="weight">
+</strong>
+</div>
+</div>
+</section>
+<section class="card">
+<h2><span data-i18n="text24">كشف تكلفة المواد</span></h2>
+<table>
+<thead>
+<tr>
+<th><span data-i18n="text25">المكون</span></th>
+<th><span data-i18n="text26">الوزن كجم</span></th>
+<th><span data-i18n="text27">التكلفة ر.س</span></th>
+</tr>
+</thead>
+<tbody id="rows">
+</tbody>
+</table>
+</section>
+<section class="card">
+<h2><span data-i18n="text28">نتيجة التسعير</span></h2>
+<div class="metrics">
+<div class="metric">
+<small><span data-i18n="text29">التكلفة المدخلة (ر.س)</span></small>
+<strong id="cost">
+</strong>
+</div>
+<div class="metric">
+<small><span data-i18n="text30">الربح المتوقع (ر.س)</span></small>
+<strong id="profit">
+</strong>
+</div>
+<div class="metric">
+<small><span data-i18n="text31">تكلفة اللتر (ر.س)</span></small>
+<strong id="perLiter">
+</strong>
+</div>
+<div class="metric total">
+<small><span data-i18n="text32">سعر البيع التقديري (ر.س)</span></small>
+<strong id="sale">
+</strong>
+</div>
+</div>
+<p id="warning" class="note" role="status">
+</p>
+<div class="actions">
+<button id="copy"><span data-i18n="text33">نسخ التسعير</span></button>
+<button class="secondary" id="print"><span data-i18n="text34">طباعة / PDF</span></button>
+<button class="secondary" id="reset"><span data-i18n="text35">إعادة ضبط</span></button>
+</div>
+<small id="status" role="status">
+</small>
+</section>
+</div>
+</div>
+<section class="card">
+<h2><span data-i18n="text36">✦ مساعد التسعير — تحليل آلي</span></h2>
+<p id="analysis" style="line-height:1.9">
+</p>
+<small><span data-i18n="text37">تحليل قائم على قواعد حسابية محلية، وليس اتصالاً بنموذج ذكاء اصطناعي. السعة أسطوانية اسمية، والصحون محسوبة كأقراص مسطحة دون بدل التشكيل أو تخطيط قص الألواح. لا يمثل النموذج اعتماداً هندسياً أو تشغيلياً لخزان محروقات.</span></small>
+</section>
+</main>
+<script src="tank.js?v=2">
+</script>
+<script src="steel-pricing-ui.js?v=1"></script>
+</body>
+</html>
