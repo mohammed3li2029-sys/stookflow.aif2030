@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tank.css?v=3">
+<link rel="stylesheet" href="tank.css?v=4">
 </head>
 <body>
 <main>
@@ -101,29 +101,7 @@
 <div>
 <section class="card">
 <h2><span data-i18n="text20">معاينة الخزان</span></h2>
-<svg viewBox="0 0 420 230" role="img" aria-label="رسم توضيحي لخزان أسطواني">
-<defs>
-<linearGradient id="steel" x2="0" y2="1">
-<stop stop-color="#dce5ed"/>
-<stop offset=".5" stop-color="#91a5b6"/>
-<stop offset="1" stop-color="#475e70"/>
-</linearGradient>
-</defs>
-<ellipse cx="340" cy="108" rx="35" ry="65" fill="#91a5b6" stroke="#475e70"/>
-<path d="M80 43 H340 A35 65 0 0 1 340 173 H80 Z" fill="url(#steel)" stroke="#475e70"/>
-<ellipse cx="80" cy="108" rx="35" ry="65" fill="#cbd5e1" stroke="#475e70"/>
-<g id="manholes">
-</g>
-<g font-family="inherit" text-anchor="middle" font-size="13">
-<text id="bodyText" x="215" y="110" fill="white"/>
-<text id="headText" x="80" y="103" fill="#334155"/>
-<text x="80" y="120" fill="#334155">5.80 mm</text>
-<path d="M80 184 V207 M340 184 V207 M80 198 H340" stroke="#64748b" fill="none"/>
-<text id="lengthText" x="210" y="222" fill="#334155"/>
-<path d="M30 43 H17 M30 173 H17 M23 43 V173" stroke="#64748b"/>
-<text id="diamText" transform="translate(12 108) rotate(-90)" fill="#334155"/>
-</g>
-</svg>
+<div class="tank-preview-stage"><div class="tank-spec-badges"><span id="tankThickness"></span><span id="tankHead"></span></div><svg id="tankModel" viewBox="0 0 500 330" role="img" aria-label="رسم توضيحي لخزان أسطواني"></svg></div>
 <small><span data-i18n="text21">رسم توضيحي غير مطابق للمقياس الهندسي.</span></small>
 <div class="metrics">
 <div class="metric">
@@ -195,7 +173,8 @@
 <small><span data-i18n="text37">تحليل قائم على قواعد حسابية محلية، وليس اتصالاً بنموذج ذكاء اصطناعي. السعة أسطوانية اسمية، والصحون محسوبة كأقراص مسطحة دون بدل التشكيل أو تخطيط قص الألواح. لا يمثل النموذج اعتماداً هندسياً أو تشغيلياً لخزان محروقات.</span></small>
 </section>
 </main>
-<script src="tank.js?v=2">
+<script src="tank-preview.js?v=2"></script>
+<script src="tank.js?v=3">
 </script>
 <script src="steel-pricing-ui.js?v=1"></script>
 </body>

@@ -3082,7 +3082,7 @@ function renderSalesDashboard(){
   </section>`;
 }
 function renderSalesPricing(){
-  return '<iframe class="sales-pricing-frame" title="'+(lang==='en'?'Tank pricing calculator':'حاسبة تسعير الخزانات')+'" src="assets/pricing/tank.html?v=3&theme='+theme+'&lang='+lang+'"></iframe>';
+  return '<iframe class="sales-pricing-frame" title="'+(lang==='en'?'Tank pricing calculator':'حاسبة تسعير الخزانات')+'" src="assets/pricing/tank.html?v=4&theme='+theme+'&lang='+lang+'"></iframe>';
 }
 function renderSales(){
   const tabs=`<div class="sales-view-tabs"><button class="${salesView==='dashboard'?'active':''}" data-sales-view="dashboard">${ICONS.dashboard}${lang==='en'?'Sales dashboard':'لوحة المبيعات'}</button><button class="${salesView==='pricing'?'active':''}" data-sales-view="pricing"><img class="pricing-riyal-icon" src="assets/pricing/saudi-riyal.png" width="16" height="18" alt="" aria-hidden="true">${lang==='en'?'Pricing':'التسعير'}</button><button class="${salesView==='quotes'?'active':''}" data-sales-view="quotes">${ICONS.sales}${lang==='en'?'Quotations':'عروض الأسعار'}</button></div>`;

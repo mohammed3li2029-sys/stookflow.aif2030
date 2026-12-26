@@ -64,6 +64,11 @@ th,td{border-color:var(--border)}
 .total{background:#12334a;color:white}
 .layout>div{min-width:0}
 #lengthText,#diamText{fill:var(--ink)}
+.tank-preview-stage{position:relative;border-radius:14px;background:radial-gradient(ellipse at 50% 45%,var(--surface-2),var(--surface) 74%);margin-bottom:12px;padding-top:44px;overflow:hidden}
+.tank-spec-badges{position:absolute;top:8px;inset-inline:8px;display:flex;gap:6px;flex-wrap:wrap}
+.tank-spec-badges span{border:1px solid var(--border);background:var(--surface);padding:5px 9px;border-radius:8px;font-size:11px;color:var(--muted)}
+.tank-dimensions{stroke:var(--muted);opacity:.65}
+.tank-dimension-labels{fill:var(--muted)}
 .ai-steel-price{display:grid;gap:7px;padding:11px;margin:0 0 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:12px;line-height:1.6;min-height:128px}
 .ai-steel-price strong{color:var(--accent);font-size:12px}
 .ai-steel-price small{font-size:10px}
