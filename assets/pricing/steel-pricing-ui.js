@@ -3,6 +3,16 @@
   let result=null,busy=false,error='';
   const tr=(ar,en)=>document.documentElement.lang==='en'?en:ar;
   const slots=[...document.querySelectorAll('[data-steel-price]')];
+  function errorMessage(){
+    const messages={
+      AI_RATE_LIMIT:['تم بلوغ حد الطلبات المؤقت. حاول بعد قليل.','Temporary request limit reached. Try again shortly.'],
+      AI_SEARCH_QUOTA:['تم بلوغ حصة البحث عن الأسعار لدى خدمة AI. تحقق من حصة Google Search في مشروع الخدمة.','The AI service’s price-search quota has been reached. Check the project’s Google Search quota.'],
+      AI_DAILY_QUOTA:['تم بلوغ الحصة اليومية لخدمة AI. تحقق من حدود الاستخدام في مشروع الخدمة.','The AI service’s daily quota has been reached. Check the project’s usage limits.'],
+      AI_QUOTA_LIMIT:['خدمة AI رفضت بحث الأسعار بسبب حد الاستخدام. تحقق من حصة الخدمة.','The AI service rejected the price search due to a usage limit. Check the service quota.'],
+      AI_SEARCH_UNAVAILABLE:['البحث على الويب غير متاح في إعدادات خدمة AI الحالية.','Web search is unavailable with the current AI service configuration.']
+    };
+    return messages[error]?tr(...messages[error]):tr('تعذر جلب الاقتراح. حاول مرة أخرى.','Could not load the suggestion. Try again.');
+  }
   function render(){
     slots.forEach(slot=>{
       slot.replaceChildren();
@@ -11,7 +21,7 @@
       slot.append(heading);
       const price=result?.prices.find(item=>item.thickness===slot.dataset.steelPrice)?.price;
       const message=document.createElement('span');
-      message.textContent=busy?tr('جارٍ البحث عن سعر اليوم…','Searching for today’s price…'):error==='AI_RATE_LIMIT'?tr('طلبات كثيرة، حاول بعد دقيقة.','Too many requests. Try again in a minute.'):error?tr('تعذر جلب الاقتراح. حاول مرة أخرى.','Could not load the suggestion. Try again.'):price?`${price.toLocaleString('en-US',{maximumFractionDigits:2})} ${tr('ر.س / طن — قبل الضريبة والنقل','SAR / tonne — excluding VAT and delivery')}`:tr('لم يتوفر سعر موثق لهذه السماكة اليوم.','No verified price for this thickness is available today.');
+      message.textContent=busy?tr('جارٍ البحث عن سعر اليوم…','Searching for today’s price…'):error?errorMessage():price?`${price.toLocaleString('en-US',{maximumFractionDigits:2})} ${tr('ر.س / طن — قبل الضريبة والنقل','SAR / tonne — excluding VAT and delivery')}`:tr('لم يتوفر سعر موثق لهذه السماكة اليوم.','No verified price for this thickness is available today.');
       slot.append(message);
       if(result){
         const date=document.createElement('small');
