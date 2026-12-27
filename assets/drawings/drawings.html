@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="drawings.css?v=3">
+<link rel="stylesheet" href="drawings.css?v=4">
 <script src="theme.js?v=1"></script>
 </head>
 <body>
@@ -33,6 +33,8 @@
   <label>سماكة الصاج<input type="number" id="t" value="5.8" step="0.1"></label>
   <label>بعد المنهول من اليسار<input type="number" id="mh" value="1500" step="50"></label>
  </div>
+ <label class="additional-manhole-toggle"><input type="checkbox" id="extraManhole">إضافة منهل ثانٍ</label>
+ <label id="extraManholePosition" hidden>بعد المنهل الثاني من اليسار (mm)<input type="number" id="mhExtra" value="4500" step="50" disabled></label>
  <div class="row">
   <label>عدد القواعد<input type="number" id="n" value="4" min="2" max="8"></label>
   <label>بعد أول قاعدة من الحافة<input type="number" id="edge" value="840" step="10"></label>
@@ -75,6 +77,6 @@
 </svg>
 </div></div>
 
-<script src="drawings.js?v=3"></script>
+<script src="drawings.js?v=5"></script>
 </body>
 </html>

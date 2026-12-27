@@ -41,6 +41,9 @@ svg text{font-family:Calibri,Carlito,Arial,sans-serif;fill:#000}
 [data-theme="dark"] .hint{color:#9A9DA6}
 [data-theme="dark"] ::-webkit-scrollbar-thumb{background:#2B2E34}
 :root{color-scheme:light;--drawing-workspace:#e9edf2;--drawing-panel:#fff}
+.additional-manhole-toggle{flex-direction:row;align-items:center;gap:8px}
+.additional-manhole-toggle input{width:17px;height:17px;accent-color:#0f3d73}
+#extraManholePosition[hidden]{display:none}
 :root[data-theme="dark"]{color-scheme:dark;--drawing-workspace:#0E0F12;--drawing-panel:#1A1C20}
 body,.area{background:var(--drawing-workspace);transition:background-color .2s ease}
 .sidebar{background:var(--drawing-panel);transition:background-color .2s ease}

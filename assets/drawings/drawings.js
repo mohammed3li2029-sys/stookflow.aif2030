@@ -47,6 +47,11 @@ function draw(){
     const c=Math.min(max,Math.max(min,v)); if(c!==v)warn.push(`قيمة «${$(id).parentNode.textContent.trim()}» خارج الحدود، استُخدم ${c}`); return c;};
   const L=num('L',9000,1000,30000), D=num('D',3000,500,6000), t=num('t',5.8,1,30);
   const mh=num('mh',1500,350,L-350), n=Math.round(num('n',4,2,8));
+  const extraEnabled=$('extraManhole').checked;
+  $('extraManholePosition').hidden=!extraEnabled;
+  $('mhExtra').disabled=!extraEnabled;
+  const manholePositions=extraEnabled?[mh,num('mhExtra',L/2,350,L-350)]:[mh];
+  if(extraEnabled&&Math.abs(manholePositions[0]-manholePositions[1])<650)warn.push('المنهلان متقاربان؛ عدّل موضع المنهل الثاني لتجنب التداخل.');
   const edge=num('edge',840,100,(L-200)/2), sw=num('sw',2000,300,8000);
   const txt=id=>$(id).value;
 
@@ -76,20 +81,28 @@ function draw(){
   for(let i=0;i<pts.length-1;i++) o+=dim(X(pts[i]),X(pts[i+1]),dy,String(Math.round(pts[i+1]-pts[i])));
 
   /* المنهول وخطافا الرفع */
-  o+=`<g transform="translate(${f2(X(mh)-219.5)} ${f2(yt-120.16)})">${DATA.manhole}</g>`;
+  manholePositions.forEach(position=>{
+    o+=`<g data-manhole="${position}" transform="translate(${f2(X(position)-219.5)} ${f2(yt-120.16)})">${DATA.manhole}</g>`;
+  });
   o+=`<g transform="translate(${f2(X(L/4)-257.8)} ${f2(yt-120.16)})">${DATA.lug}</g>`;
   o+=`<g transform="translate(${f2(X(3*L/4)+257.8)} ${f2(yt-120.16)}) scale(-1 1)">${DATA.lug}</g>`;
-  [L/4,3*L/4].forEach(p=>{ if(Math.abs(p-mh)*s<27) warn.push('المنهول يتداخل مع خطاف الرفع، غيّر بعده.'); });
+  [L/4,3*L/4].forEach(p=>{ if(manholePositions.some(position=>Math.abs(p-position)*s<27)) warn.push('المنهول يتداخل مع خطاف الرفع، غيّر بعده.'); });
 
   /* الأبعاد العلوية: المواضع منسوبة لأعلى الخزان */
   const Y=v=>v-120.16+yt, on=x=>Math.min(x1-4,Math.max(x0+4,x));
-  o+=line([x0,Y(47.72)],[x0,yt])+line([x1,Y(47.72)],[x1,yt])+dim(x0,x1,Y(47.72),String(L),0);
+  const overallDimensionY=Y(extraEnabled?42:47.72), extraDimensionY=Y(57);
+  o+=line([x0,overallDimensionY],[x0,yt])+line([x1,overallDimensionY],[x1,yt])+dim(x0,x1,overallDimensionY,String(L),0);
   o+=dim(x0,X(mh),Y(82.89),String(mh))+line([X(mh),Y(82.89)],[X(mh),Y(106.7)]);
+  if(extraEnabled){
+    const position=manholePositions[1];
+    o+=dim(x0,X(position),extraDimensionY,String(position),0)+line([X(position),extraDimensionY],[X(position),Y(106.7)]);
+  }
 
   /* الملاحظات والأسهم */
   const leader=(a,b,c)=>line(a,b,c)+head(c[0],c[1],c[0]-b[0],c[1]-b[1],true);
   o+=T(txt('mh1'),355.3,Y(65.6),5.3,{a:'end',max:210})+T(txt('mh2'),355.3,Y(75.1),5.3,{a:'end',max:210});
   o+=leader([357.7,Y(68.8)],[364.3,Y(68.8)],[on(380.9),yt]);
+  if(extraEnabled)o+=leader([357.7,Y(75.1)],[364.3,Y(75.1)],[X(manholePositions[1]),Y(106.7)]);
   o+=T('TANK SHELL MADE FROM MILD STEEL',552,Y(81.4),5.3,{a:'end'})+T(`SHEET ${t}mm`,552,Y(90),5.3,{a:'end'});
   o+=leader([554.9,Y(87)],[561.6,Y(87)],[on(568.5),yt]);
   o+=T('2x LIFTING LUGS',474.2,Y(99.9),5.3,{a:'end'});
