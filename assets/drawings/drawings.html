@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولد مخططات الخزانات - مصنع أبو ظهير للحديد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="drawings.css?v=3">
+<script src="theme.js?v=1"></script>
+</head>
+<body>
+<div class="sidebar">
+ <h2>إعدادات المخطط الهندسي (StockFlow)</h2>
+ <div id="warn"></div>
+ <div class="group">بيانات العميل والمشروع</div>
+ <label>اسم العميل (CUSTOMER)<input id="customer" value="Bessac"></label>
+ <label>رقم المشروع (PROJECT NO.)<input id="projectNo"></label>
+ <label>عنوان المشروع (بعد السعة)<input id="title" value="FUEL STORAGE TANK"></label>
+ <div class="row">
+  <label>التاريخ<input id="date" value="24.07.2024"></label>
+  <button type="button" id="today">تاريخ اليوم</button>
+ </div>
+ <label>رقم المخطط (DWG NO.)<input id="dwg" value="1"></label>
+
+ <div class="group">مقاسات الخزان (mm)</div>
+ <div class="row">
+  <label>الطول<input type="number" id="L" value="9000" step="100"></label>
+  <label>القطر<input type="number" id="D" value="3000" step="100"></label>
+ </div>
+ <div class="row">
+  <label>سماكة الصاج<input type="number" id="t" value="5.8" step="0.1"></label>
+  <label>بعد المنهول من اليسار<input type="number" id="mh" value="1500" step="50"></label>
+ </div>
+ <div class="row">
+  <label>عدد القواعد<input type="number" id="n" value="4" min="2" max="8"></label>
+  <label>بعد أول قاعدة من الحافة<input type="number" id="edge" value="840" step="10"></label>
+ </div>
+ <div class="row">
+  <label>عرض القاعدة<input type="number" id="sw" value="2000" step="50"></label>
+  <label>لوح التقوية (PAD PLATE)<input id="pad" value="PL6*200*2440" dir="ltr"></label>
+ </div>
+
+ <div class="group">القيم المحسوبة (اتركها فارغة للحساب التلقائي)</div>
+ <div class="row">
+  <label>السعة (لتر)<input type="number" id="cap"></label>
+  <label>وزن الخزان فارغاً (كجم)<input type="number" id="weight"></label>
+ </div>
+ <span class="hint" id="auto"></span>
+
+ <div class="group">ملاحظة المنهول</div>
+ <label>السطر الأول<input id="mh1" value="500mm Dia. MANHOLE" dir="ltr"></label>
+ <label>السطر الثاني<input id="mh2" value='WITH 4xØ4&quot; PORT AND 2XØ2 PORTS&quot;' dir="ltr"></label>
+
+ <div class="group">جدول المراجعة (REV 00)</div>
+ <div class="row">
+  <label>DRAWN BY<input id="rDrawn" value="MK"></label>
+  <label>CHECKED BY<input id="rChk" value="MK"></label>
+ </div>
+ <label>APPROVED BY<input id="rApp" value="NMR"></label>
+ <div class="group">خانة التوقيع (أسفل اللوحة)</div>
+ <div class="row">
+  <label>Drawn by<input id="bDrawn" value="MK"></label>
+  <label>Checked by<input id="bChk" value="NMR"></label>
+ </div>
+ <label>استبدال رمز الشعار بصورة (اختياري)<input type="file" id="logoFile" accept="image/*"></label>
+ <button type="button" class="main" id="printDrawing">طباعة / حفظ PDF (A4 أفقي)</button>
+ <span class="hint">في نافذة الطباعة: الهوامش «بلا»، والمقياس 100%.</span>
+</div>
+
+<div class="area"><div class="sheet">
+<svg id="bp" viewBox="0 0 842 595.22" xmlns="http://www.w3.org/2000/svg">
+ <g id="static"></g><g id="logo"></g><image id="img" x="689" y="424" width="50" height="47" style="display:none"/><g id="dyn"></g>
+</svg>
+</div></div>
+
+<script src="drawings.js?v=3"></script>
+</body>
+</html>

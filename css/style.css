@@ -4349,6 +4349,8 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .sales-pricing-frame{display:block;width:100%;min-height:1000px;border:0;background:transparent;}
 .content:has(.sales-pricing-frame){overflow:hidden;display:flex;flex-direction:column;scrollbar-width:none;padding-inline:0!important;padding-bottom:0!important}
 .content:has(.sales-pricing-frame) .sales-view-tabs{margin-inline:26px}
+.sales-view-tabs{flex-wrap:wrap;max-width:100%}
+.content:has(.sales-pricing-frame) .sales-view-tabs{max-width:calc(100% - 52px);flex-shrink:0}
 @media(max-width:550px){.content:has(.sales-pricing-frame) .sales-view-tabs{margin-inline:10px;width:calc(100% - 20px)}}
 .content [data-page="sales"]:has(.sales-pricing-frame){display:flex;flex-direction:column;flex:1;min-height:0}
 .content .sales-pricing-frame{flex:1;min-height:0;height:100%}
