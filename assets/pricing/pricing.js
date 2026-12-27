@@ -763,8 +763,8 @@ const Struct = {
    التبويبات
    ===================================================================== */
 const PAGES = {
-  tanks: { mod: Tank, title: 'تسعير خزانات المحروقات', sub: 'محرك تكلفة التصنيع • نموذج تجريبي' },
-  structures: { mod: Struct, title: 'تسعير الهياكل الحديدية', sub: 'محرك تقدير الأوزان والتكلفة • نموذج تجريبي' }
+  tanks: { mod: Tank, title: 'تسعير خزانات المحروقات', sub: 'محرك تكلفة التصنيع' },
+  structures: { mod: Struct, title: 'تسعير الهياكل الحديدية', sub: 'محرك تقدير الأوزان والتكلفة' }
 };
 const tabs = $$('.tab'), glide = $('.glide');
 function moveGlide(instant) {
@@ -794,25 +794,16 @@ show(PAGES[start] ? start : 'tanks', false);
 moveGlide(true);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveGlide(true));
 
-// Keep the embedded page fitted to its content.
+// The pricing frame owns native scrolling while its scrollbar stays hidden.
 if(window.frameElement){
   document.documentElement.classList.add('embedded');
-  const shell=document.querySelector('.shell');
-  const fit=()=>{
-    const height=Math.ceil(shell.getBoundingClientRect().height)+24;
-    window.frameElement.style.height=height+'px';
-  };
   const syncTheme=()=>{
     document.documentElement.dataset.theme=parent.document.body.getAttribute('data-theme')||'light';
   };
   const themeObserver=new MutationObserver(syncTheme);
   themeObserver.observe(parent.document.body,{attributes:true,attributeFilter:['data-theme']});
-  const sizeObserver=new ResizeObserver(fit);
-  sizeObserver.observe(shell);
-  window.addEventListener('pagehide',()=>{themeObserver.disconnect();sizeObserver.disconnect();},{once:true});
-  document.fonts.ready.then(fit);
+  window.addEventListener('pagehide',()=>themeObserver.disconnect(),{once:true});
   syncTheme();
-  fit();
 }else{
   document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')||'light';
 }

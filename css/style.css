@@ -4347,7 +4347,11 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 }
 
 .sales-pricing-frame{display:block;width:100%;min-height:1000px;border:0;background:transparent;}
-.content:has(.sales-pricing-frame){scrollbar-width:none}
+.content:has(.sales-pricing-frame){overflow:hidden;display:flex;flex-direction:column;scrollbar-width:none;padding-inline:0!important;padding-bottom:0!important}
+.content:has(.sales-pricing-frame) .sales-view-tabs{margin-inline:26px}
+@media(max-width:550px){.content:has(.sales-pricing-frame) .sales-view-tabs{margin-inline:10px;width:calc(100% - 20px)}}
+.content [data-page="sales"]:has(.sales-pricing-frame){display:flex;flex-direction:column;flex:1;min-height:0}
+.content .sales-pricing-frame{flex:1;min-height:0;height:100%}
 .content:has(.sales-pricing-frame)::-webkit-scrollbar{display:none;width:0;height:0}
 .sales-view-tabs .pricing-riyal-icon{display:block;width:16px;height:18px;flex:0 0 16px;object-fit:contain;}
 .sales-view-tabs button.active .pricing-riyal-icon{filter:invert(31%) sepia(98%) saturate(4100%) hue-rotate(211deg) brightness(101%) contrast(106%);}

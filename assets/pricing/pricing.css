@@ -224,11 +224,15 @@ tfoot td.n{font-weight:600}
 
 /* Use the main application font throughout the supplied design. */
 body{background:transparent}
-.shell{max-width:none;padding:8px 0 24px}
-html.embedded,html.embedded body{overflow:hidden}
-html,body{scrollbar-width:none}
-html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+.shell{max-width:none;padding:8px 26px 24px}
+@media(max-width:550px){.shell{padding-inline:10px}}
+html.embedded{height:100%;overflow-y:auto}
+html.embedded body{min-height:100%;overflow:visible}
+:root{--scroll-thumb:#E4E7EC}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:10px}
 :root[data-theme="dark"]{
+  --scroll-thumb:#2B2E34;
   color-scheme:dark;
   --bg:#111317;--card:#1e2128;--strip:#272c35;
   --line:#343a45;--line2:#424a58;
@@ -250,4 +254,5 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 @media print{
   :root[data-theme="dark"]{color-scheme:light;--card:#fff;--strip:#f7f8fa;--line:#ddd;--line2:#ccc;--ink:#15171c;--ink2:#3b3f48;--mute:#667;--mute2:#889;--accent-soft:#fff0ed}
   html.embedded,html.embedded body{overflow:visible}
+  .shell{padding:0}
 }
