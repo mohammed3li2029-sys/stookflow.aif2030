@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Flow | التسعير</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pricing.css?v=3">
+</head>
+<body>
+<main class="shell">
+
+  <header class="top">
+    <div>
+      <h1 id="ttl">تسعير خزانات المحروقات</h1>
+      <div class="sub" id="sub">محرك تكلفة التصنيع • نموذج تجريبي</div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="نوع التسعير">
+      <span class="glide"></span>
+      <button class="tab" role="tab" data-p="tanks" aria-selected="true">خزانات المحروقات</button>
+      <button class="tab" role="tab" data-p="structures" aria-selected="false">الهياكل الحديدية</button>
+    </nav>
+    <div class="brand"><i></i>STOCK FLOW</div>
+  </header>
+
+  <!-- =====================  صفحة الخزانات  ===================== -->
+  <section class="page" id="pg-tanks">
+    <div class="grid">
+      <div class="col">
+        <div class="card" id="t-inputs">
+          <section class="acc open">
+            <button class="acc-h" aria-expanded="true"><span class="no">01</span><span class="ttl">مواصفات الخزان</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="acc-b"><div class="fields">
+              <div class="fld"><label for="t-len">طول الجسم الأسطواني (متر)</label><input id="t-len" type="number" min="0.01" step="0.01" value="6.20"></div>
+              <div class="fld"><label>قطر الخزان / الصحن</label><div id="t-diam"></div></div>
+              <div class="fld"><label>سماكة الجسم (مم)</label><div id="t-thick"></div></div>
+              <div class="fld"><label>سماكة الصحون (مم)</label><input readonly value="5.80"></div>
+              <div class="fld"><label for="t-mh">عدد المناهل</label><input id="t-mh" type="number" min="0" step="1" value="1"></div>
+              <div class="fld"><label>عدد الصحون</label><input readonly value="2"></div>
+            </div></div>
+          </section>
+          <section class="acc open">
+            <button class="acc-h" aria-expanded="true"><span class="no">02</span><span class="ttl">أسعار المواد الخام</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="acc-b"><div class="fields">
+              <div class="fld"><label for="t-p58">طن صاج 5.80 (ريال)</label><input id="t-p58" type="number" min="0" value="2800"></div>
+              <div class="fld"><label for="t-p68">طن صاج 6.80 (ريال)</label><input id="t-p68" type="number" min="0" value="2900"></div>
+              <div class="fld"><label for="t-mp">المنهل الواحد (ريال)</label><input id="t-mp" type="number" min="0" value="1500"></div>
+              <div class="fld"><label for="t-waste">هدر إضافي للصاج (%)</label><input id="t-waste" type="number" min="0" max="100" value="5"></div>
+            </div><p class="note">أسعار الصاج افتراضية وليست عروض موردين مؤكدة.</p></div>
+          </section>
+          <section class="acc open">
+            <button class="acc-h" aria-expanded="true"><span class="no">03</span><span class="ttl">التصنيع والربحية</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="acc-b"><div class="fields">
+              <div class="fld"><label for="t-labor">العمالة والتصنيع (ريال)</label><input id="t-labor" type="number" min="0" placeholder="أدخل التكلفة"></div>
+              <div class="fld"><label for="t-extra">الدهان والملحقات والاختبار (ريال)</label><input id="t-extra" type="number" min="0" placeholder="أدخل التكلفة"></div>
+              <div class="fld wide"><label for="t-margin">هامش الربح من سعر البيع: <b id="t-mlab" class="num">25%</b></label><input id="t-margin" type="range" min="0" max="70" value="25"></div>
+            </div></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card vcard" id="t-vcard">
+          <div class="vhead"><h2>معاينة الخزان</h2><span class="chipd" id="t-chip"></span></div>
+          <svg class="vis" id="t-svg" viewBox="0 0 560 262" role="img" aria-label="رسم توضيحي تفاعلي لخزان أسطواني"></svg>
+          <div class="tip" id="t-tip"></div>
+          <div class="vnote"><span class="mono">مرّر على أجزاء الخزان أو على صفوف الجدول لربطها ببعض</span><span class="mono">رسم توضيحي غير مطابق للمقياس الهندسي</span></div>
+        </div>
+        <div class="card" id="t-res"></div>
+      </div>
+    </div>
+
+    <div class="card ana" style="margin-top:20px">
+      <span class="mono">✦ مساعد التسعير — تحليل آلي</span>
+      <p id="t-ana"></p>
+      <small>تحليل قائم على قواعد حسابية محلية، وليس اتصالاً بنموذج ذكاء اصطناعي. السعة أسطوانية اسمية، والصحون محسوبة كأقراص مسطحة دون بدل التشكيل أو تخطيط قص الألواح. لا يمثل النموذج اعتماداً هندسياً أو تشغيلياً لخزان محروقات.</small>
+    </div>
+  </section>
+
+  <!-- =====================  صفحة الهياكل الحديدية  ===================== -->
+  <section class="page" id="pg-structures" hidden>
+    <div class="grid">
+      <div class="col">
+        <div class="card" id="s-inputs">
+          <section class="acc open">
+            <button class="acc-h" aria-expanded="true"><span class="no">01</span><span class="ttl">أبعاد الهيكل</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="acc-b"><div class="fields">
+              <div class="fld"><label for="s-span">العرض بين الأعمدة (متر)</label><input id="s-span" type="number" min="3" step="0.5" value="20"></div>
+              <div class="fld"><label for="s-len">الطول الكلي (متر)</label><input id="s-len" type="number" min="3" step="0.5" value="36"></div>
+              <div class="fld"><label for="s-ht">ارتفاع الكتف (متر)</label><input id="s-ht" type="number" min="2" step="0.5" value="6"></div>
+              <div class="fld"><label for="s-bay">المسافة بين الإطارات (متر)</label><input id="s-bay" type="number" min="2" step="0.5" value="6"></div>
+            </div></div>
+          </section>
+          <section class="acc open">
+            <button class="acc-h" aria-expanded="true"><span class="no">02</span><span class="ttl">السقف والتحميل</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="acc-b"><div class="fields">
+              <div class="fld"><label for="s-slope">ميل السقف (%)</label><input id="s-slope" type="number" min="0" max="45" step="1" value="10"></div>
+              <div class="fld"><label>فئة الأحمال</label><div id="s-load"></div></div>
+              <div class="fld"><label for="s-ps">المسافة بين برلنات السقف (متر)</label><input id="s-ps" type="number" min="0.5" step="0.1" value="1.5"></div>
+              <div class="fld"><label for="s-gs">المسافة بين أربطة الجدران (متر)</label><input id="s-gs" type="number" min="0.5" step="0.1" value="1.8"></div>
+            </div></div>
+          </section>
+          <section class="acc open">
+            <button class="acc-h" aria-expanded="true"><span class="no">03</span><span class="ttl">الأسعار والتغطية</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="acc-b"><div class="fields">
+              <div class="fld"><label for="s-price">طن الحديد الإنشائي (ريال)</label><input id="s-price" type="number" min="0" value="3000"></div>
+              <div class="fld"><label for="s-waste">هدر إضافي للحديد (%)</label><input id="s-waste" type="number" min="0" max="100" value="4"></div>
+              <div class="fld wide"><div class="sw-row"><span>إضافة تغطية للسقف والجدران</span><button class="sw" id="s-clad" type="button" aria-label="تغطية"></button></div></div>
+              <div class="fld wide"><label for="s-cprice">سعر المتر المربع للتغطية (ريال)</label><input id="s-cprice" type="number" min="0" value="55"></div>
+            </div><p class="note">أسعار الحديد والتغطية افتراضية وليست عروض موردين مؤكدة.</p></div>
+          </section>
+          <section class="acc open">
+            <button class="acc-h" aria-expanded="true"><span class="no">04</span><span class="ttl">التصنيع والربحية</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+            <div class="acc-b"><div class="fields">
+              <div class="fld"><label for="s-fab">التصنيع والدهان (ريال / طن)</label><input id="s-fab" type="number" min="0" placeholder="أدخل التكلفة"></div>
+              <div class="fld"><label for="s-inst">النقل والتركيب (ريال)</label><input id="s-inst" type="number" min="0" placeholder="أدخل التكلفة"></div>
+              <div class="fld wide"><label for="s-margin">هامش الربح من سعر البيع: <b id="s-mlab" class="num">20%</b></label><input id="s-margin" type="range" min="0" max="70" value="20"></div>
+            </div></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card vcard" id="s-vcard">
+          <div class="vhead"><h2>معاينة الهيكل</h2><span class="chipd" id="s-chip"></span></div>
+          <svg class="vis" id="s-svg" viewBox="0 0 560 300" role="img" aria-label="رسم توضيحي تفاعلي لهيكل حديدي"></svg>
+          <div class="tip" id="s-tip"></div>
+          <div class="vnote"><span class="mono">مرّر على أجزاء الهيكل أو على صفوف الجدول لربطها ببعض</span><span class="mono">رسم تخطيطي غير مطابق للمقياس الهندسي</span></div>
+        </div>
+        <div class="card" id="s-res"></div>
+      </div>
+    </div>
+
+    <div class="card ana" style="margin-top:20px">
+      <span class="mono">✦ مساعد التسعير — تحليل آلي</span>
+      <p id="s-ana"></p>
+      <small>تحليل قائم على قواعد حسابية محلية، وليس اتصالاً بنموذج ذكاء اصطناعي. أوزان القطاعات مقدّرة بمعاملات تقريبية (تُضبط من الإعدادات أعلى الشيفرة) ولا تغني عن التصميم الإنشائي. لا يمثل النموذج اعتماداً هندسياً أو إنشائياً لأي منشأ.</small>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"><i></i><span></span></div>
+
+<script src="pricing.js?v=2"></script>
+</body>
+</html>
