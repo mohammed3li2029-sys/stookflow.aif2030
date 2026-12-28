@@ -278,3 +278,11 @@ html.embedded body{min-height:100%;overflow:visible}
 
 .coverage-price-suggestions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:7px}
 .coverage-price-suggestions .suggested-price{margin:0;text-align:center;overflow-wrap:anywhere}
+
+/* Mirror directional controls with the selected application language. */
+html[dir=ltr]{--f-ar:'Inter','Tajawal',sans-serif;--f-num:'Inter','Tajawal',sans-serif}
+[dir=ltr] .sw.on::after{transform:translateX(17px)}
+[dir=ltr] .stat b{text-align:left}
+[dir=ltr] input[type=range]{background:linear-gradient(to right,var(--accent) var(--fill),#ececf0 var(--fill))}
+[dir=ltr] .preview-badges{justify-content:flex-end}
+@media(max-width:700px){[dir=ltr] .top{grid-template-columns:1fr;gap:14px}[dir=ltr] .brand{display:none}[dir=ltr] .tabs{justify-self:start}}

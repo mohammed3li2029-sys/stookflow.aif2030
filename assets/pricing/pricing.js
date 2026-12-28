@@ -100,7 +100,7 @@ function setNum(el, to, k = 2, dur = 650, split = false) {
 let toastT;
 function toast(msg) {
   const t = $('#toast');
-  t.querySelector('span').textContent = msg;
+  t.querySelector('span').textContent = pricingText(msg);
   t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2000);
 }
@@ -135,7 +135,8 @@ class Dropdown {
   set(v) { const i = this.opts.findIndex(x => String(x.v) === String(v)); if (i >= 0) { this.i = i; this.sync(); } }
   reset() { this.i = this.init; this.sync(); }
   sync() {
-    this.l.textContent = this.opts[this.i].label;
+    this.l.textContent = pricingText(this.opts[this.i].label);
+    localizePricingDOM(this.el);
     $$('.opt', this.p).forEach((b, i) => b.classList.toggle('sel', i === this.i));
   }
 }
@@ -272,6 +273,7 @@ class Result {
       closeAll(); this.action(a.dataset.a);
     });
     q('copy').addEventListener('click', () => this.action('copy'));
+    localizePricingDOM(root);
   }
 
   get vat() { return this.vatSw.on; }
@@ -287,21 +289,21 @@ class Result {
   async copy() {
     if (!this.data || !this.data.canCopy) { toast('راجع القيم المدخلة أولاً'); return; }
     const text = this.data.report; let ok = false;
-    try { await navigator.clipboard.writeText(text); ok = true; }
+    try { await navigator.clipboard.writeText(pricingText(text)); ok = true; }
     catch (_) {
-      const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select();
+      const t = document.createElement('textarea'); t.value = pricingText(text); document.body.append(t); t.select();
       try { ok = document.execCommand('copy'); } catch (_) {} t.remove();
     }
     toast(ok ? 'تم نسخ التسعير' : 'تعذر النسخ؛ استخدم الطباعة');
     if (ok) {
-      const l = this.q('copyl'); l.innerHTML = IC.check + '<span>تم النسخ</span>'; l.style.display = 'flex'; l.style.gap = '7px'; l.style.alignItems = 'center';
-      clearTimeout(this._ct); this._ct = setTimeout(() => { l.style.display = ''; l.textContent = 'نسخ التسعير'; }, 1500);
+      const l = this.q('copyl'); l.innerHTML = IC.check + '<span>' + pricingText('تم النسخ') + '</span>'; l.style.display = 'flex'; l.style.gap = '7px'; l.style.alignItems = 'center';
+      clearTimeout(this._ct); this._ct = setTimeout(() => { l.style.display = ''; l.textContent = pricingText('نسخ التسعير'); }, 1500);
     }
   }
 
   csv() {
     if (!this.data) return;
-    const d = this.data, esc = v => `"${String(v).replace(/"/g, '""')}"`;
+    const d = this.data, esc = v => `"${pricingText(v).replace(/"/g, '""')}"`;
     const lines = [['المكوّن', 'التفاصيل', 'الوزن كجم', 'التكلفة ر.س'].map(esc).join(',')];
     d.rows.forEach(r => lines.push([esc(r.name), esc(r.d), r.w == null ? '' : r.w.toFixed(2), r.c.toFixed(2)].join(',')));
     lines.push([esc(d.total.name), '', d.total.w.toFixed(2), d.total.c.toFixed(2)].join(','));
@@ -327,7 +329,7 @@ class Result {
     const k = this.hover, seg = k && this.o.segs.find(s => s.k === k);
     const lbl = this.q('lbl');
     const txt = seg ? seg.label : this.o.saleLabel;
-    if (lbl.textContent !== txt) lbl.textContent = txt;
+    if (lbl.textContent !== pricingText(txt)) lbl.textContent = pricingText(txt);
     setNum(this.q('big'), seg ? this.data.segs[k] : this.data.sale, 2, 450, true);
   }
 
@@ -372,7 +374,8 @@ class Result {
       `<tr data-part="${r.part || ''}" class="${animate ? 'ri' : ''}" style="--i:${i}"><td><b>${r.name}</b></td><td class="d">${r.d}</td><td class="n">${r.w == null ? '—' : fmt(r.w)}</td><td class="n">${fmt(r.c)}</td></tr>`).join('');
     const tog = this.q('tog');
     tog.hidden = all.length <= this.COLLAPSED;
-    tog.textContent = this.exp ? 'عرض أقل' : `عرض الكل (${all.length})`;
+    tog.textContent = pricingText(this.exp ? 'عرض أقل' : `عرض الكل (${all.length})`);
+    localizePricingDOM(this.root);
     if (animate && !reduce) {
       const h1 = tw.offsetHeight;
       if (h0 !== h1) tw.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 520, easing: 'cubic-bezier(.3,.9,.25,1)' });
@@ -396,6 +399,7 @@ class Result {
       if (!reduce) st.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
     }
     this.q('copy').disabled = !d.canCopy;
+    localizePricingDOM(this.root);
     this.first = false;
   }
 }
@@ -434,6 +438,7 @@ class Viewer {
 function showTip(card, tip, row, e) {
   if (!row || !e) { tip.classList.remove('show'); return; }
   tip.innerHTML = `<b>${row.name}</b><span>${row.w != null ? `<bdi dir="ltr">${fmt(row.w)}</bdi> كجم · ` : ''}<bdi dir="ltr">${fmt(row.c)}</bdi> ر.س</span>`;
+  localizePricingDOM(tip);
   const r = card.getBoundingClientRect();
   tip.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top - 14}px) translate(-50%,-100%)`;
   tip.classList.add('show');
@@ -690,8 +695,8 @@ const Tank = {
       { part: '', name: 'الدهان والملحقات والاختبار', d: 'إدخال يدوي', w: null, c: extra * q }
     ];
     const total = { name: 'إجمالي التكلفة', w: steelW * (1 + w) * q, c: cost * q };
-    const analysis = `الخزان بسعة اسمية ${fmt(vol, 0)} لتر، يحتاج نظرياً ${fmt(steelW / 1000, 3)} طن صاج${q > 1 ? ` للخزان الواحد (${q} خزانات)` : ''}. تكلفة الصاج قبل الهدر ${fmt(bc + 2 * hc)} ريال. سماكة الصحنين ${ht.toFixed(2)} مم. ${incomplete ? 'يجب استكمال تكاليف التصنيع قبل اعتماد السعر.' : 'هامش الربح المستهدف ' + num('t-margin') + '%.'}`;
-    const report = `Stock Flow — تسعير تقديري\nالكمية: ${q} خزان\nالطول: ${l} م\nالقطر: ${d} م (${code})\nسماكة الجسم: ${t} مم\nالصحون: 2 × ${ht.toFixed(2)} مم\nالمناهل: ${m}\nالسعة الاسمية: ${fmt(vol, 0)} لتر\nوزن الصاج: ${fmt(steelW * q)} كجم\nالتكلفة المدخلة: ${fmt(cost * q)} ريال\nسعر البيع: ${fmt(sale * q)} ريال (${vat ? 'شامل الضريبة' : 'قبل الضريبة'})\n${status.text}`;
+    const analysis = PRICING_EN ? `The tank has a nominal capacity of ${fmt(vol, 0)} L and a theoretical sheet weight of ${fmt(steelW / 1000, 3)} tonnes per tank${q > 1 ? ` (${q} tanks)` : ''}. Sheet cost before waste: SAR ${fmt(bc + 2 * hc)}. Head thickness: ${ht.toFixed(2)} mm. ${incomplete ? 'Complete fabrication and accessories costs before approval.' : 'Target profit margin: ' + num('t-margin') + '%.'}` : `الخزان بسعة اسمية ${fmt(vol, 0)} لتر، يحتاج نظرياً ${fmt(steelW / 1000, 3)} طن صاج${q > 1 ? ` للخزان الواحد (${q} خزانات)` : ''}. تكلفة الصاج قبل الهدر ${fmt(bc + 2 * hc)} ريال. سماكة الصحنين ${ht.toFixed(2)} مم. ${incomplete ? 'يجب استكمال تكاليف التصنيع قبل اعتماد السعر.' : 'هامش الربح المستهدف ' + num('t-margin') + '%.'}`;
+    const report = PRICING_EN ? `Stock Flow — Preliminary estimate\nQuantity: ${q} tank(s)\nLength: ${l} m\nDiameter: ${d} m (${code})\nShell thickness: ${t} mm\nHeads: 2 × ${ht.toFixed(2)} mm\nManholes: ${m}\nNominal capacity: ${fmt(vol, 0)} L\nSheet weight: ${fmt(steelW * q)} kg\nEntered cost: SAR ${fmt(cost * q)}\nSelling price: SAR ${fmt(sale * q)} (${vat ? 'including VAT' : 'excluding VAT'})\n${pricingText(status.text)}` : `Stock Flow — تسعير تقديري\nالكمية: ${q} خزان\nالطول: ${l} م\nالقطر: ${d} م (${code})\nسماكة الجسم: ${t} مم\nالصحون: 2 × ${ht.toFixed(2)} مم\nالمناهل: ${m}\nالسعة الاسمية: ${fmt(vol, 0)} لتر\nوزن الصاج: ${fmt(steelW * q)} كجم\nالتكلفة المدخلة: ${fmt(cost * q)} ريال\nسعر البيع: ${fmt(sale * q)} ريال (${vat ? 'شامل الضريبة' : 'قبل الضريبة'})\n${status.text}`;
 
     R.render({
       sale: sale * q, segs: { mat: materials * q, lab: (labor + extra) * q, prof: (net - cost) * q, vat: (sale - net) * q },
@@ -700,7 +705,7 @@ const Tank = {
     });
     this.V.set({ L: Math.max(l, .1), D: d, nm: m, t, ht, code });
     $('#t-chip').textContent = `Ø ${fmt(d, 3)} m × ${fmt(l)} m`;
-    const an = $('#t-ana'); if (an.textContent !== analysis) an.textContent = analysis;
+    const an = $('#t-ana'); if (an.textContent !== analysis) an.textContent = pricingText(analysis);
     savePricingDraft('tanks', this);
   }
 };
@@ -758,7 +763,7 @@ const Struct = {
     const coverage = this.ddCoverage.value, fullCoverage = coverage === 'full';
     $('#s-coverage-wrap').hidden = !clad;
     const coverageLabel = clad ? (fullCoverage ? 'تغطية: سقف وجدران' : 'تغطية: سقف فقط') : 'بدون تغطية';
-    $('#s-coverage-badge').textContent = coverageLabel;
+    $('#s-coverage-badge').textContent = pricingText(coverageLabel);
     $('#s-coverage-badge').dataset.coverage = clad ? coverage : 'none';
     if (document.activeElement !== $('#s-margin-number')) $('#s-margin-number').value = $('#s-margin').value;
     const S = num('s-span'), L = num('s-len'), H = num('s-ht'), B = num('s-bay'), slope = num('s-slope') / 100;
@@ -815,8 +820,8 @@ const Struct = {
     const total = { name: 'إجمالي التكلفة', w: (steel + wasteKg) * q, c: cost * q };
 
     const kgm2 = area ? steel / area : 0;
-    const analysis = `المبنى بعرض ${fmt(S)} م وطول ${fmt(L)} م (${fmt(area, 0)} م²) بارتفاع كتف ${fmt(H)} م، ويتكوّن من ${n} إطارات بمسافة ${fmt(bay)} م بينها. الوزن النظري للحديد ${fmt(steel / 1000, 2)} طن بمعدل ${fmt(kgm2, 1)} كجم/م²${q > 1 ? ` للمبنى الواحد (${q} مبانٍ)` : ''}. تكلفة الحديد قبل الهدر ${fmt(steel * k)} ريال. ${incomplete ? 'يجب استكمال تكلفة التصنيع والتركيب قبل اعتماد السعر.' : 'هامش الربح المستهدف ' + num('s-margin') + '%.'}${clad ? ' ' + coverageLabel + '، مساحة السقف ' + fmt(roofArea) + ' م²، مساحة الجدران والواجهات ' + fmt(wallArea) + ' م²، المساحة المغطاة ' + fmt(cladArea) + ' م².' : ' التغطية غير مضافة.'}`;
-    const report = `Stock Flow — تسعير تقديري (هيكل حديدي)\nالكمية: ${q} مبنى\nالعرض: ${S} م\nالطول: ${L} م\nارتفاع الكتف: ${H} م\nميل السقف: ${num('s-slope')}%\nعدد الإطارات: ${n} (المسافة ${fmt(bay)} م)\nالمساحة: ${fmt(area, 0)} م²\nوزن الحديد: ${fmt((steel + wasteKg) * q)} كجم (${fmt(kgm2, 1)} كجم/م²)\n${coverageLabel}\nمساحة السقف المائل: ${fmt(roofArea)} م²\nمساحة الجدران والواجهات المثلثة: ${fmt(wallArea)} م²\nمساحة التغطية المحتسبة: ${fmt(cladArea)} م²\nالتكلفة المدخلة: ${fmt(cost * q)} ريال\nسعر البيع: ${fmt(sale * q)} ريال (${vat ? 'شامل الضريبة' : 'قبل الضريبة'})\n${status.text}`;
+    const analysis = PRICING_EN ? `The building is ${fmt(S)} m wide and ${fmt(L)} m long (${fmt(area, 0)} m²), with an eaves height of ${fmt(H)} m and ${n} frames spaced ${fmt(bay)} m apart. Theoretical steel weight: ${fmt(steel / 1000, 2)} tonnes (${fmt(kgm2, 1)} kg/m²) per building${q > 1 ? ` (${q} buildings)` : ''}. Steel cost before waste: SAR ${fmt(steel * k)}. ${incomplete ? 'Complete fabrication and installation costs before approval.' : 'Target profit margin: ' + num('s-margin') + '%.'} ${pricingText(coverageLabel)}. Sloped roof area: ${fmt(roofArea)} m². Wall and gable area: ${fmt(wallArea)} m². Charged cladding area: ${fmt(cladArea)} m².` : `المبنى بعرض ${fmt(S)} م وطول ${fmt(L)} م (${fmt(area, 0)} م²) بارتفاع كتف ${fmt(H)} م، ويتكوّن من ${n} إطارات بمسافة ${fmt(bay)} م بينها. الوزن النظري للحديد ${fmt(steel / 1000, 2)} طن بمعدل ${fmt(kgm2, 1)} كجم/م²${q > 1 ? ` للمبنى الواحد (${q} مبانٍ)` : ''}. تكلفة الحديد قبل الهدر ${fmt(steel * k)} ريال. ${incomplete ? 'يجب استكمال تكلفة التصنيع والتركيب قبل اعتماد السعر.' : 'هامش الربح المستهدف ' + num('s-margin') + '%.'}${clad ? ' ' + coverageLabel + '، مساحة السقف ' + fmt(roofArea) + ' م²، مساحة الجدران والواجهات ' + fmt(wallArea) + ' م²، المساحة المغطاة ' + fmt(cladArea) + ' م².' : ' التغطية غير مضافة.'}`;
+    const report = PRICING_EN ? `Stock Flow — Preliminary estimate (steel structure)\nQuantity: ${q} building(s)\nSpan: ${S} m\nLength: ${L} m\nEaves height: ${H} m\nRoof slope: ${num('s-slope')}%\nFrames: ${n} (spacing: ${fmt(bay)} m)\nFloor area: ${fmt(area, 0)} m²\nSteel weight: ${fmt((steel + wasteKg) * q)} kg (${fmt(kgm2, 1)} kg/m²)\n${pricingText(coverageLabel)}\nSloped roof area: ${fmt(roofArea)} m²\nWall and gable area: ${fmt(wallArea)} m²\nCharged cladding area: ${fmt(cladArea)} m²\nEntered cost: SAR ${fmt(cost * q)}\nSelling price: SAR ${fmt(sale * q)} (${vat ? 'including VAT' : 'excluding VAT'})\n${pricingText(status.text)}` : `Stock Flow — تسعير تقديري (هيكل حديدي)\nالكمية: ${q} مبنى\nالعرض: ${S} م\nالطول: ${L} م\nارتفاع الكتف: ${H} م\nميل السقف: ${num('s-slope')}%\nعدد الإطارات: ${n} (المسافة ${fmt(bay)} م)\nالمساحة: ${fmt(area, 0)} م²\nوزن الحديد: ${fmt((steel + wasteKg) * q)} كجم (${fmt(kgm2, 1)} كجم/م²)\n${coverageLabel}\nمساحة السقف المائل: ${fmt(roofArea)} م²\nمساحة الجدران والواجهات المثلثة: ${fmt(wallArea)} م²\nمساحة التغطية المحتسبة: ${fmt(cladArea)} م²\nالتكلفة المدخلة: ${fmt(cost * q)} ريال\nسعر البيع: ${fmt(sale * q)} ريال (${vat ? 'شامل الضريبة' : 'قبل الضريبة'})\n${status.text}`;
 
     R.render({
       sale: sale * q, segs: { mat: materials * q, lab: (fab + inst) * q, prof: (net - cost) * q, vat: (sale - net) * q },
@@ -825,7 +830,7 @@ const Struct = {
     });
     if (valid) this.V.set({ S, H, L, rise, n, cntP, rowsG, clad: clad ? 1 : 0, coverage });
     $('#s-chip').textContent = `${fmt(S)} × ${fmt(L)} × ${fmt(H)} m`;
-    const an = $('#s-ana'); if (an.textContent !== analysis) an.textContent = analysis;
+    const an = $('#s-ana'); if (an.textContent !== analysis) an.textContent = pricingText(analysis);
     savePricingDraft('structures', this);
   }
 };
@@ -863,8 +868,8 @@ function show(id, push) {
     const on = p.id === 'pg-' + id; p.hidden = !on;
     if (on) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
   });
-  $('#ttl').textContent = PAGES[id].title; $('#sub').textContent = PAGES[id].sub;
-  document.title = 'Stock Flow | ' + PAGES[id].title;
+  $('#ttl').textContent = pricingText(PAGES[id].title); $('#sub').textContent = pricingText(PAGES[id].sub);
+  document.title = 'Stock Flow | ' + pricingText(PAGES[id].title);
   PAGES[id].mod.init();
   moveGlide(false);
   if (push) {
@@ -874,6 +879,7 @@ function show(id, push) {
 }
 tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.p, true)));
 addEventListener('resize', () => moveGlide(true));
+localizePricingDOM();
 const start = (location.hash || '').slice(1);
 show(PAGES[start] ? start : (PAGES[pricingDraft.active] ? pricingDraft.active : 'tanks'), false);
 moveGlide(true);

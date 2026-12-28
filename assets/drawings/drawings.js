@@ -44,14 +44,14 @@ function dim(x1,x2,y,label,ob=12){
 function draw(){
   const warn=[];
   const num=(id,def,min,max)=>{let v=parseFloat($(id).value); if(!isFinite(v))v=def;
-    const c=Math.min(max,Math.max(min,v)); if(c!==v)warn.push(`قيمة «${$(id).parentNode.textContent.trim()}» خارج الحدود، استُخدم ${c}`); return c;};
+    const c=Math.min(max,Math.max(min,v)); if(c!==v)warn.push(DRAWING_EN ? `“${$(id).parentNode.textContent.trim()}” is outside the allowed range; ${c} was used.` : `قيمة «${$(id).parentNode.textContent.trim()}» خارج الحدود، استُخدم ${c}`); return c;};
   const L=num('L',9000,1000,30000), D=num('D',3000,500,6000), t=num('t',5.8,1,30);
   const mh=num('mh',1500,350,L-350), n=Math.round(num('n',4,2,8));
   const extraEnabled=$('extraManhole').checked;
   $('extraManholePosition').hidden=!extraEnabled;
   $('mhExtra').disabled=!extraEnabled;
   const manholePositions=extraEnabled?[mh,num('mhExtra',L/2,350,L-350)]:[mh];
-  if(extraEnabled&&Math.abs(manholePositions[0]-manholePositions[1])<650)warn.push('المنهلان متقاربان؛ عدّل موضع المنهل الثاني لتجنب التداخل.');
+  if(extraEnabled&&Math.abs(manholePositions[0]-manholePositions[1])<650)warn.push(DRAWING_EN ? 'The manholes are too close; move the second manhole to avoid overlap.' : 'المنهلان متقاربان؛ عدّل موضع المنهل الثاني لتجنب التداخل.');
   const edge=num('edge',840,100,(L-200)/2), sw=num('sw',2000,300,8000);
   const txt=id=>$(id).value;
 
@@ -62,7 +62,7 @@ function draw(){
   const autoW=Math.round(shell*t/1000*7850*1.11/100)*100;
   const cap=parseFloat(txt('cap'))||capA, wt=parseFloat(txt('weight'))||autoW;
   const fmt=v=>v.toLocaleString('en-US');
-  $('auto').textContent=`تلقائياً: السعة ${fmt(capA)} لتر، الوزن ≈ ${fmt(autoW)} كجم (تقديري، راجعه قبل الإرسال)`;
+  $('auto').textContent=DRAWING_EN ? `Calculated: capacity ${fmt(capA)} L, weight ≈ ${fmt(autoW)} kg (estimated; review before sending)` : `تلقائياً: السعة ${fmt(capA)} لتر، الوزن ≈ ${fmt(autoW)} كجم (تقديري، راجعه قبل الإرسال)`;
 
   /* المسقط الأمامي */
   const s=Math.min(463.92/L,154.16/D), w=L*s, h=D*s;
@@ -86,7 +86,7 @@ function draw(){
   });
   o+=`<g transform="translate(${f2(X(L/4)-257.8)} ${f2(yt-120.16)})">${DATA.lug}</g>`;
   o+=`<g transform="translate(${f2(X(3*L/4)+257.8)} ${f2(yt-120.16)}) scale(-1 1)">${DATA.lug}</g>`;
-  [L/4,3*L/4].forEach(p=>{ if(manholePositions.some(position=>Math.abs(p-position)*s<27)) warn.push('المنهول يتداخل مع خطاف الرفع، غيّر بعده.'); });
+  [L/4,3*L/4].forEach(p=>{ if(manholePositions.some(position=>Math.abs(p-position)*s<27)) warn.push(DRAWING_EN ? 'A manhole overlaps a lifting lug; adjust its position.' : 'المنهول يتداخل مع خطاف الرفع، غيّر بعده.'); });
 
   /* الأبعاد العلوية: المواضع منسوبة لأعلى الخزان */
   const Y=v=>v-120.16+yt, on=x=>Math.min(x1-4,Math.max(x0+4,x));
@@ -144,6 +144,7 @@ document.querySelectorAll('.sidebar input:not([type=file])').forEach(i=>i.addEve
 $('today').onclick=()=>{const d=new Date(),p=v=>String(v).padStart(2,'0'); $('date').value=`${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()}`; draw();};
 $('logoFile').addEventListener('change',e=>{const f=e.target.files[0]; if(!f)return; const r=new FileReader();
   r.onload=()=>{$('img').setAttribute('href',r.result); $('img').style.display='block'; $('logo').style.display='none';}; r.readAsDataURL(f);});
+localizeDrawingControls();
 draw();
 
 document.getElementById('printDrawing').addEventListener('click',()=>window.print());
