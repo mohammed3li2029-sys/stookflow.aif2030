@@ -5028,8 +5028,7 @@ function quoteCatalogueCover(q){
 }
 function quoteCataloguePage(q, closing=false){
   const image = closing ? 'closing' : quoteCatalogueCover(q);
-  const extension = image === 'hng' ? 'webp' : 'jpeg';
-  return `<div class="quote-catalogue-page" aria-hidden="true"><img src="assets/catalogue/${image}.${extension}" alt=""></div>`;
+  return `<div class="quote-catalogue-page" aria-hidden="true"><img src="assets/catalogue/${image}.png" alt=""></div>`;
 }
 function openQuoteView(idx, version=null){
   const parentQuote = quotations[idx];
