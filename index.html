@@ -439,22 +439,16 @@
       </div>
       <table class="po-items-table">
         <thead><tr>
-          <th style="width:36%;" id="poThItem">Item / Description</th>
+          <th style="width:40%;" id="poThItem">Item / Description</th>
           <th style="width:14%;" id="poThQty">Qty</th>
           <th style="width:14%;" id="poThUnit">Unit</th>
-          <th style="width:18%;" id="poThPrice">Unit Price</th>
-          <th style="width:14%;" id="poThTotal">Total</th>
+          <th style="width:28%;" id="poThNotes">Notes</th>
           <th style="width:4%;"></th>
         </tr></thead>
         <tbody id="poLinesBody"></tbody>
       </table>
     </div>
     <div class="field"><label id="poLblNotes">Notes</label><input id="poNotes" placeholder="..."></div>
-    <div class="po-totals">
-      <div class="po-totals-row"><span id="poLblSubtotal" style="color:var(--text-2);">Subtotal</span><span id="poSubtotal">SAR 0.00</span></div>
-      <div class="po-totals-row"><span id="poLblVat" style="color:var(--text-2);">VAT (15%)</span><span id="poVat">SAR 0.00</span></div>
-      <div class="po-totals-row"><span id="poLblTotal">Total</span><span id="poGrandTotal">SAR 0.00</span></div>
-    </div>
     <div class="modal-actions">
       <button class="btn" id="poCancel">Cancel</button>
       <button class="btn btn-primary" id="poSave">Submit Order</button>
@@ -751,7 +745,7 @@
 <script src="js/supabase-config.js?v=29" onerror="console.error('[StockFlow] js/supabase-config.js failed to load — check that the file exists at that exact path in your deployed site (not in the repo root). The app will run in demo mode until this is fixed.')"></script>
 <script type="module" src="js/supabase-init.js?v=37"></script>
 <script src="js/quote-pdf-viewer.js?v=2"></script>
-<script src="js/app.js?v=152"></script>
+<script src="js/app.js?v=154"></script>
 <script src="js/.env.js?v=29"></script>
 <script src="js/ai-config.js?v=30"></script>
 <script src="js/steel-pricing-ai.js?v=2"></script>

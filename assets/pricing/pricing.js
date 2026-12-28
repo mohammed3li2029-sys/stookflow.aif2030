@@ -27,6 +27,43 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeBack = t => { const c1 = 1.1, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 
+// Keep the latest calculator inputs on this browser, including empty fields.
+const PRICING_DRAFT_KEY = 'stockflow_pricing_draft_v1';
+const pricingDraft = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PRICING_DRAFT_KEY));
+    if (saved && saved.version === 1 && saved.pages && typeof saved.pages === 'object') return saved;
+  } catch {}
+  return { version: 1, pages: {} };
+})();
+function writePricingDraft() {
+  try { localStorage.setItem(PRICING_DRAFT_KEY, JSON.stringify(pricingDraft)); } catch {}
+}
+function pricingControls(id, mod) {
+  return id === 'tanks'
+    ? { diameter: mod.ddDiam, thickness: mod.ddThick, quantity: mod.R.qtyDD }
+    : { load: mod.ddLoad, quantity: mod.R.qtyDD };
+}
+function restorePricingDraft(id, mod) {
+  const saved = pricingDraft.pages[id];
+  if (!saved || typeof saved !== 'object') return;
+  $$('input[id]', $('#pg-' + id)).forEach(input => {
+    if (!input.readOnly && typeof saved.inputs?.[input.id] === 'string') input.value = saved.inputs[input.id];
+  });
+  Object.entries(pricingControls(id, mod)).forEach(([key, control]) => {
+    if (saved.controls && Object.hasOwn(saved.controls, key)) control.set(saved.controls[key]);
+  });
+  mod.R.vatSw.set(saved.vat === true);
+  if (mod.sw) mod.sw.set(saved.cladding === true);
+}
+function savePricingDraft(id, mod) {
+  const inputs = {};
+  $$('input[id]', $('#pg-' + id)).forEach(input => { if (!input.readOnly) inputs[input.id] = input.value; });
+  const controls = Object.fromEntries(Object.entries(pricingControls(id, mod)).map(([key, control]) => [key, control.value]));
+  pricingDraft.pages[id] = { inputs, controls, vat: mod.R.vat, cladding: mod.sw?.on === true };
+  writePricingDraft();
+}
+
 const IC = {
   dots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>',
   dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>',
@@ -602,6 +639,7 @@ const Tank = {
       }
     });
     $$('input', root).forEach(i => i.addEventListener('input', () => this.update()));
+    restorePricingDraft('tanks', this);
     this.update();
   },
   reset() {
@@ -654,6 +692,7 @@ const Tank = {
     this.V.set({ L: Math.max(l, .1), D: d, nm: m, t, code });
     $('#t-chip').textContent = `Ø ${fmt(d, 3)} m × ${fmt(l)} m`;
     const an = $('#t-ana'); if (an.textContent !== analysis) an.textContent = analysis;
+    savePricingDraft('tanks', this);
   }
 };
 
@@ -690,6 +729,7 @@ const Struct = {
       }
     });
     $$('input', root).forEach(i => i.addEventListener('input', () => this.update()));
+    restorePricingDraft('structures', this);
     this.update();
   },
   reset() {
@@ -759,6 +799,7 @@ const Struct = {
     if (valid) this.V.set({ S, H, L, rise, n, cntP, rowsG, clad: clad ? 1 : 0 });
     $('#s-chip').textContent = `${fmt(S, 1)} × ${fmt(L, 1)} × ${fmt(H, 1)} m`;
     const an = $('#s-ana'); if (an.textContent !== analysis) an.textContent = analysis;
+    savePricingDraft('structures', this);
   }
 };
 
@@ -788,12 +829,15 @@ function show(id, push) {
   document.title = 'Stock Flow | ' + PAGES[id].title;
   PAGES[id].mod.init();
   moveGlide(false);
-  if (push) history.replaceState(null, '', '#' + id);
+  if (push) {
+    history.replaceState(null, '', '#' + id);
+    pricingDraft.active = id; writePricingDraft();
+  }
 }
 tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.p, true)));
 addEventListener('resize', () => moveGlide(true));
 const start = (location.hash || '').slice(1);
-show(PAGES[start] ? start : 'tanks', false);
+show(PAGES[start] ? start : (PAGES[pricingDraft.active] ? pricingDraft.active : 'tanks'), false);
 moveGlide(true);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveGlide(true));
 

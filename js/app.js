@@ -134,6 +134,7 @@ async function uploadFileOrFallback(file, folder, onProgress){
 }
 
 
+
 /* Once the backend reports its status, try loading Inventory & Warehouses
    from Supabase. If the tables are empty/unavailable, the built-in demo
    data (already on screen) is left untouched — so the app always works,
@@ -2616,7 +2617,7 @@ function toggleQuotePanel(btn, qid){
 const LSORT = {
   quote:[{v:'default',k:'default'},{v:'date-asc',k:'dateOld'},{v:'date-desc',k:'dateNew'},{v:'id',k:'id'},{v:'customer',k:'customer'},{v:'total',k:'total'}],
   inv:[{v:'default',k:'default'},{v:'name-asc',k:'nameAZ'},{v:'name-desc',k:'nameZA'},{v:'sku',k:'id'},{v:'stock',k:'stock'},{v:'category',k:'category'}],
-  po:[{v:'default',k:'default'},{v:'date-asc',k:'dateOld'},{v:'date-desc',k:'dateNew'},{v:'id',k:'id'},{v:'supplier',k:'supplier'},{v:'total',k:'total'}],
+  po:[{v:'default',k:'default'},{v:'date-asc',k:'dateOld'},{v:'date-desc',k:'dateNew'},{v:'id',k:'id'},{v:'supplier',k:'supplier'}],
   req:[{v:'default',k:'default'},{v:'date-asc',k:'dateOld'},{v:'date-desc',k:'dateNew'},{v:'id',k:'id'},{v:'dept',k:'dept'},{v:'priority',k:'priority'}],
   proj:[{v:'default',k:'default'},{v:'date-asc',k:'dateOld'},{v:'date-desc',k:'dateNew'},{v:'id',k:'id'},{v:'name',k:'name'},{v:'client',k:'customer'},{v:'value',k:'value'}],
   docs:[{v:'default',k:'default'},{v:'date-asc',k:'dateOld'},{v:'date-desc',k:'dateNew'},{v:'id',k:'id'},{v:'project',k:'name'},{v:'hours',k:'total'},{v:'worktype',k:'category'}]
@@ -3082,7 +3083,7 @@ function renderSalesDashboard(){
   </section>`;
 }
 function renderSalesPricing(){
-  return '<iframe class="sales-pricing-frame" title="'+(lang==='en'?'Tank pricing calculator':'حاسبة تسعير الخزانات')+'" src="assets/pricing/pricing.html?v=7&theme='+theme+'&lang='+lang+'"></iframe>';
+  return '<iframe class="sales-pricing-frame" title="'+(lang==='en'?'Tank pricing calculator':'حاسبة تسعير الخزانات')+'" src="assets/pricing/pricing.html?v=8&theme='+theme+'&lang='+lang+'"></iframe>';
 }
 function renderSalesDrawings(){
   return '<iframe class="sales-pricing-frame" title="'+(lang==='en'?'Engineering drawings':'المخططات الهندسية')+'" src="assets/drawings/drawings.html?v=5&theme='+theme+'"></iframe>';
@@ -5804,7 +5805,7 @@ function renderPurchasing(){
           <th>${lang==='en'?'Item':'الصنف'}</th>
           <th>${lang==='en'?'Date':'التاريخ'}</th>
           <th>${lang==='en'?'Delivery':'التسليم'}</th>
-          <th>${lang==='en'?'Total':'الإجمالي'}</th>
+          <th>${lang==='en'?'Quantity / Unit':'الكمية / الوحدة'}</th>
           <th>${L.table.status}</th>
           <th style="min-width:190px;">${L.table.actions}</th>
         </tr></thead>
@@ -5822,7 +5823,6 @@ function renderPurchasing(){
                     if(sv==='date-desc') return (pb.date||'').localeCompare(pa.date||'');
                     if(sv==='id') return pa.id.localeCompare(pb.id);
                     if(sv==='supplier') return pa.supplier.localeCompare(pb.supplier);
-                    if(sv==='total') return (pa.grandTotal||0)-(pb.grandTotal||0);
                     return 0;
                   });
                 }
@@ -5835,7 +5835,7 @@ function renderPurchasing(){
                     <td>${(po.items||[]).map(item=>escapeHtml(item.name||'—')).join('<br>') || '—'}</td>
                     <td>${po.date||'—'}</td>
                     <td>${po.deliveryDate||'—'}</td>
-                    <td><b>SAR ${(po.grandTotal||0).toLocaleString('en',{minimumFractionDigits:2})}</b></td>
+                    <td>${(po.items||[]).map(item=>escapeHtml(String(item.qty??''))+' '+escapeHtml(item.unit||'pcs')).join('<br>')||'—'}</td>
                     <td><span class="pill ${st.cls}">${lang==='en'?st.en:st.ar}</span></td>
                     <td>
                       <div class="po-row-actions">
@@ -11006,6 +11006,12 @@ function navigate(page, opts){
   hideProjectPhaseTooltip();
   if(machineryCleanup){machineryCleanup();machineryCleanup=null;}
   if(!canAccessPage(page)) page = 'dashboard';
+  // Background data refreshes must not recreate an active calculator iframe.
+  const pricingFrame = document.querySelector('#content iframe.sales-pricing-frame');
+  const pricingSrc = pricingFrame ? new URL(pricingFrame.src, location.href) : null;
+  if(page === 'sales' && currentPage === 'sales' && salesView === 'pricing' &&
+     pricingSrc?.pathname.endsWith('/assets/pricing/pricing.html') &&
+     pricingSrc.searchParams.get('theme') === theme && pricingSrc.searchParams.get('lang') === lang) return;
   currentPage = page;
   try{ localStorage.setItem('stockflow_last_page', page); }catch(e){}
   const L = STR[lang];
@@ -11800,16 +11806,15 @@ function poLineRow(line, i){
     <td>
       <button class="po-toggle-type ${isCustom?'custom':''}" onclick="togglePoLineType(${i})">${isCustom?(lang==='en'?'Custom':'مخصص'):(lang==='en'?'Inventory':'مخزون')}</button>
       ${isCustom
-        ? `<input class="po-item-input" style="margin-top:5px;" placeholder="${lang==='en'?'Item description...':'وصف الصنف...'}" value="${line.name||''}" oninput="poLines[${i}].name=this.value;updatePOTotals()">`
-        : `<select class="po-item-input" style="margin-top:5px;" onchange="poLines[${i}].name=this.options[this.selectedIndex].text;poLines[${i}].sku=this.value;updatePOTotals()">
+        ? `<input class="po-item-input" style="margin-top:5px;" placeholder="${lang==='en'?'Item description...':'وصف الصنف...'}" value="${line.name||''}" oninput="poLines[${i}].name=this.value">`
+        : `<select class="po-item-input" style="margin-top:5px;" onchange="poLines[${i}].name=this.options[this.selectedIndex].text;poLines[${i}].sku=this.value">
             ${inventoryData.map(item=>`<option value="${item.sku}" ${item.sku===line.sku?'selected':''}>${lang==='en'?item.name:item.nameAr}</option>`).join('')}
           </select>`
       }
     </td>
-    <td><input class="po-item-input narrow" type="number" min="1" value="${line.qty||1}" oninput="poLines[${i}].qty=+this.value;updatePOTotals()"></td>
+    <td><input class="po-item-input narrow" type="number" min="1" value="${line.qty||1}" oninput="poLines[${i}].qty=+this.value"></td>
     <td><input class="po-item-input" style="max-width:70px;" value="${line.unit||'pcs'}" oninput="poLines[${i}].unit=this.value"></td>
-    <td><input class="po-item-input narrow" type="number" min="0" step="0.01" value="${line.price||''}" oninput="poLines[${i}].price=+this.value;updatePOTotals()" placeholder="0.00"></td>
-    <td id="poLineTotal_${i}" style="font-weight:700;color:var(--blue);">SAR ${((line.qty||0)*(line.price||0)).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+    <td><input class="po-item-input" value="${escapeHtml(line.notes||'')}" placeholder="${lang==='en'?'Notes...':'ملاحظات...'}" oninput="poLines[${i}].notes=this.value"></td>
     <td><button class="po-del-row" onclick="removePoLine(${i})">${ICONS.trash}</button></td>
   </tr>`;
 }
@@ -11826,31 +11831,18 @@ function togglePoLineType(i){
   } else {
     poLines[i].name = ''; poLines[i].sku = '';
   }
-  renderPoLines(); updatePOTotals();
+  renderPoLines();
 }
 
 function removePoLine(i){
   poLines.splice(i,1);
-  renderPoLines(); updatePOTotals();
+  renderPoLines();
 }
 
 function addPoLine(){
   const firstItem = inventoryData[0];
-  poLines.push({ name: firstItem?firstItem.name:'', sku: firstItem?firstItem.sku:'', qty:1, unit:'pcs', price:0, custom:false });
-  renderPoLines(); updatePOTotals();
-}
-
-function updatePOTotals(){
-  const subtotal = poLines.reduce((s,l)=>s+(l.qty||0)*(l.price||0), 0);
-  const vat = subtotal * 0.15;
-  const grand = subtotal + vat;
-  document.getElementById('poSubtotal').textContent  = 'SAR '+subtotal.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
-  document.getElementById('poVat').textContent       = 'SAR '+vat.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
-  document.getElementById('poGrandTotal').textContent= 'SAR '+grand.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
-  poLines.forEach((l,i)=>{
-    const el = document.getElementById('poLineTotal_'+i);
-    if(el) el.textContent = 'SAR '+((l.qty||0)*(l.price||0)).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
-  });
+  poLines.push({ name: firstItem?firstItem.name:'', sku: firstItem?firstItem.sku:'', qty:1, unit:'pcs', notes:'', custom:false });
+  renderPoLines();
 }
 
 function openPOModal(editIdx=null, projectId=null){
@@ -11870,17 +11862,13 @@ function openPOModal(editIdx=null, projectId=null){
   document.getElementById('poLblDate').textContent     = lang==='en'?'Expected Delivery Date':'تاريخ التسليم المتوقع';
   document.getElementById('poLblItems').textContent    = lang==='en'?'Items':'الأصناف';
   document.getElementById('poLblNotes').textContent    = lang==='en'?'Notes':'ملاحظات';
-  document.getElementById('poLblSubtotal').textContent = lang==='en'?'Subtotal':'المجموع الفرعي';
-  document.getElementById('poLblVat').textContent      = lang==='en'?'VAT (15%)':'ضريبة القيمة المضافة (15%)';
-  document.getElementById('poLblTotal').textContent    = lang==='en'?'Grand Total':'الإجمالي';
   document.getElementById('poSave').textContent        = lang==='en'?'Submit Order':'إرسال الطلب';
   document.getElementById('poCancel').textContent      = L.modal.cancel;
   document.getElementById('poAddLineBtn').textContent  = lang==='en'?'+ Add Item':'+ إضافة صنف';
   document.getElementById('poThItem').textContent      = lang==='en'?'Item / Description':'الصنف / الوصف';
   document.getElementById('poThQty').textContent       = lang==='en'?'Qty':'الكمية';
   document.getElementById('poThUnit').textContent      = lang==='en'?'Unit':'الوحدة';
-  document.getElementById('poThPrice').textContent     = lang==='en'?'Unit Price':'السعر';
-  document.getElementById('poThTotal').textContent     = lang==='en'?'Total':'الإجمالي';
+  document.getElementById('poThNotes').textContent = lang==='en'?'Notes':'ملاحظات';
   // Fill fields
   const d = new Date(); d.setDate(d.getDate()+14);
   if(isEdit){
@@ -11904,7 +11892,7 @@ function openPOModal(editIdx=null, projectId=null){
     poLines = [];
     if(inventoryData[0]) addPoLine();
   }
-  renderPoLines(); updatePOTotals();
+  renderPoLines();
   document.getElementById('poModalOverlay').classList.add('show');
 }
 
@@ -11932,8 +11920,7 @@ document.getElementById('poSave').addEventListener('click', ()=>{
   if(supplier==='__custom__') supplier = document.getElementById('poCustomSupplier').value.trim();
   if(!supplier){ showToast(lang==='en'?'Please select a supplier':'يرجى اختيار المورد'); return; }
   if(!poLines.length){ showToast(lang==='en'?'Add at least one item':'أضف صنفاً واحداً على الأقل'); return; }
-  const subtotal = poLines.reduce((s,l)=>s+(l.qty||0)*(l.price||0),0);
-  const vat = subtotal*0.15;
+  if(poLines.some(line=>!String(line.name||'').trim() || !Number.isFinite(Number(line.qty)) || Number(line.qty)<=0)){showToast(lang==='en'?'Enter an item and a quantity greater than zero for each row.':'أدخل الصنف وكمية أكبر من صفر لكل صف.');return;}
   const po = {
     ...(existingPo||{}),
     id: existingPo ? existingPo.id : nextPOId(),
@@ -11941,14 +11928,13 @@ document.getElementById('poSave').addEventListener('click', ()=>{
     supplier,
     date: existingPo?.date || new Date().toISOString().split('T')[0],
     deliveryDate: document.getElementById('poDate').value,
-    items: poLines.map(l=>({name:l.name,sku:l.sku||'',qty:l.qty||1,unit:l.unit||'pcs',price:l.price||0,total:(l.qty||0)*(l.price||0)})),
+    items: poLines.map(({custom,...line})=>({...line,name:line.name,sku:line.sku||'',qty:Number(line.qty),unit:(line.unit||'pcs').trim(),notes:(line.notes||'').trim()})),
     notes: document.getElementById('poNotes').value.trim(),
     status: existingPo ? existingPo.status : 'pending',
     preparedBy: existingPo?.preparedBy || poCurrentUserSnapshot(),
     createdAt: existingPo?.createdAt || new Date().toISOString(),
     approvedBy: existingPo?.approvedBy || null,
-    approvedAt: existingPo?.approvedAt || null,
-    subtotal, vat, grandTotal: subtotal+vat
+    approvedAt: existingPo?.approvedAt || null
   };
   if(liveEditIndex>=0){ purchaseOrders[liveEditIndex]=po; }
   else { purchaseOrders.unshift(po); }
@@ -11977,8 +11963,7 @@ function buildPODocHTML(po){
       </td>
       <td style="text-align:center;padding:12px 8px;font-weight:600;">${it.qty}</td>
       <td style="text-align:center;padding:12px 8px;color:#666;">${it.unit||'pcs'}</td>
-      <td style="text-align:end;padding:12px 14px;">SAR ${(it.price||0).toLocaleString('en',{minimumFractionDigits:2})}</td>
-      <td style="text-align:end;padding:12px 14px;font-weight:800;color:#0A66FF;">SAR ${((it.qty||0)*(it.price||0)).toLocaleString('en',{minimumFractionDigits:2})}</td>
+      <td style="padding:12px 14px;white-space:pre-wrap;">${escapeHtml(it.notes||'—')}</td>
     </tr>`).join('');
   const signatureBox = (label, actor, at='') => {
     /* Older orders may contain the creator's name but predate the signature
@@ -12048,37 +12033,17 @@ function buildPODocHTML(po){
           <th style="padding:12px 14px;text-align:start;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;">${isAr?'الصنف / الوصف':'Item / Description'}</th>
           <th style="padding:12px 8px;text-align:center;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;">${isAr?'الكمية':'Qty'}</th>
           <th style="padding:12px 8px;text-align:center;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;">${isAr?'الوحدة':'Unit'}</th>
-          <th style="padding:12px 14px;text-align:end;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;">${isAr?'سعر الوحدة':'Unit Price'}</th>
-          <th style="padding:12px 14px;text-align:end;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;">${isAr?'الإجمالي':'Total'}</th>
+          <th style="padding:12px 14px;text-align:start;font-size:10.5px;font-weight:700;">${isAr?'ملاحظات':'Notes'}</th>
         </tr>
       </thead>
       <tbody>${items}</tbody>
     </table>
   </div>
 
-  <!-- TOTALS + NOTES side by side -->
-  <div class="po-doc-totals-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
-    ${po.notes?`
-    <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:16px 18px;">
-      <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#92400E;font-weight:700;margin-bottom:6px;">${isAr?'ملاحظات':'Notes'}</div>
-      <div style="font-size:13px;color:#78350F;">${po.notes}</div>
-    </div>`
-    :`<div></div>`}
-    <div style="background:#F8FAFF;border:1px solid #DBEAFE;border-radius:12px;padding:16px 18px;">
-      <div style="display:flex;justify-content:space-between;margin-bottom:9px;font-size:13px;">
-        <span style="color:#64748B;">${isAr?'المجموع الفرعي':'Subtotal'}</span>
-        <span style="font-weight:600;">SAR ${(po.subtotal||0).toLocaleString('en',{minimumFractionDigits:2})}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:13px;">
-        <span style="color:#64748B;">${isAr?'ضريبة القيمة المضافة (15%)':'VAT (15%)'}</span>
-        <span style="font-weight:600;">SAR ${(po.vat||0).toLocaleString('en',{minimumFractionDigits:2})}</span>
-      </div>
-      <div style="border-top:2px solid #DBEAFE;padding-top:12px;display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:13px;font-weight:700;color:#0A47CC;">${isAr?'الإجمالي الكلي':'Grand Total'}</span>
-        <span style="font-size:20px;font-weight:800;color:#0A66FF;">SAR ${(po.grandTotal||0).toLocaleString('en',{minimumFractionDigits:2})}</span>
-      </div>
-    </div>
-  </div>
+  ${po.notes?`<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:16px 18px;margin-bottom:24px;">
+    <div style="font-size:11px;color:#92400E;font-weight:700;margin-bottom:6px;">${isAr?'ملاحظات':'Notes'}</div>
+    <div style="font-size:13px;color:#78350F;white-space:pre-wrap;">${escapeHtml(po.notes)}</div>
+  </div>`:''}
 
   <!-- SIGNATURES -->
   <div class="po-doc-sig-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px;">
