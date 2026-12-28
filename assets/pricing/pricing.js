@@ -42,7 +42,7 @@ function writePricingDraft() {
 function pricingControls(id, mod) {
   return id === 'tanks'
     ? { diameter: mod.ddDiam, thickness: mod.ddThick, headThickness: mod.ddHeadThick, quantity: mod.R.qtyDD }
-    : { load: mod.ddLoad, quantity: mod.R.qtyDD };
+    : { load: mod.ddLoad, coverage: mod.ddCoverage, quantity: mod.R.qtyDD };
 }
 function restorePricingDraft(id, mod) {
   const saved = pricingDraft.pages[id];
@@ -356,7 +356,8 @@ class Result {
     const h0 = tw.offsetHeight;
     let list;
     const pager = this.q('pager');
-    if (!this.exp) { list = all.slice(0, this.COLLAPSED); pager.hidden = true; }
+    if (this.printing) { list = all; pager.hidden = true; }
+    else if (!this.exp) { list = all.slice(0, this.COLLAPSED); pager.hidden = true; }
     else {
       const pages = Math.max(1, Math.ceil(all.length / this.ps));
       this.pg = Math.min(this.pg, pages);
@@ -573,13 +574,17 @@ function drawStruct(p) {
   brc += ln(P(S, 0, z0), P(S, H, z1), 1.2, .9, '5 3') + ln(P(S, H, z0), P(S, 0, z1), 1.2, .9, '5 3') +
          ln(P(S, H, z0), P(S / 2, H + R, z1), 1.2, .9, '5 3') + ln(P(S / 2, H + R, z0), P(S, H, z1), 1.2, .9, '5 3');
   if (p.clad) {
-    cl = quad([P(S, 0, 0), P(S, 0, L), P(S, H, L), P(S, H, 0)], '#7da0c4', .20) +
-         quad([P(S, H, 0), P(S, H, L), P(S / 2, H + R, L), P(S / 2, H + R, 0)], '#7da0c4', .26) +
-         quad([P(0, H, 0), P(0, H, L), P(S / 2, H + R, L), P(S / 2, H + R, 0)], '#7da0c4', .14) +
-         quad([P(0, 0, 0), P(S, 0, 0), P(S, H, 0), P(S / 2, H + R, 0), P(0, H, 0)], '#7da0c4', .08);
+    const roof = quad([P(S, H, 0), P(S, H, L), P(S / 2, H + R, L), P(S / 2, H + R, 0)], '#81aacd', .48) +
+      quad([P(0, H, 0), P(0, H, L), P(S / 2, H + R, L), P(S / 2, H + R, 0)], '#a1c1dc', .38);
+    const walls = p.coverage === 'full'
+      ? [0, S].map(x => quad([P(x, 0, 0), P(x, 0, L), P(x, H, L), P(x, H, 0)], '#aebfbd', .36)).join('') +
+        [0, L].map(z => quad([P(0, 0, z), P(S, 0, z), P(S, H, z), P(S / 2, H + R, z), P(0, H, z)], '#b9c9c5', .30)).join('')
+      : '';
+    cl = (walls ? '<g class="part" data-part="clad-walls" data-cladding="walls">' + walls + '</g>' : '') +
+      '<g class="part" data-part="clad-roof" data-cladding="roof">' + roof + '</g>';
   }
   const g1 = P(-1.5, 0, -1.5), g2 = P(S + 1.5, 0, -1.5), g3 = P(S + 1.5, 0, L + 1.5), g4 = P(-1.5, 0, L + 1.5);
-  const ground = `<polygon points="${[g1, g2, g3, g4].map(q => f(q[0]) + ',' + f(q[1])).join(' ')}" fill="#e9ecf1"/>`;
+  const ground = `<polygon class="structure-ground-shadow" points="${[g1, g2, g3, g4].map(q => f(q[0]) + ',' + f(q[1])).join(' ')}" fill="#9da8b5" fill-opacity=".09"/>`;
 
   /* الأبعاد */
   const a = P(0, 0, 0), b = P(S, 0, 0), yd = a[1] + 30;
@@ -597,7 +602,7 @@ function drawStruct(p) {
   </g>`;
 
   return ground + dims +
-    (cl ? `<g class="part" data-part="clad">${cl}</g>` : '') +
+    cl +
     `<g class="part" data-part="girts">${gir}</g><g class="part" data-part="purlins">${pur}</g><g class="part" data-part="brace">${brc}</g>` +
     `<g class="part" data-part="rafters">${raf}</g><g class="part" data-part="cols">${cols}</g><g class="part" data-part="conn">${conn}</g>`;
 }
@@ -710,6 +715,7 @@ const Struct = {
     const root = $('#pg-structures');
     initAcc($('#s-inputs'));
     this.ddLoad = new Dropdown($('#s-load'), { block: true, options: [{ v: 'light', label: 'خفيف (مستودع بسيط)' }, { v: 'normal', label: 'عادي' }, { v: 'heavy', label: 'ثقيل (رافعة / رياح عالية)' }], value: 'normal', onChange: () => this.update() });
+    this.ddCoverage = new Dropdown($('#s-coverage'), { block: true, options: [{ v: 'roof', label: 'سقف فقط' }, { v: 'full', label: 'سقف وجدران' }], value: 'full', onChange: () => this.update() });
     this.sw = Switch($('#s-clad'), false, () => this.update());
     this.R = new Result($('#s-res'), {
       saleLabel: 'سعر البيع التقديري', qtyLabel: 'عدد المباني', qtyOptions: QTY('مبنى'), file: 'steel-structure-pricing',
@@ -733,17 +739,28 @@ const Struct = {
       }
     });
     $$('input', root).forEach(i => i.addEventListener('input', () => this.update()));
+    $('#s-margin-number').addEventListener('input', e => {
+      if (e.target.value !== '' && Number.isFinite(e.target.valueAsNumber)) $('#s-margin').value = Math.min(70, Math.max(0, e.target.valueAsNumber));
+      this.update();
+    });
+    $('#s-margin-number').addEventListener('blur', () => { $('#s-margin-number').value = $('#s-margin').value; this.update(); });
     restorePricingDraft('structures', this);
     this.update();
   },
   reset() {
     $$('#pg-structures input').forEach(i => { if (!i.readOnly) i.value = i.defaultValue; });
-    this.ddLoad.reset(); this.sw.set(false); this.R.vatSw.set(false); this.R.qtyDD.reset();
+    this.ddLoad.reset(); this.ddCoverage.reset(); this.sw.set(false); this.R.vatSw.set(false); this.R.qtyDD.reset();
     this.update();
   },
   update() {
     const num = id => Math.max(0, Number($('#' + id).value) || 0);
     const ST = CFG.ST, R = this.R, q = R.qty, vat = R.vat, clad = this.sw.on;
+    const coverage = this.ddCoverage.value, fullCoverage = coverage === 'full';
+    $('#s-coverage-wrap').hidden = !clad;
+    const coverageLabel = clad ? (fullCoverage ? 'تغطية: سقف وجدران' : 'تغطية: سقف فقط') : 'بدون تغطية';
+    $('#s-coverage-badge').textContent = coverageLabel;
+    $('#s-coverage-badge').dataset.coverage = clad ? coverage : 'none';
+    if (document.activeElement !== $('#s-margin-number')) $('#s-margin-number').value = $('#s-margin').value;
     const S = num('s-span'), L = num('s-len'), H = num('s-ht'), B = num('s-bay'), slope = num('s-slope') / 100;
     const ps = Math.max(.1, num('s-ps')), gs = Math.max(.1, num('s-gs'));
     const price = num('s-price'), w = Math.min(100, num('s-waste')) / 100, margin = num('s-margin') / 100;
@@ -764,7 +781,10 @@ const Struct = {
     const brace = (wCols + wRaf + wPur + wGir) * ST.bracePct;
     const steel = wCols + wRaf + conn + wPur + wGir + brace, wasteKg = steel * w;
     const area = S * L;
-    const cladArea = clad ? 2 * rl * L + 2 * H * L + 2 * (H * S + S * rise / 2) : 0;
+    const roofArea = 2 * rl * L;
+    const wallArea = 2 * H * L + 2 * (H * S + S * rise / 2);
+    const coveredRoofArea = clad ? roofArea : 0, coveredWallArea = clad && fullCoverage ? wallArea : 0;
+    const cladArea = coveredRoofArea + coveredWallArea;
     const k = price / 1000;
     const cCols = wCols * k, cRaf = wRaf * k, cConn = conn * k, cPur = wPur * k, cGir = wGir * k, cBrace = brace * k, cWaste = wasteKg * k, cClad = cladArea * cprice;
     const materials = (steel + wasteKg) * k + cClad;
@@ -786,22 +806,25 @@ const Struct = {
       { part: 'brace', name: 'التقوية والشدادات', d: `${fmt(ST.bracePct * 100, 0)}% من الباقي`, w: brace * q, c: cBrace * q },
       { part: '*', name: 'هدر الحديد', d: `${num('s-waste')}% من الوزن`, w: wasteKg * q, c: cWaste * q }
     ];
-    if (clad) rows.push({ part: 'clad', name: 'التغطية (سقف + جدران)', d: `${fmt(cladArea, 0)} م² × ${fmt(cprice, 0)} ر.س`, w: null, c: cClad * q });
+    if (clad) rows.splice(2, 0,
+      { part: 'clad-roof', name: 'تغطية السقف المائل', d: `${fmt(roofArea * q)} م² × ${fmt(cprice)} ر.س`, w: null, c: coveredRoofArea * cprice * q },
+      { part: 'clad-walls', name: 'تغطية الجدران والواجهات المثلثة', d: `${fmt(wallArea * q)} م² · ${fullCoverage ? fmt(cprice) + ' ر.س/م²' : 'غير مشمولة في التغطية'}`, w: null, c: coveredWallArea * cprice * q }
+    );
     rows.push({ part: '', name: 'التصنيع والدهان', d: `${fmt(steel / 1000, 2)} طن × ${fmt(fabRate, 0)} ر.س`, w: null, c: fab * q });
     rows.push({ part: '', name: 'النقل والتركيب', d: 'إدخال يدوي', w: null, c: inst * q });
     const total = { name: 'إجمالي التكلفة', w: (steel + wasteKg) * q, c: cost * q };
 
     const kgm2 = area ? steel / area : 0;
-    const analysis = `المبنى بعرض ${fmt(S)} م وطول ${fmt(L)} م (${fmt(area, 0)} م²) بارتفاع كتف ${fmt(H)} م، ويتكوّن من ${n} إطارات بمسافة ${fmt(bay)} م بينها. الوزن النظري للحديد ${fmt(steel / 1000, 2)} طن بمعدل ${fmt(kgm2, 1)} كجم/م²${q > 1 ? ` للمبنى الواحد (${q} مبانٍ)` : ''}. تكلفة الحديد قبل الهدر ${fmt(steel * k)} ريال. ${incomplete ? 'يجب استكمال تكلفة التصنيع والتركيب قبل اعتماد السعر.' : 'هامش الربح المستهدف ' + num('s-margin') + '%.'}${clad ? '' : ' التغطية غير مضافة.'}`;
-    const report = `Stock Flow — تسعير تقديري (هيكل حديدي)\nالكمية: ${q} مبنى\nالعرض: ${S} م\nالطول: ${L} م\nارتفاع الكتف: ${H} م\nميل السقف: ${num('s-slope')}%\nعدد الإطارات: ${n} (المسافة ${fmt(bay)} م)\nالمساحة: ${fmt(area, 0)} م²\nوزن الحديد: ${fmt((steel + wasteKg) * q)} كجم (${fmt(kgm2, 1)} كجم/م²)\nالتغطية: ${clad ? fmt(cladArea, 0) + ' م²' : 'غير مضافة'}\nالتكلفة المدخلة: ${fmt(cost * q)} ريال\nسعر البيع: ${fmt(sale * q)} ريال (${vat ? 'شامل الضريبة' : 'قبل الضريبة'})\n${status.text}`;
+    const analysis = `المبنى بعرض ${fmt(S)} م وطول ${fmt(L)} م (${fmt(area, 0)} م²) بارتفاع كتف ${fmt(H)} م، ويتكوّن من ${n} إطارات بمسافة ${fmt(bay)} م بينها. الوزن النظري للحديد ${fmt(steel / 1000, 2)} طن بمعدل ${fmt(kgm2, 1)} كجم/م²${q > 1 ? ` للمبنى الواحد (${q} مبانٍ)` : ''}. تكلفة الحديد قبل الهدر ${fmt(steel * k)} ريال. ${incomplete ? 'يجب استكمال تكلفة التصنيع والتركيب قبل اعتماد السعر.' : 'هامش الربح المستهدف ' + num('s-margin') + '%.'}${clad ? ' ' + coverageLabel + '، مساحة السقف ' + fmt(roofArea) + ' م²، مساحة الجدران والواجهات ' + fmt(wallArea) + ' م²، المساحة المغطاة ' + fmt(cladArea) + ' م².' : ' التغطية غير مضافة.'}`;
+    const report = `Stock Flow — تسعير تقديري (هيكل حديدي)\nالكمية: ${q} مبنى\nالعرض: ${S} م\nالطول: ${L} م\nارتفاع الكتف: ${H} م\nميل السقف: ${num('s-slope')}%\nعدد الإطارات: ${n} (المسافة ${fmt(bay)} م)\nالمساحة: ${fmt(area, 0)} م²\nوزن الحديد: ${fmt((steel + wasteKg) * q)} كجم (${fmt(kgm2, 1)} كجم/م²)\n${coverageLabel}\nمساحة السقف المائل: ${fmt(roofArea)} م²\nمساحة الجدران والواجهات المثلثة: ${fmt(wallArea)} م²\nمساحة التغطية المحتسبة: ${fmt(cladArea)} م²\nالتكلفة المدخلة: ${fmt(cost * q)} ريال\nسعر البيع: ${fmt(sale * q)} ريال (${vat ? 'شامل الضريبة' : 'قبل الضريبة'})\n${status.text}`;
 
     R.render({
       sale: sale * q, segs: { mat: materials * q, lab: (fab + inst) * q, prof: (net - cost) * q, vat: (sale - net) * q },
       stats: [{ v: area, dec: 0 }, { v: (steel + wasteKg) / 1000, dec: 2 }, { v: area ? sale / area : 0, dec: 0 }],
       rows, total, status, canCopy: !invalid, report
     });
-    if (valid) this.V.set({ S, H, L, rise, n, cntP, rowsG, clad: clad ? 1 : 0 });
-    $('#s-chip').textContent = `${fmt(S, 1)} × ${fmt(L, 1)} × ${fmt(H, 1)} m`;
+    if (valid) this.V.set({ S, H, L, rise, n, cntP, rowsG, clad: clad ? 1 : 0, coverage });
+    $('#s-chip').textContent = `${fmt(S)} × ${fmt(L)} × ${fmt(H)} m`;
     const an = $('#s-ana'); if (an.textContent !== analysis) an.textContent = analysis;
     savePricingDraft('structures', this);
   }
@@ -810,6 +833,17 @@ const Struct = {
 /* =====================================================================
    التبويبات
    ===================================================================== */
+// Print and PDF use the same SVG and coverage badge as the screen preview.
+window.addEventListener('beforeprint', () => {
+  if (!Struct.inited || $('#pg-structures').hidden) return;
+  Struct.R.printing = true; Struct.R.renderTable(false);
+  Struct.V.highlight(null);
+});
+window.addEventListener('afterprint', () => {
+  if (!Struct.inited || !Struct.R.printing) return;
+  Struct.R.printing = false; Struct.R.renderTable(false);
+});
+
 const PAGES = {
   tanks: { mod: Tank, title: 'تسعير خزانات المحروقات', sub: 'محرك تكلفة التصنيع' },
   structures: { mod: Struct, title: 'تسعير الهياكل الحديدية', sub: 'محرك تقدير الأوزان والتكلفة' }

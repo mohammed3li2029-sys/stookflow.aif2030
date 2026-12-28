@@ -259,3 +259,22 @@ html.embedded body{min-height:100%;overflow:visible}
 
 .suggested-price{display:block;width:100%;box-sizing:border-box;margin:0 0 7px;padding:6px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--strip);font:500 10px/1.5 var(--f-ar);color:var(--mute)}
 .suggested-price strong{font-weight:700;color:var(--ink2)}
+
+/* Structure coverage and decimal margin controls. */
+#s-coverage-wrap[hidden]{display:none}
+.margin-controls{display:flex;align-items:center;gap:12px}
+.margin-controls input[type=range]{flex:1;min-width:0;margin:0}
+.margin-controls input[type=number]{flex:none;width:90px;direction:ltr;text-align:center}
+.preview-badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.coverage-badge{font:600 11px var(--f-ar);color:var(--ink2);background:var(--strip);border:1px solid var(--line2);border-radius:8px;padding:5px 9px;white-space:nowrap}
+.coverage-badge[data-coverage=roof],.coverage-badge[data-coverage=full]{border-color:#81aacd;background:var(--strip)}
+@media(max-width:550px){#s-vcard .vhead{align-items:flex-start;flex-wrap:wrap}}
+@media print{
+  #s-vcard{break-inside:avoid;page-break-inside:avoid}
+  #s-vcard svg,#s-coverage-badge{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #s-svg.hl .part{opacity:1!important;filter:none!important}
+  #s-res td.d,#s-res th.dh{display:table-cell!important}
+}
+
+.coverage-price-suggestions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:7px}
+.coverage-price-suggestions .suggested-price{margin:0;text-align:center;overflow-wrap:anywhere}
