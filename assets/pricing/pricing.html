@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="pricing.css?v=6">
+<link rel="stylesheet" href="pricing.css?v=8">
 </head>
 <body>
 <main class="shell">
@@ -36,7 +36,7 @@
               <div class="fld"><label for="t-len">طول الجسم الأسطواني (متر)</label><input id="t-len" type="number" min="0.01" step="0.01" value="6.20"></div>
               <div class="fld"><label>قطر الخزان / الصحن</label><div id="t-diam"></div></div>
               <div class="fld"><label>سماكة الجسم (مم)</label><div id="t-thick"></div></div>
-              <div class="fld"><label>سماكة الصحون (مم)</label><input readonly value="5.80"></div>
+              <div class="fld"><label>سماكة الصحون (مم)</label><div id="t-head-thick"></div></div>
               <div class="fld"><label for="t-mh">عدد المناهل</label><input id="t-mh" type="number" min="0" step="1" value="1"></div>
               <div class="fld"><label>عدد الصحون</label><input readonly value="2"></div>
             </div></div>
@@ -44,18 +44,18 @@
           <section class="acc open">
             <button class="acc-h" aria-expanded="true"><span class="no">02</span><span class="ttl">أسعار المواد الخام</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="acc-b"><div class="fields">
-              <div class="fld"><label for="t-p28">طن صاج 2.80 (ريال)</label><input id="t-p28" type="number" min="0" placeholder="أدخل سعر الطن"></div>
-              <div class="fld"><label for="t-p58">طن صاج 5.80 (ريال)</label><input id="t-p58" type="number" min="0" value="2800"></div>
-              <div class="fld"><label for="t-p68">طن صاج 6.80 (ريال)</label><input id="t-p68" type="number" min="0" value="2900"></div>
-              <div class="fld"><label for="t-mp">المنهل الواحد (ريال)</label><input id="t-mp" type="number" min="0" value="1500"></div>
+              <div class="fld"><label for="t-p28">طن صاج 2.80 (ريال)</label><div class="suggested-price" id="t-p28-suggestion">السعر المقترح: <strong>2,750 ريال / طن</strong></div><input aria-describedby="t-p28-suggestion" id="t-p28" type="number" min="0" placeholder="أدخل سعر الطن"></div>
+              <div class="fld"><label for="t-p58">طن صاج 5.80 (ريال)</label><div class="suggested-price" id="t-p58-suggestion">السعر المقترح: <strong>2,800 ريال / طن</strong></div><input aria-describedby="t-p58-suggestion" id="t-p58" type="number" min="0" value="2800"></div>
+              <div class="fld"><label for="t-p68">طن صاج 6.80 (ريال)</label><div class="suggested-price" id="t-p68-suggestion">السعر المقترح: <strong>2,900 ريال / طن</strong></div><input aria-describedby="t-p68-suggestion" id="t-p68" type="number" min="0" value="2900"></div>
+              <div class="fld"><label for="t-mp">المنهل الواحد (ريال)</label><div class="suggested-price" id="t-mp-suggestion">السعر المقترح: <strong>1,500 ريال</strong></div><input aria-describedby="t-mp-suggestion" id="t-mp" type="number" min="0" value="1500"></div>
               <div class="fld"><label for="t-waste">هدر إضافي للصاج (%)</label><input id="t-waste" type="number" min="0" max="100" value="5"></div>
             </div><p class="note">أسعار الصاج افتراضية وليست عروض موردين مؤكدة.</p></div>
           </section>
           <section class="acc open">
             <button class="acc-h" aria-expanded="true"><span class="no">03</span><span class="ttl">التصنيع والربحية</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="acc-b"><div class="fields">
-              <div class="fld"><label for="t-labor">العمالة والتصنيع (ريال)</label><input id="t-labor" type="number" min="0" placeholder="أدخل التكلفة"></div>
-              <div class="fld"><label for="t-extra">الدهان والملحقات والاختبار (ريال)</label><input id="t-extra" type="number" min="0" placeholder="أدخل التكلفة"></div>
+              <div class="fld"><label for="t-labor">العمالة والتصنيع (ريال)</label><div class="suggested-price" id="t-labor-suggestion">السعر المقترح: <strong>7,384 ريال</strong></div><input aria-describedby="t-labor-suggestion" id="t-labor" type="number" min="0" placeholder="أدخل التكلفة"></div>
+              <div class="fld"><label for="t-extra">الدهان والملحقات والاختبار (ريال)</label><div class="suggested-price" id="t-extra-suggestion">السعر المقترح: <strong>4,000 ريال</strong></div><input aria-describedby="t-extra-suggestion" id="t-extra" type="number" min="0" placeholder="أدخل التكلفة"></div>
               <div class="fld wide"><label for="t-margin">هامش الربح من سعر البيع: <b id="t-mlab" class="num">25%</b></label><input id="t-margin" type="range" min="0" max="70" value="25"></div>
             </div></div>
           </section>
@@ -142,6 +142,6 @@
 
 <div class="toast" id="toast" role="status"><i></i><span></span></div>
 
-<script src="pricing.js?v=6"></script>
+<script src="pricing.js?v=7"></script>
 </body>
 </html>

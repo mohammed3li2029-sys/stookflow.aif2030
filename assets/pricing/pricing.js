@@ -41,7 +41,7 @@ function writePricingDraft() {
 }
 function pricingControls(id, mod) {
   return id === 'tanks'
-    ? { diameter: mod.ddDiam, thickness: mod.ddThick, quantity: mod.R.qtyDD }
+    ? { diameter: mod.ddDiam, thickness: mod.ddThick, headThickness: mod.ddHeadThick, quantity: mod.R.qtyDD }
     : { load: mod.ddLoad, quantity: mod.R.qtyDD };
 }
 function restorePricingDraft(id, mod) {
@@ -523,7 +523,7 @@ function drawTank(p) {
     <ellipse cx="${f(x0)}" cy="${cy}" rx="${f(rx)}" ry="${f(ry)}" fill="url(#tk-hf)" stroke="rgba(55,80,104,.85)" stroke-width="1.2"/>
     <ellipse cx="${f(x0)}" cy="${cy}" rx="${f(rx * .86)}" ry="${f(ry * .92)}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1"/>
     <path d="M${f(x0 - rx * .72)} ${f(cy - ry * .32)}Q${f(x0 - rx * .5)} ${f(cy - ry * .86)} ${f(x0 + rx * .12)} ${f(cy - ry * .94)}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85" filter="url(#tk-blur)"/>
-    ${h > 40 ? `<text class="svgt" x="${f(x0)}" y="${f(cy - 1)}" fill="#26405a" style="paint-order:stroke;stroke:rgba(255,255,255,.8);stroke-width:3px">${p.code}</text><text class="svgt" x="${f(x0)}" y="${f(cy + 13)}" fill="#3b536b" style="font-size:10px;font-weight:500;paint-order:stroke;stroke:rgba(255,255,255,.8);stroke-width:3px">5.80 mm</text>` : ''}
+    ${h > 40 ? `<text class="svgt" x="${f(x0)}" y="${f(cy - 1)}" fill="#26405a" style="paint-order:stroke;stroke:rgba(255,255,255,.8);stroke-width:3px">${p.code}</text><text class="svgt" x="${f(x0)}" y="${f(cy + 13)}" fill="#3b536b" style="font-size:10px;font-weight:500;paint-order:stroke;stroke:rgba(255,255,255,.8);stroke-width:3px">${(+p.ht).toFixed(2)} mm</text>` : ''}
   </g>
   <g class="dim">
     <path d="M${f(x0)} ${f(gy + 8)}V${f(yb + 7)}M${f(x1)} ${f(gy + 8)}V${f(yb + 7)}M${f(x0)} ${f(yb)}H${f(x1)}"/>
@@ -622,6 +622,7 @@ const Tank = {
     initAcc($('#t-inputs'));
     this.ddDiam = new Dropdown($('#t-diam'), { block: true, options: TANK_SIZES.map((d, i) => ({ v: d, label: `A${i + 1} — ${d} mm` })), value: 3000, onChange: () => this.update() });
     this.ddThick = new Dropdown($('#t-thick'), { block: true, options: [{ v: '2.80', label: '2.80' }, { v: '5.80', label: '5.80' }, { v: '6.80', label: '6.80' }], value: '5.80', onChange: () => this.update() });
+    this.ddHeadThick = new Dropdown($('#t-head-thick'), { block: true, options: [{ v: '5.80', label: '5.80' }, { v: '2.80', label: '2.80' }], value: '5.80', onChange: () => this.update() });
     this.R = new Result($('#t-res'), {
       saleLabel: 'سعر البيع التقديري', qtyLabel: 'عدد الخزانات', qtyOptions: QTY('خزان'), file: 'tank-pricing',
       segs: SEGS_TANK,
@@ -644,17 +645,18 @@ const Tank = {
   },
   reset() {
     $$('#pg-tanks input').forEach(i => { if (!i.readOnly) i.value = i.defaultValue; });
-    this.ddDiam.reset(); this.ddThick.reset(); this.R.vatSw.set(false); this.R.qtyDD.reset();
+    this.ddDiam.reset(); this.ddThick.reset(); this.ddHeadThick.reset(); this.R.vatSw.set(false); this.R.qtyDD.reset();
     this.update();
   },
   update() {
     const num = id => Math.max(0, Number($('#' + id).value) || 0);
     const R = this.R, q = R.qty, vat = R.vat;
-    const d = this.ddDiam.value / 1000, l = num('t-len'), t = Number(this.ddThick.value), m = Math.floor(num('t-mh'));
+    const d = this.ddDiam.value / 1000, l = num('t-len'), t = Number(this.ddThick.value), ht = Number(this.ddHeadThick.value), m = Math.floor(num('t-mh'));
     const bodyPriceField = { '2.80': 't-p28', '5.80': 't-p58', '6.80': 't-p68' }[this.ddThick.value];
-    const p = num('t-p58'), bp = num(bodyPriceField), w = Math.min(100, num('t-waste')) / 100, margin = num('t-margin') / 100;
+    const headPriceField = this.ddHeadThick.value === '2.80' ? 't-p28' : 't-p58';
+    const p = num(headPriceField), bp = num(bodyPriceField), w = Math.min(100, num('t-waste')) / 100, margin = num('t-margin') / 100;
     const area = Math.PI * d * d / 4, vol = area * l * 1000;
-    const bw = Math.PI * d * l * t * CFG.STEEL_DENSITY, hw = area * 5.8 * CFG.STEEL_DENSITY;
+    const bw = Math.PI * d * l * t * CFG.STEEL_DENSITY, hw = area * ht * CFG.STEEL_DENSITY;
     const bc = bw * bp / 1000, hc = hw * p / 1000, loss = (bc + 2 * hc) * w, mc = m * num('t-mp');
     const labor = num('t-labor'), extra = num('t-extra');
     const materials = bc + 2 * hc + loss + mc, cost = materials + labor + extra, net = cost / (1 - margin), sale = net * (vat ? CFG.VAT : 1);
@@ -664,32 +666,34 @@ const Tank = {
 
     const invalid = $$('#pg-tanks input[type=number]').some(e => !e.validity.valid) || l <= 0;
     const missingBodyPrice = $('#' + bodyPriceField).value.trim() === '';
-    const incomplete = missingBodyPrice || $('#t-labor').value === '' || $('#t-extra').value === '';
+    const missingHeadPrice = $('#' + headPriceField).value.trim() === '';
+    const incomplete = missingBodyPrice || missingHeadPrice || $('#t-labor').value === '' || $('#t-extra').value === '';
     const status = invalid ? { lvl: 'bad', text: 'راجع القيم المدخلة قبل استخدام النتيجة.' }
       : missingBodyPrice ? { lvl: 'warn', text: 'التسعير غير مكتمل: أدخل سعر طن صاج الجسم بسماكة ' + t.toFixed(2) + ' مم.' }
+      : missingHeadPrice ? { lvl: 'warn', text: 'التسعير غير مكتمل: أدخل سعر طن صاج الصحون بسماكة ' + ht.toFixed(2) + ' مم.' }
       : incomplete ? { lvl: 'warn', text: 'التسعير غير مكتمل: أدخل تكاليف التصنيع والملحقات.' }
       : { lvl: 'ok', text: 'تقدير أولي: تحقق من أسعار الموردين والهدر الفعلي قبل الاعتماد.' };
 
     const steelW = bw + 2 * hw;
     const rows = [
       { part: 'body', name: 'جسم الخزان', d: `Ø ${fmt(d, 3)} × ${fmt(l)} م · ${t.toFixed(2)} مم`, w: bw * q, c: bc * q },
-      { part: 'headF', name: 'صحن أمامي ' + code, d: '5.80 مم', w: hw * q, c: hc * q },
-      { part: 'headB', name: 'صحن خلفي ' + code, d: '5.80 مم', w: hw * q, c: hc * q },
+      { part: 'headF', name: 'صحن أمامي ' + code, d: `${ht.toFixed(2)} مم`, w: hw * q, c: hc * q },
+      { part: 'headB', name: 'صحن خلفي ' + code, d: `${ht.toFixed(2)} مم`, w: hw * q, c: hc * q },
       { part: '*', name: 'هدر الصاج', d: `${num('t-waste')}% من وزن الصاج`, w: steelW * w * q, c: loss * q },
       { part: 'manholes', name: 'المناهل', d: `${m} × ${fmt(num('t-mp'), 0)} ر.س`, w: null, c: mc * q },
       { part: '', name: 'العمالة والتصنيع', d: 'إدخال يدوي', w: null, c: labor * q },
       { part: '', name: 'الدهان والملحقات والاختبار', d: 'إدخال يدوي', w: null, c: extra * q }
     ];
     const total = { name: 'إجمالي التكلفة', w: steelW * (1 + w) * q, c: cost * q };
-    const analysis = `الخزان بسعة اسمية ${fmt(vol, 0)} لتر، يحتاج نظرياً ${fmt(steelW / 1000, 3)} طن صاج${q > 1 ? ` للخزان الواحد (${q} خزانات)` : ''}. تكلفة الصاج قبل الهدر ${fmt(bc + 2 * hc)} ريال. تم تثبيت سماكة الصحنين عند 5.80 مم. ${incomplete ? 'يجب استكمال تكاليف التصنيع قبل اعتماد السعر.' : 'هامش الربح المستهدف ' + num('t-margin') + '%.'}`;
-    const report = `Stock Flow — تسعير تقديري\nالكمية: ${q} خزان\nالطول: ${l} م\nالقطر: ${d} م (${code})\nسماكة الجسم: ${t} مم\nالصحون: 2 × 5.80 مم\nالمناهل: ${m}\nالسعة الاسمية: ${fmt(vol, 0)} لتر\nوزن الصاج: ${fmt(steelW * q)} كجم\nالتكلفة المدخلة: ${fmt(cost * q)} ريال\nسعر البيع: ${fmt(sale * q)} ريال (${vat ? 'شامل الضريبة' : 'قبل الضريبة'})\n${status.text}`;
+    const analysis = `الخزان بسعة اسمية ${fmt(vol, 0)} لتر، يحتاج نظرياً ${fmt(steelW / 1000, 3)} طن صاج${q > 1 ? ` للخزان الواحد (${q} خزانات)` : ''}. تكلفة الصاج قبل الهدر ${fmt(bc + 2 * hc)} ريال. سماكة الصحنين ${ht.toFixed(2)} مم. ${incomplete ? 'يجب استكمال تكاليف التصنيع قبل اعتماد السعر.' : 'هامش الربح المستهدف ' + num('t-margin') + '%.'}`;
+    const report = `Stock Flow — تسعير تقديري\nالكمية: ${q} خزان\nالطول: ${l} م\nالقطر: ${d} م (${code})\nسماكة الجسم: ${t} مم\nالصحون: 2 × ${ht.toFixed(2)} مم\nالمناهل: ${m}\nالسعة الاسمية: ${fmt(vol, 0)} لتر\nوزن الصاج: ${fmt(steelW * q)} كجم\nالتكلفة المدخلة: ${fmt(cost * q)} ريال\nسعر البيع: ${fmt(sale * q)} ريال (${vat ? 'شامل الضريبة' : 'قبل الضريبة'})\n${status.text}`;
 
     R.render({
       sale: sale * q, segs: { mat: materials * q, lab: (labor + extra) * q, prof: (net - cost) * q, vat: (sale - net) * q },
       stats: [{ v: vol, dec: 0 }, { v: steelW, dec: 0 }, { v: vol ? cost / vol : 0, dec: 3 }],
-      rows, total, status, canCopy: !invalid && !missingBodyPrice, report
+      rows, total, status, canCopy: !invalid && !missingBodyPrice && !missingHeadPrice, report
     });
-    this.V.set({ L: Math.max(l, .1), D: d, nm: m, t, code });
+    this.V.set({ L: Math.max(l, .1), D: d, nm: m, t, ht, code });
     $('#t-chip').textContent = `Ø ${fmt(d, 3)} m × ${fmt(l)} m`;
     const an = $('#t-ana'); if (an.textContent !== analysis) an.textContent = analysis;
     savePricingDraft('tanks', this);

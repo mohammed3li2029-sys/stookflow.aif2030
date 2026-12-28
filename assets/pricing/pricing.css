@@ -256,3 +256,6 @@ html.embedded body{min-height:100%;overflow:visible}
   html.embedded,html.embedded body{overflow:visible}
   .shell{padding:0}
 }
+
+.suggested-price{display:block;width:100%;box-sizing:border-box;margin:0 0 7px;padding:6px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--strip);font:500 10px/1.5 var(--f-ar);color:var(--mute)}
+.suggested-price strong{font-weight:700;color:var(--ink2)}
