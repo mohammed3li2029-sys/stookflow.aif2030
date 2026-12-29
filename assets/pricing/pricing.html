@@ -91,12 +91,12 @@
               <div class="fld wide"><label>شكل الهيكل</label><div id="s-shape"></div></div>
               <div class="fld" data-structure-shape="rectangle"><label for="s-span">العرض بين الأعمدة (متر)</label><input id="s-span" type="number" min="3" step="0.01" value="20"></div>
               <div class="fld" data-structure-shape="rectangle"><label for="s-len">الطول الكلي (متر)</label><input id="s-len" type="number" min="3" step="0.01" value="36"></div>
-              <div class="fld" data-structure-shape="rectangle"><label for="s-ht">ارتفاع الكتف (متر)</label><input id="s-ht" type="number" min="1" step="0.01" value="6"></div>
+              <div class="fld" data-structure-shape="rectangle"><label for="s-ht">ارتفاع الكتف (متر)</label><input id="s-ht" type="number" min="0.01" step="any" value="6"></div>
               <div class="fld" data-structure-shape="trapezoid" hidden><label for="s-trap-span">العرض بين الجانبين (متر)</label><input id="s-trap-span" type="number" min="0.01" step="0.01" value="16"></div>
               <div class="fld" data-structure-shape="trapezoid" hidden><label for="s-side-left">طول الجانب الأيسر (متر)</label><input id="s-side-left" type="number" min="0.01" step="0.01" value="23.65"></div>
               <div class="fld" data-structure-shape="trapezoid" hidden><label for="s-side-right">طول الجانب الأيمن (متر)</label><input id="s-side-right" type="number" min="0.01" step="0.01" value="16.45"></div>
               <div class="fld" data-structure-shape="trapezoid" hidden><label for="s-trap-ht">ارتفاع الكتف (متر)</label><input id="s-trap-ht" type="number" min="0.01" step="0.01" value="0.60"></div>
-              <div class="fld"><label for="s-bay">المسافة بين الإطارات (متر)</label><input id="s-bay" type="number" min="2" step="0.5" value="6"></div>
+              <div class="fld"><label for="s-bay">المسافة بين الإطارات (متر)</label><input id="s-bay" type="number" min="0.01" step="any" value="6"></div>
             </div>
           <div class="structure-preview-settings">
             <div class="sw-row"><span>إظهار جدار بلوك — للمعاينة فقط</span><button class="sw" id="s-masonry" type="button" aria-label="إظهار جدار بلوك"></button></div>
@@ -107,27 +107,27 @@
           <section class="acc open">
             <button class="acc-h" aria-expanded="true"><span class="no">02</span><span class="ttl">السقف والتحميل</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="acc-b"><div class="fields">
-              <div class="fld"><label for="s-slope">ميل السقف (%)</label><input id="s-slope" type="number" min="0" max="45" step="1" value="10"></div>
+              <div class="fld"><label for="s-slope">ميل السقف (%)</label><input id="s-slope" type="number" min="0" max="45" step="any" value="10"></div>
               <div class="fld"><label>فئة الأحمال</label><div id="s-load"></div></div>
-              <div class="fld"><label for="s-ps">المسافة بين برلنات السقف (متر)</label><input id="s-ps" type="number" min="0.5" step="0.1" value="1.5"></div>
-              <div class="fld"><label for="s-gs">المسافة بين أربطة الجدران (متر)</label><input id="s-gs" type="number" min="0.5" step="0.1" value="1.8"></div>
+              <div class="fld"><label for="s-ps">المسافة بين برلنات السقف (متر)</label><input id="s-ps" type="number" min="0.5" step="any" value="1.5"></div>
+              <div class="fld"><label for="s-gs">المسافة بين أربطة الجدران (متر)</label><input id="s-gs" type="number" min="0.5" step="any" value="1.8"></div>
             </div></div>
           </section>
           <section class="acc open">
             <button class="acc-h" aria-expanded="true"><span class="no">03</span><span class="ttl">الأسعار والتغطية</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="acc-b"><div class="fields">
-              <div class="fld"><label for="s-price">طن الحديد الإنشائي (ريال)</label><div class="suggested-price" id="s-price-suggestion">السعر المقترح: <strong>3,200 ريال / طن</strong></div><input aria-describedby="s-price-suggestion" id="s-price" type="number" min="0" value="3000"></div>
-              <div class="fld"><label for="s-waste">هدر إضافي للحديد (%)</label><div class="suggested-price" id="s-waste-suggestion">الهدر المقترح: <strong>1%</strong></div><input aria-describedby="s-waste-suggestion" id="s-waste" type="number" min="0" max="100" value="4"></div>
+              <div class="fld"><label for="s-price">طن الحديد الإنشائي (ريال)</label><div class="suggested-price" id="s-price-suggestion">السعر المقترح: <strong>3,200 ريال / طن</strong></div><input aria-describedby="s-price-suggestion" id="s-price" type="number" step="any" min="0" value="3000"></div>
+              <div class="fld"><label for="s-waste">هدر إضافي للحديد (%)</label><div class="suggested-price" id="s-waste-suggestion">الهدر المقترح: <strong>1%</strong></div><input aria-describedby="s-waste-suggestion" id="s-waste" type="number" step="any" min="0" max="100" value="4"></div>
               <div class="fld wide"><div class="sw-row"><span>إضافة تغطية للسقف والجدران</span><button class="sw" id="s-clad" type="button" aria-label="تغطية"></button></div></div>
               <div class="fld wide" id="s-coverage-wrap" hidden><label>نطاق التغطية</label><div id="s-coverage"></div></div>
-              <div class="fld wide"><label for="s-cprice">سعر المتر المربع للتغطية (ريال)</label><div class="coverage-price-suggestions" id="s-cprice-suggestion" aria-label="الأسعار المقترحة للمتر المربع"><div class="suggested-price">ساندوتش بانل: <strong>85 ريال</strong></div><div class="suggested-price">زنك صيني: <strong>17 ريال</strong></div><div class="suggested-price">زنك يونيكويل: <strong>22 ريال</strong></div></div><input aria-describedby="s-cprice-suggestion" id="s-cprice" type="number" min="0" value="55"></div>
+              <div class="fld wide"><label for="s-cprice">سعر المتر المربع للتغطية (ريال)</label><div class="coverage-price-suggestions" id="s-cprice-suggestion" aria-label="الأسعار المقترحة للمتر المربع"><div class="suggested-price">ساندوتش بانل: <strong>85 ريال</strong></div><div class="suggested-price">زنك صيني: <strong>17 ريال</strong></div><div class="suggested-price">زنك يونيكويل: <strong>22 ريال</strong></div></div><input aria-describedby="s-cprice-suggestion" id="s-cprice" type="number" step="any" min="0" value="55"></div>
             </div><p class="note">أسعار الحديد والتغطية افتراضية وليست عروض موردين مؤكدة.</p></div>
           </section>
           <section class="acc open">
             <button class="acc-h" aria-expanded="true"><span class="no">04</span><span class="ttl">التصنيع والربحية</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
             <div class="acc-b"><div class="fields">
-              <div class="fld"><label for="s-fab">التصنيع والدهان (ريال / طن)</label><div class="suggested-price" id="s-fab-suggestion">السعر المقترح: <strong>2,500 ريال / طن</strong></div><input aria-describedby="s-fab-suggestion" id="s-fab" type="number" min="0" placeholder="أدخل التكلفة"></div>
-              <div class="fld"><label for="s-inst">النقل والتركيب (ريال)</label><div class="suggested-price" id="s-inst-suggestion">السعر المقترح: <strong>500 ريال</strong></div><input aria-describedby="s-inst-suggestion" id="s-inst" type="number" min="0" placeholder="أدخل التكلفة"></div>
+              <div class="fld"><label for="s-fab">التصنيع والدهان (ريال / طن)</label><div class="suggested-price" id="s-fab-suggestion">السعر المقترح: <strong>2,500 ريال / طن</strong></div><input aria-describedby="s-fab-suggestion" id="s-fab" type="number" step="any" min="0" placeholder="أدخل التكلفة"></div>
+              <div class="fld"><label for="s-inst">النقل والتركيب (ريال)</label><div class="suggested-price" id="s-inst-suggestion">السعر المقترح: <strong>500 ريال</strong></div><input aria-describedby="s-inst-suggestion" id="s-inst" type="number" step="any" min="0" placeholder="أدخل التكلفة"></div>
               <div class="fld wide"><label for="s-margin">هامش الربح من سعر البيع: <b id="s-mlab" class="num">20%</b></label><div class="suggested-price" id="s-margin-suggestion">هامش الربح المقترح: <strong>3.1%</strong></div><div class="margin-controls"><input aria-describedby="s-margin-suggestion" id="s-margin" type="range" min="0" max="70" step="0.1" value="20"><input aria-describedby="s-margin-suggestion" id="s-margin-number" type="number" min="0" max="70" step="0.1" value="20" aria-label="هامش الربح (%)"></div></div>
             </div></div>
           </section>
@@ -155,6 +155,6 @@
 <div class="toast" id="toast" role="status"><i></i><span></span></div>
 
 <script src="structure-shapes.js?v=2"></script>
-<script src="pricing.js?v=11"></script>
+<script src="pricing.js?v=12"></script>
 </body>
 </html>

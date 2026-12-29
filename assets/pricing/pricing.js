@@ -400,6 +400,7 @@ class Result {
       if (!reduce) st.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
     }
     this.q('copy').disabled = !d.canCopy;
+    this.q('copy').title = d.canCopy ? '' : pricingText(d.status.text);
     localizePricingDOM(this.root);
     this.first = false;
   }
@@ -796,9 +797,20 @@ const Struct = {
     const fab = steel / 1000 * fabRate;
     const cost = materials + fab + inst, net = cost / (1 - margin), sale = net * (vat ? CFG.VAT : 1);
 
-    const invalid = $$('#pg-structures input[type=number]').some(e => !e.closest('[data-preview-only]')&&!e.closest('[data-structure-shape][hidden]')&&!e.validity.valid) || !valid;
+    const invalidInput = $$('#pg-structures input[type=number]').find(e => !e.disabled&&!e.closest('[data-preview-only]')&&!e.closest('[data-structure-shape][hidden]')&&(clad||e.id!=='s-cprice')&&!e.validity.valid);
+    const invalid = !!invalidInput || !valid;
+    let validationMessage = 'راجع القيم المدخلة قبل استخدام النتيجة.';
+    if(invalidInput){
+      const label=$(`label[for="${invalidInput.id}"]`)?.textContent?.trim()||invalidInput.id;
+      const reason=invalidInput.validity.rangeUnderflow
+        ? (PRICING_EN?`Minimum: ${invalidInput.min}.`:`الحد الأدنى ${invalidInput.min}.`)
+        : invalidInput.validity.rangeOverflow
+          ? (PRICING_EN?`Maximum: ${invalidInput.max}.`:`الحد الأعلى ${invalidInput.max}.`)
+          : (PRICING_EN?'Enter a valid number.':'أدخل رقماً صالحاً.');
+      validationMessage=PRICING_EN?`Check ${label}: ${reason}`:`راجع خانة ${label}: ${reason}`;
+    }
     const incomplete = $('#s-fab').value === '' || $('#s-inst').value === '';
-    const status = invalid ? { lvl: 'bad', text: 'راجع القيم المدخلة قبل استخدام النتيجة.' }
+    const status = invalid ? { lvl: 'bad', text: validationMessage }
       : incomplete ? { lvl: 'warn', text: 'التسعير غير مكتمل: أدخل تكلفة التصنيع والتركيب.' }
       : { lvl: 'ok', text: 'تقدير أولي: الأوزان بمعاملات تقريبية، تحقق قبل الاعتماد.' };
 

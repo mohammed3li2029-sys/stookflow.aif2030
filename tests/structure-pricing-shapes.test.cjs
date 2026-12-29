@@ -41,7 +41,7 @@ test('mirroring the front preserves quantities; equal sides reduce to a rectangl
 function calculator({shape='rectangle',coverage='full',clad=true,english=false,qty=1,vat=true,masonry=false,wallHeight=2.4,values={}}={}){
   const defaults={'s-span':17.76,'s-len':25.95,'s-ht':1,'s-trap-span':16,'s-side-left':23.65,'s-side-right':16.45,'s-trap-ht':.6,'s-wall-height':wallHeight,'s-bay':6,'s-slope':10,'s-ps':1.5,'s-gs':1.8,'s-price':3200,'s-waste':4,'s-margin':3.1,'s-fab':3000,'s-inst':1500,'s-cprice':85,...values};
   const fields={};
-  for(const [id,value]of Object.entries(defaults))fields['#'+id]={value:String(value),validity:{valid:true},style:{setProperty(){}},closest(){return null;}};
+  for(const [id,value]of Object.entries(defaults))fields['#'+id]={id,value:String(value),validity:{valid:true},style:{setProperty(){}},closest(){return null;}};
   fields['#s-wall-height'].closest=selector=>selector==='[data-preview-only]'?{}:null;
   const get=id=>fields[id]??=({value:'',textContent:'',dataset:{},style:{setProperty(){}}});
   let result,preview;
@@ -86,6 +86,30 @@ test('only active dimension inputs participate in validation',()=>{
   let latest;r.c.calculator.R.render=data=>{latest=data;};
   r.c.calculator.update();assert.equal(latest.canCopy,true);
   r.fields['#s-side-left'].validity.valid=false;r.c.calculator.update();assert.equal(latest.canCopy,false);
+});
+
+test('disabled or unused cladding prices never block copying; active invalid prices do',()=>{
+  for(const clad of [false,true]){
+    const r=calculator({clad});let latest;
+    r.c.calculator.R.render=data=>latest=data;
+    r.fields['#s-cprice'].validity.valid=false;
+    r.c.calculator.update();assert.equal(latest.canCopy,!clad);
+    r.fields['#s-cprice'].disabled=true;
+    r.c.calculator.update();assert.equal(latest.canCopy,true);
+  }
+});
+
+test('invalid active fields identify the field and limit in Arabic and English',()=>{
+  for(const english of [false,true]){
+    const r=calculator({english});let latest;
+    r.c.calculator.R.render=data=>latest=data;
+    Object.assign(r.fields['#s-waste'],{max:'100',validity:{valid:false,rangeOverflow:true}});
+    r.fields['label[for="s-waste"]']={textContent:english?'Additional steel waste (%)':'هدر إضافي للحديد (%)'};
+    r.c.calculator.update();assert.equal(latest.canCopy,false);
+    assert(latest.status.text.includes('100'));
+    assert(latest.status.text.includes(english?'Additional steel waste':'هدر إضافي للحديد'));
+    if(english)assert(!/[\u0600-\u06ff]/.test(latest.status.text));
+  }
 });
 test('shape and separate rectangle/angled dimensions survive saving; legacy drafts stay rectangular',()=>{
   let saved;
