@@ -7275,7 +7275,7 @@ function renderProjectsPlan(){
             <div style="height:32px;background:${phaseColors[ph.status]};border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:${phaseTextColors[ph.status]};padding:0 2px;">${(ph.name||getPhaseLabel(ph.id)).replace(/^Phase /i,'P')}</div>
             <div style="display:flex;align-items:center;justify-content:center;gap:2px;margin-top:3px;">
               <span style="width:6px;height:6px;border-radius:50%;background:${phaseColors[ph.status]};display:inline-block;"></span>
-              <span style="font-size:9px;color:var(--text-3);">${getPhaseProgressFromStatus(ph.status)}%</span>
+              <span style="font-size:9px;color:var(--text-3);">${ptSummary(ph).progress}%</span>
             </div>
           </div>`).join('')}
         </div>
@@ -7871,18 +7871,7 @@ function startPhaseReorder(event,projectRef,phaseRef){
   for(const type of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(type,finish);
 }
 function renderProjPhasesTab(p, idx, L){
-  const projectRef=escapeHtml(JSON.stringify(String(p.id)));
-  return `<div class="table-card"><table><thead><tr><th class="phase-order-column">${lang==='en'?'Order':'الترتيب'}</th><th>${L.phase}</th><th>${L.startDatePhase}</th><th>${L.endDatePhase}</th><th>${L.responsible}</th><th>${L.progress}</th><th>${L.phaseStatus}</th><th>${lang==='en'?'Notes':'ملاحظات'}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${(Array.isArray(p.phases)?p.phases:[]).map((ph, pi) => `<tr data-phase-position="${pi}" style="${ph.status==='inProgress'?'background:var(--blue-soft);':''}">
-    <td class="phase-order-column"><button type="button" class="phase-drag-handle" aria-label="${lang==='en'?'Reorder phase':'ترتيب المرحلة'} ${pi+1}" title="${lang==='en'?'Drag or use arrow keys to reorder':'اسحب أو استخدم الأسهم لترتيب المرحلة'}" onpointerdown="startPhaseReorder(event,${projectRef},${phaseHandlerRef(ph,pi)})" onkeydown="phaseReorderKey(event,${projectRef},${phaseHandlerRef(ph,pi)})"><span aria-hidden="true">⠿</span><span class="phase-order-number">${pi+1}</span></button></td>
-    <td><input class="phase-inline" value="${escapeHtml(ph.name||ph.nameAr||getPhaseLabel(ph.id))}" placeholder="${lang==='en'?'Phase Name':'اسم المرحلة'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'name',this.value)" style="font-weight:700;max-width:120px;width:80px;"></td>
-    <td>${phaseDateField(idx,pi,'start',ph.start)}</td>
-    <td>${phaseDateField(idx,pi,'end',ph.end)}</td>
-    <td><input class="phase-inline" value="${escapeHtml(ph.resp||'')}" placeholder="${lang==='en'?'Name':'الاسم'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'resp',this.value)" style="max-width:120px;width:80px;"></td>
-    <td><div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;height:5px;background:var(--surface-2);border-radius:3px;"><div style="width:${getPhaseProgressFromStatus(ph.status)}%;height:100%;background:${ph.status==='completed'?'var(--green)':ph.status==='inProgress'||ph.status==='delayed'?'var(--blue)':'var(--surface-2)'};border-radius:3px;"></div></div><span style="font-size:11px;font-weight:700;">${getPhaseProgressFromStatus(ph.status)}%</span></div></td>
-    <td><select class="phase-inline" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'status',this.value)">${['notStarted','inProgress','completed','delayed'].map(s => `<option value="${s}"${ph.status===s?' selected':''}>${getPhaseStatusLabel(s)}</option>`).join('')}</select></td>
-    <td><input class="phase-inline" value="${escapeHtml(lang==='en'?(ph.notes||''):(ph.notesAr||ph.notes||''))}" placeholder="${lang==='en'?'Notes':'ملاحظات'}" onchange="updatePhaseField(${projectRef},${phaseHandlerRef(ph,pi)},'notes',this.value)" style="max-width:130px;width:90px;"></td>
-    <td><div class="row-actions"><button title="${lang==='en'?'Delete':'حذف'}" onclick="deletePhase(${projectRef},${phaseHandlerRef(ph,pi)})">${ICONS.trash}</button></div></td>
-  </tr>`).join('')}</tbody></table></div><div style="margin-top:8px;display:flex;gap:8px;justify-content:space-between;"><button class="btn-mini" onclick="showAddPhaseModal(${projectRef})">+ ${lang==='en'?'Add Phase':'إضافة مرحلة'}</button><button class="btn-mini" onclick="savePhases(${projectRef})">${lang==='en'?'Save Changes':'حفظ التغييرات'}</button></div>`;
+  return renderProjectPhaseTree(p);
 }
 
 function renderProjMaterialsTab(p, idx, L){
@@ -10152,14 +10141,12 @@ function deletePhase(projectRef, phaseRef){
 }
 function savePhases(projectRef){
   const idx=projectIndexForRef(projectRef);
-  const p = projects[idx]; if(!p) return;
-  const total = p.phases.length;
-  const completed = p.phases.filter(ph=>ph.status==='completed').length;
-  p.progress = total ? Math.round(completed/total*100) : 0;
-  syncCurrentProject(idx);
-  refreshProjectPhases(String(p.id));
+  if(!projects[idx])return;
+  ptPersist(idx);
+  refreshProjectPhases(String(projects[idx].id));
   showSuccessCheck(lang==='en'?'Phases saved!':'تم حفظ المراحل!');
 }
+
 function deleteProjectTeamMember(idx, mi){
   const p = projects[idx]; if(!p) return;
   p.team.splice(mi, 1);
