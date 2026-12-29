@@ -4358,3 +4358,5 @@ html[dir="rtl"] #globalSearchWrap .sek-field{
 .sales-view-tabs .pricing-riyal-icon{display:block;width:16px;height:18px;flex:0 0 16px;object-fit:contain;}
 .sales-view-tabs button.active .pricing-riyal-icon{filter:invert(31%) sepia(98%) saturate(4100%) hue-rotate(211deg) brightness(101%) contrast(106%);}
 body[data-theme="dark"] .sales-view-tabs button:not(.active) .pricing-riyal-icon{filter:brightness(0) invert(.8);}
+
+.sales-view-tabs .engineering-drawings-icon{display:block;width:28px;height:28px;flex:0 0 28px;object-fit:cover;object-position:center 48%;border-radius:7px;}
