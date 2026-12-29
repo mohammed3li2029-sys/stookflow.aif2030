@@ -1381,14 +1381,14 @@ html[dir="rtl"] .toast{transform:translateX(50%);}
     -webkit-print-color-adjust:exact;print-color-adjust:exact;
   }
   #quoteViewOverlay.quote-catalogue-print #printableQuote{
-    min-width:0 !important;padding-bottom:140px !important;
+    min-width:0 !important;padding-bottom:110px !important;
   }
   /* A fixed footer would repeat on the two artwork pages as well. */
   #quoteViewOverlay.quote-catalogue-print .quote-ending-group{
     display:block;break-inside:avoid;page-break-inside:avoid;
   }
   #quoteViewOverlay.quote-catalogue-print #printableQuote .quote-document-footer{
-    position:absolute !important;bottom:3mm !important;
+    position:absolute !important;bottom:0 !important;
     left:30px !important;right:30px !important;margin-top:0 !important;
     break-inside:avoid;page-break-inside:avoid;
   }
