@@ -11846,6 +11846,7 @@ function addPoLine(){
 
 function openPOModal(editIdx=null, projectId=null){
   if(!canAccessPage('purchasing')){showToast(lang==='en'?'You do not have access to purchasing.':'ليست لديك صلاحية الوصول إلى المشتريات.');return;}
+  refreshTopbarDate();
   const L = STR[lang];
   editingPoIndex = editIdx;
   const isEdit = editIdx!==null && editIdx!==undefined && editIdx>=0;
@@ -11879,14 +11880,14 @@ function openPOModal(editIdx=null, projectId=null){
     } else {
       document.getElementById('poCustomSupplierWrap').style.display='none';
     }
-    document.getElementById('poDate').value = po.deliveryDate||d.toISOString().split('T')[0];
+    document.getElementById('poDate').value = po.deliveryDate||qDateISOOf(d);
     document.getElementById('poNotes').value = po.notes||'';
     poLines = (po.items||[]).map(it=>({...it, custom:!it.sku}));
   } else {
     document.getElementById('poSupplier').value='Al-Bina Steel Co.';
     document.getElementById('poCustomSupplierWrap').style.display='none';
     document.getElementById('poCustomSupplier').value='';
-    document.getElementById('poDate').value=d.toISOString().split('T')[0];
+    document.getElementById('poDate').value=qDateISOOf(d);
     document.getElementById('poNotes').value='';
     poLines = [];
     if(inventoryData[0]) addPoLine();
@@ -11920,18 +11921,19 @@ document.getElementById('poSave').addEventListener('click', ()=>{
   if(!supplier){ showToast(lang==='en'?'Please select a supplier':'يرجى اختيار المورد'); return; }
   if(!poLines.length){ showToast(lang==='en'?'Add at least one item':'أضف صنفاً واحداً على الأقل'); return; }
   if(poLines.some(line=>!String(line.name||'').trim() || !Number.isFinite(Number(line.qty)) || Number(line.qty)<=0)){showToast(lang==='en'?'Enter an item and a quantity greater than zero for each row.':'أدخل الصنف وكمية أكبر من صفر لكل صف.');return;}
+  const now = new Date();
   const po = {
     ...(existingPo||{}),
     id: existingPo ? existingPo.id : nextPOId(),
     ...(project?{projectId:String(project.id),projectContractNo:project.contractNo||'',projectClient:project.client||'',projectClientAr:project.clientAr||''}:{}),
     supplier,
-    date: existingPo?.date || new Date().toISOString().split('T')[0],
+    date: existingPo?.date || qDateISOOf(now),
     deliveryDate: document.getElementById('poDate').value,
     items: poLines.map(({custom,...line})=>({...line,name:line.name,sku:line.sku||'',qty:Number(line.qty),unit:(line.unit||'pcs').trim(),notes:(line.notes||'').trim()})),
     notes: document.getElementById('poNotes').value.trim(),
     status: existingPo ? existingPo.status : 'pending',
     preparedBy: existingPo?.preparedBy || poCurrentUserSnapshot(),
-    createdAt: existingPo?.createdAt || new Date().toISOString(),
+    createdAt: existingPo?.createdAt || now.toISOString(),
     approvedBy: existingPo?.approvedBy || null,
     approvedAt: existingPo?.approvedAt || null
   };
@@ -14329,10 +14331,14 @@ applyStaticI18n();
 })();
 
 /* ─── Topbar date next to the calendar icon (same "Apr 23, 2026" format in both languages) ─── */
-(function populateTopbarDate(){
+function refreshTopbarDate(){
   const target = document.getElementById('topbarDate');
   if(!target) return;
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const now = new Date();
   target.textContent = MONTHS[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear();
-})();
+}
+refreshTopbarDate();
+setInterval(refreshTopbarDate, 60000);
+window.addEventListener('focus', refreshTopbarDate);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) refreshTopbarDate(); });
