@@ -285,4 +285,7 @@ html[dir=ltr]{--f-ar:'Inter','Tajawal',sans-serif;--f-num:'Inter','Tajawal',sans
 [dir=ltr] .stat b{text-align:left}
 [dir=ltr] input[type=range]{background:linear-gradient(to right,var(--accent) var(--fill),#ececf0 var(--fill))}
 [dir=ltr] .preview-badges{justify-content:flex-end}
+[data-structure-shape][hidden]{display:none}
+#s-vcard .preview-badges{max-width:100%}
+#s-vcard #s-chip{white-space:normal;text-align:center;overflow-wrap:anywhere}
 @media(max-width:700px){[dir=ltr] .top{grid-template-columns:1fr;gap:14px}[dir=ltr] .brand{display:none}[dir=ltr] .tabs{justify-self:start}}
