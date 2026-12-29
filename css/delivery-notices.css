@@ -15,16 +15,16 @@
 .dn-attachment-head,.dn-attachment-cell{min-width:180px;width:212px}
 .dn-approve-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:8px;background:var(--green-soft);color:var(--green);padding:6px 10px;font-family:inherit;font-weight:700;font-size:11px;cursor:pointer;white-space:nowrap}
 .dn-approve-btn svg{width:15px;height:15px}.row-actions .dn-approve-btn{width:auto;min-width:30px}.row-actions .dn-approve-btn span{display:none}
-.dn-modern-sheet{padding:11mm 10mm 8mm;color:#152235}
+.dn-modern-sheet{padding:6mm 10mm 8mm;color:#152235}
 .dn-modern-sheet .cw-doc-title h1{font-size:15pt}
 .dn-modern-sheet .dn-address{justify-content:flex-start;text-align:start}
 .dn-material-table .dn-qty-col{width:24mm}.dn-material-table .dn-notes-col{width:48mm}.dn-qty-value{text-align:center;direction:ltr}
 .dn-material-table tbody tr:last-child td{border-bottom:.25mm solid #C9D5E1!important}
 .dn-system-approval,.dn-manual-box{border:.3mm solid var(--cw-line);border-radius:1.8mm;overflow:hidden;background:white;break-inside:avoid}
-.dn-system-approval{margin-top:4mm}.dn-approval-content{display:grid;grid-template-columns:1fr 1fr 1.3fr;align-items:center;gap:3mm;padding:2mm 3mm;min-height:17mm}
+.dn-system-approval{margin-top:2mm}.dn-approval-content{display:grid;grid-template-columns:1fr 1fr 1.3fr;align-items:center;gap:3mm;padding:2mm 3mm;min-height:17mm}
 .dn-approval-content>div{display:flex;flex-direction:column;gap:.8mm;text-align:center;align-items:center;font-size:8.5pt}.dn-approval-content span{font-size:7pt;color:var(--cw-muted)}.dn-approval-content b{font-size:9pt}.dn-approval-content small{font-size:7.5pt}
 .dn-signature img{display:block;width:34mm;height:13mm;object-fit:contain}
-.dn-handwriting{margin-top:4mm}.dn-manual-box{margin-bottom:3mm}.dn-write-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4mm;padding:4mm 3mm;min-height:19mm;align-items:center}
+.dn-handwriting{margin-top:2mm}.dn-manual-box{margin-bottom:2mm}.dn-write-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4mm;padding:4mm 3mm;min-height:19mm;align-items:center}
 .dn-write-field{display:flex;gap:2mm;align-items:baseline;min-width:0;font-size:8pt;color:#152235}.dn-write-field i{display:block;flex:1;min-width:10mm;border-bottom:.25mm solid #8A99AA;height:4mm}
 .dn-driver-lines{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:3mm;min-height:29mm}.dn-driver-lines .dn-write-field:last-child{grid-column:1/-1;max-width:65%}
 .dn-receipt-note{font-size:7pt;text-align:center;color:var(--cw-muted);line-height:1.6;margin:0 1mm 2mm}
@@ -43,3 +43,10 @@
 .dn-modern-sheet .cw-head>.cw-logo-box{grid-column:3;grid-row:1;justify-self:end}
 .dn-write-field i:has(.dn-written-value){height:auto;min-height:4mm;font-style:normal;overflow-wrap:anywhere}
 .dn-written-value{display:block;font-size:8.5pt;font-weight:700;line-height:1.5}
+
+/* Compact delivery document spacing in both preview and print. */
+.dn-modern-sheet .cw-head{padding-bottom:1.5mm}
+.dn-modern-sheet .cw-rule{margin-bottom:2mm}
+.dn-modern-sheet .cw-document-meta{margin-bottom:2mm}
+.dn-modern-sheet .cw-tbl-wrap{margin-top:2mm}
+.dn-modern-sheet .cw-section-title{padding-block:1.2mm}

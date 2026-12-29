@@ -10907,7 +10907,7 @@ function mountMachinery(){
   },{once:true});
 }
 
-const PAGES = ['dashboard','sales','purchasing','projects','warehouses','inventory','issues','documents','reports','notifications','tasks','movements','machinery','users','settings'];
+const PAGES = ['dashboard','sales','purchasing','projects','documents','warehouses','inventory','issues','reports','notifications','tasks','movements','machinery','users','settings'];
 
 // ---------------------------------------------------------------------------
 // SECTION PERMISSIONS
