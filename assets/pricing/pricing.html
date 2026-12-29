@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
-<script src="i18n.js?v=2"></script>
-<link rel="stylesheet" href="pricing.css?v=12">
+<script src="i18n.js?v=3"></script>
+<link rel="stylesheet" href="pricing.css?v=13">
 </head>
 <body>
 <main class="shell">
@@ -97,7 +97,12 @@
               <div class="fld" data-structure-shape="trapezoid" hidden><label for="s-side-right">طول الجانب الأيمن (متر)</label><input id="s-side-right" type="number" min="0.01" step="0.01" value="16.45"></div>
               <div class="fld" data-structure-shape="trapezoid" hidden><label for="s-trap-ht">ارتفاع الكتف (متر)</label><input id="s-trap-ht" type="number" min="0.01" step="0.01" value="0.60"></div>
               <div class="fld"><label for="s-bay">المسافة بين الإطارات (متر)</label><input id="s-bay" type="number" min="2" step="0.5" value="6"></div>
-            </div></div>
+            </div>
+          <div class="structure-preview-settings">
+            <div class="sw-row"><span>إظهار جدار بلوك — للمعاينة فقط</span><button class="sw" id="s-masonry" type="button" aria-label="إظهار جدار بلوك"></button></div>
+            <div id="s-wall-height-wrap" hidden><label for="s-wall-height">ارتفاع الجدار أسفل الحديد (متر)</label><input id="s-wall-height" data-preview-only type="number" min="0.1" max="20" step="0.1" value="2.4"><span class="mono">لا يغيّر الأوزان أو الأسعار.</span></div>
+          </div>
+            </div>
           </section>
           <section class="acc open">
             <button class="acc-h" aria-expanded="true"><span class="no">02</span><span class="ttl">السقف والتحميل</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -131,7 +136,7 @@
 
       <div class="col">
         <div class="card vcard" id="s-vcard">
-          <div class="vhead"><h2>معاينة الهيكل</h2><div class="preview-badges"><span class="coverage-badge" id="s-shape-badge" aria-live="polite">مستطيل</span><span class="coverage-badge" id="s-coverage-badge" aria-live="polite">بدون تغطية</span><span class="chipd" id="s-chip"></span></div></div>
+          <div class="vhead"><h2>معاينة الهيكل</h2><div class="preview-badges"><span class="coverage-badge" id="s-shape-badge" aria-live="polite">مستطيل</span><span class="coverage-badge" id="s-masonry-badge" hidden>بلوك · معاينة فقط</span><span class="coverage-badge" id="s-coverage-badge" aria-live="polite">بدون تغطية</span><span class="chipd" id="s-chip"></span></div></div>
           <svg class="vis" id="s-svg" viewBox="0 0 560 300" role="img" aria-label="رسم توضيحي تفاعلي لهيكل حديدي"></svg>
           <div class="tip" id="s-tip"></div>
           <div class="vnote"><span class="mono">مرّر على أجزاء الهيكل أو على صفوف الجدول لربطها ببعض</span><span class="mono">رسم تخطيطي غير مطابق للمقياس الهندسي</span></div>
@@ -149,7 +154,7 @@
 
 <div class="toast" id="toast" role="status"><i></i><span></span></div>
 
-<script src="structure-shapes.js?v=1"></script>
-<script src="pricing.js?v=10"></script>
+<script src="structure-shapes.js?v=2"></script>
+<script src="pricing.js?v=11"></script>
 </body>
 </html>

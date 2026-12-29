@@ -55,12 +55,13 @@ function restorePricingDraft(id, mod) {
   });
   mod.R.vatSw.set(saved.vat === true);
   if (mod.sw) mod.sw.set(saved.cladding === true);
+  if (mod.masonrySw) mod.masonrySw.set(saved.previewMasonry === true);
 }
 function savePricingDraft(id, mod) {
   const inputs = {};
   $$('input[id]', $('#pg-' + id)).forEach(input => { if (!input.readOnly) inputs[input.id] = input.value; });
   const controls = Object.fromEntries(Object.entries(pricingControls(id, mod)).map(([key, control]) => [key, control.value]));
-  pricingDraft.pages[id] = { inputs, controls, vat: mod.R.vat, cladding: mod.sw?.on === true };
+  pricingDraft.pages[id] = { inputs, controls, vat: mod.R.vat, cladding: mod.sw?.on === true, ...(mod.masonrySw?{previewMasonry:mod.masonrySw.on===true}:{}) };
   writePricingDraft();
 }
 
@@ -546,10 +547,10 @@ function drawStruct(p) {
   if(p.shape==='trapezoid')return drawAngledStructure(p);
   const W = 560, Hh = 300, kz = .4, dx = Math.cos(Math.PI / 6) * kz, dy = Math.sin(Math.PI / 6) * kz;
   const S = Math.max(p.S, 1), H = Math.max(p.H, 1), L = Math.max(p.L, 1), R = Math.max(p.rise, 0);
-  const wt = S + L * dx, ht = H + R + L * dy;
+  const base=structurePreviewWallHeight(p),wt = S + L * dx, ht = base + H + R + L * dy;
   const s = Math.min((W - 120) / wt, (Hh - 100) / ht);
   const ox = (W - wt * s) / 2 + 6, oy = (Hh + ht * s) / 2 - 10;
-  const P = (x, y, z) => [ox + (x + z * dx) * s, oy - (y + z * dy) * s];
+  const P = (x, y, z) => [ox + (x + z * dx) * s, oy - (base + y + z * dy) * s];
   const f = n => n.toFixed(1);
   const ln = (a, b, w = 1.6, op = 1, dash = '') =>
     `<line class="ln" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke-width="${w}" stroke-opacity="${op}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>` +
@@ -589,13 +590,13 @@ function drawStruct(p) {
     cl = (walls ? '<g class="part" data-part="clad-walls" data-cladding="walls">' + walls + '</g>' : '') +
       '<g class="part" data-part="clad-roof" data-cladding="roof">' + roof + '</g>';
   }
-  const g1 = P(-1.5, 0, -1.5), g2 = P(S + 1.5, 0, -1.5), g3 = P(S + 1.5, 0, L + 1.5), g4 = P(-1.5, 0, L + 1.5);
+  const g1 = P(-1.5, -base, -1.5), g2 = P(S + 1.5, -base, -1.5), g3 = P(S + 1.5, -base, L + 1.5), g4 = P(-1.5, -base, L + 1.5);
   const ground = `<polygon class="structure-ground-shadow" points="${[g1, g2, g3, g4].map(q => f(q[0]) + ',' + f(q[1])).join(' ')}" fill="#9da8b5" fill-opacity=".09"/>`;
 
   /* الأبعاد */
-  const a = P(0, 0, 0), b = P(S, 0, 0), yd = a[1] + 30;
+  const a = P(0, -base, 0), b = P(S, -base, 0), yd = a[1] + 30;
   const ha = P(0, 0, 0), hb = P(0, H, 0), xh = ha[0] - 26;
-  const la = P(S + 1.2, 0, 0), lb = P(S + 1.2, 0, L), lo = [14, 9];
+  const la = P(S + 1.2, -base, 0), lb = P(S + 1.2, -base, L), lo = [14, 9];
   const ang = Math.atan2(lb[1] - la[1], lb[0] - la[0]) * 180 / Math.PI;
   const lm = [(la[0] + lb[0]) / 2 + lo[0], (la[1] + lb[1]) / 2 + lo[1]];
   const dims = `<g class="dim">
@@ -607,10 +608,10 @@ function drawStruct(p) {
     <text transform="translate(${f(lm[0] + 4)} ${f(lm[1] + 15)}) rotate(${f(ang)})">${fmt(p.L)} m</text>
   </g>`;
 
-  return ground + dims +
+  return ground + (base?'':dims) + drawStructureMasonry(p,P) +
     cl +
     `<g class="part" data-part="girts">${gir}</g><g class="part" data-part="purlins">${pur}</g><g class="part" data-part="brace">${brc}</g>` +
-    `<g class="part" data-part="rafters">${raf}</g><g class="part" data-part="cols">${cols}</g><g class="part" data-part="conn">${conn}</g>`;
+    `<g class="part" data-part="rafters">${raf}</g><g class="part" data-part="cols">${cols}</g><g class="part" data-part="conn">${conn}</g>`+(base?dims:'');
 }
 
 /* =====================================================================
@@ -724,6 +725,7 @@ const Struct = {
     this.ddLoad = new Dropdown($('#s-load'), { block: true, options: [{ v: 'light', label: 'خفيف (مستودع بسيط)' }, { v: 'normal', label: 'عادي' }, { v: 'heavy', label: 'ثقيل (رافعة / رياح عالية)' }], value: 'normal', onChange: () => this.update() });
     this.ddCoverage = new Dropdown($('#s-coverage'), { block: true, options: [{ v: 'roof', label: 'سقف فقط' }, { v: 'full', label: 'سقف وجدران' }], value: 'full', onChange: () => this.update() });
     this.sw = Switch($('#s-clad'), false, () => this.update());
+    this.masonrySw = Switch($('#s-masonry'), false, () => this.update());
     this.R = new Result($('#s-res'), {
       saleLabel: 'سعر البيع التقديري', qtyLabel: 'عدد المباني', qtyOptions: QTY('مبنى'), file: 'steel-structure-pricing',
       segs: [
@@ -739,7 +741,7 @@ const Struct = {
     });
     this.R.root.id = 's-res';
     const card = $('#s-vcard'), tip = $('#s-tip');
-    this.V = new Viewer($('#s-svg'), drawStruct, ['S', 'H', 'L', 'L1', 'L2', 'rise'], {
+    this.V = new Viewer($('#s-svg'), drawStruct, ['S', 'H', 'L', 'L1', 'L2', 'rise', 'wallHeight'], {
       onHover: (part, e) => {
         this.V.highlight(part); this.R.highlightRow(part);
         showTip(card, tip, part ? this.R.rows.find(r => r.part === part) : null, e);
@@ -756,12 +758,15 @@ const Struct = {
   },
   reset() {
     $$('#pg-structures input').forEach(i => { if (!i.readOnly) i.value = i.defaultValue; });
-    this.ddShape.reset(); this.ddLoad.reset(); this.ddCoverage.reset(); this.sw.set(false); this.R.vatSw.set(false); this.R.qtyDD.reset();
+    this.ddShape.reset(); this.ddLoad.reset(); this.ddCoverage.reset(); this.sw.set(false); this.masonrySw.set(false); this.R.vatSw.set(false); this.R.qtyDD.reset();
     this.update();
   },
   update() {
     const num = id => Math.max(0, Number($('#' + id).value) || 0);
     const ST = CFG.ST, R = this.R, q = R.qty, vat = R.vat, clad = this.sw.on;
+    const masonry=this.masonrySw?.on===true,wallHeight=masonry?Math.max(.1,Math.min(20,num('s-wall-height')||2.4)):0;
+    $('#s-wall-height-wrap').hidden=!masonry;
+    $('#s-masonry-badge').hidden=!masonry;
     const shape=this.ddShape.value,angled=shape==='trapezoid';
     $$('[data-structure-shape]').forEach(field=>{field.hidden=field.dataset.structureShape!==shape;});
     const shapeLabel=angled?'واجهة مائلة':'مستطيل';
@@ -791,7 +796,7 @@ const Struct = {
     const fab = steel / 1000 * fabRate;
     const cost = materials + fab + inst, net = cost / (1 - margin), sale = net * (vat ? CFG.VAT : 1);
 
-    const invalid = $$('#pg-structures input[type=number]').some(e => !e.closest('[data-structure-shape][hidden]')&&!e.validity.valid) || !valid;
+    const invalid = $$('#pg-structures input[type=number]').some(e => !e.closest('[data-preview-only]')&&!e.closest('[data-structure-shape][hidden]')&&!e.validity.valid) || !valid;
     const incomplete = $('#s-fab').value === '' || $('#s-inst').value === '';
     const status = invalid ? { lvl: 'bad', text: 'راجع القيم المدخلة قبل استخدام النتيجة.' }
       : incomplete ? { lvl: 'warn', text: 'التسعير غير مكتمل: أدخل تكلفة التصنيع والتركيب.' }
@@ -831,7 +836,7 @@ const Struct = {
       rows, total, status, canCopy: !invalid, report
     });
     if (valid) {
-      this.previewParams={shape,S,H,L,L1,L2,rise,n,cntP,rowsG,clad:clad?1:0,coverage};
+      this.previewParams={shape,S,H,L,L1,L2,rise,n,cntP,rowsG,clad:clad?1:0,coverage,masonry,wallHeight};
       this.V.set(this.previewParams);
     }
     $('#s-chip').textContent = angled?`${fmt(S)} × (${fmt(L1)} / ${fmt(L2)}) × ${fmt(H)} m`:`${fmt(S)} × ${fmt(L)} × ${fmt(H)} m`;

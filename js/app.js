@@ -3085,7 +3085,7 @@ function renderSalesDashboard(){
   </section>`;
 }
 function renderSalesPricing(){
-  return '<iframe class="sales-pricing-frame" title="'+(lang==='en'?'Tank pricing calculator':'حاسبة تسعير الخزانات')+'" src="assets/pricing/pricing.html?v=18&theme='+theme+'&lang='+lang+'"></iframe>';
+  return '<iframe class="sales-pricing-frame" title="'+(lang==='en'?'Tank pricing calculator':'حاسبة تسعير الخزانات')+'" src="assets/pricing/pricing.html?v=19&theme='+theme+'&lang='+lang+'"></iframe>';
 }
 function renderSalesDrawings(){
   return '<iframe class="sales-pricing-frame" title="'+(lang==='en'?'Engineering drawings':'المخططات الهندسية')+'" src="assets/drawings/drawings.html?v=6&theme='+theme+'&lang='+lang+'"></iframe>';

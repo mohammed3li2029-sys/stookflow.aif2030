@@ -288,4 +288,13 @@ html[dir=ltr]{--f-ar:'Inter','Tajawal',sans-serif;--f-num:'Inter','Tajawal',sans
 [data-structure-shape][hidden]{display:none}
 #s-vcard .preview-badges{max-width:100%}
 #s-vcard #s-chip{white-space:normal;text-align:center;overflow-wrap:anywhere}
+.structure-preview-settings{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--strip);font:500 11px var(--f-ar)}
+.structure-preview-settings .sw-row{margin:0;gap:12px;justify-content:space-between}
+#s-inputs .structure-preview-settings{margin:14px 0 0}
+#s-vcard .vhead h2{white-space:nowrap;flex-shrink:0}
+#s-vcard .preview-badges{min-width:0;flex:1}
+#s-wall-height-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:10px;color:var(--mute)}
+#s-wall-height-wrap[hidden]{display:none}
+#s-wall-height{width:76px;padding:6px 8px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--ink);font:600 12px var(--f-num);text-align:center}
+@media print{.structure-preview-settings{display:none!important}}
 @media(max-width:700px){[dir=ltr] .top{grid-template-columns:1fr;gap:14px}[dir=ltr] .brand{display:none}[dir=ltr] .tabs{justify-self:start}}

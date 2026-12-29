@@ -39,12 +39,30 @@ function structureGeometry({shape='rectangle',S,L,L1=L,L2=L,H,B,slope,ps,gs,ST,l
     lenCols,lenRaf,lenPur,lenGir,wCols,wRaf,conn,wPur,wGir,brace,steel,area,roofArea,wallArea};
 }
 
+// Rendering only. The entered steel height is drawn above this visual base.
+function structurePreviewWallHeight(p){return p.masonry?Math.max(0,Math.min(20,Number(p.wallHeight)||0)):0;}
+function drawStructureMasonry(p,P){
+  const h=structurePreviewWallHeight(p);if(!h)return '';
+  const S=Math.max(p.S,.1),angled=p.shape==='trapezoid';
+  const left=Math.max(angled?p.L1:p.L,.1),right=Math.max(angled?p.L2:p.L,.1),rear=Math.max(left,right);
+  const front=x=>angled?rear-(left+(right-left)*x/S):0;
+  const points=vertices=>vertices.map(v=>P(...v).map(n=>n.toFixed(1)).join(',')).join(' ');
+  const face=(vertices,color)=>{const pts=points(vertices);return `<polygon points="${pts}" fill="${color}" stroke="#7f8985" stroke-width=".8"/><polygon points="${pts}" fill="url(#structure-masonry-joints)"/>`;};
+  let walls=face([[0,-h,rear],[S,-h,rear],[S,0,rear],[0,0,rear]],'#c1c8c3');
+  for(const x of [0,S])walls+=face([[x,-h,front(x)],[x,-h,rear],[x,0,rear],[x,0,front(x)]],x?'#a5afaa':'#b5bfb8');
+  // Leave a central doorway, as in the supplied reference.
+  for(const [a,b]of [[0,S*.36],[S*.64,S]])walls+=face([[a,-h,front(a)],[b,-h,front(b)],[b,0,front(b)],[a,0,front(a)]],'#b8c1ba');
+  const cap=(a,b)=>{const x=P(...a),y=P(...b);return `<line x1="${x[0].toFixed(1)}" y1="${x[1].toFixed(1)}" x2="${y[0].toFixed(1)}" y2="${y[1].toFixed(1)}" stroke="#d7dcd7" stroke-width="3"/>`;};
+  walls+=cap([0,0,front(0)],[0,0,rear])+cap([S,0,front(S)],[S,0,rear]);
+  for(const [a,b]of [[0,S*.36],[S*.64,S]])walls+=cap([a,0,front(a)],[b,0,front(b)]);
+  return `<g class="structure-masonry" data-preview-only="masonry" data-wall-height="${h.toFixed(2)}"><defs><pattern id="structure-masonry-joints" width="24" height="16" patternUnits="userSpaceOnUse"><path d="M0 0H24M0 8H24M0 16H24M12 0V8M0 8V16M24 8V16" fill="none" stroke="#77857b" stroke-opacity=".48" stroke-width=".7"/></pattern></defs>${walls}</g>`;
+}
 function drawAngledStructure(p){
   const S=Math.max(p.S,.1),H=Math.max(p.H,.01),L1=Math.max(p.L1,.1),L2=Math.max(p.L2,.1),R=Math.max(p.rise,0);
   const longest=Math.max(L1,L2),dx=Math.cos(Math.PI/6)*.4,dy=Math.sin(Math.PI/6)*.4;
-  const wt=S+longest*dx,ht=H+R+longest*dy,s=Math.min(425/wt,195/ht);
+  const base=structurePreviewWallHeight(p),wt=S+longest*dx,ht=base+H+R+longest*dy,s=Math.min(425/wt,195/ht);
   const ox=(560-wt*s)/2,oy=(300+ht*s)/2-14;
-  const P=(x,y,z)=>[ox+(x+z*dx)*s,oy-(y+z*dy)*s];
+  const P=(x,y,z)=>[ox+(x+z*dx)*s,oy-(base+y+z*dy)*s];
   const front=x=>longest-(L1+(L2-L1)*x/S);
   const Z=(x,t)=>front(x)+(longest-front(x))*t;
   const f=n=>n.toFixed(1),points=pts=>pts.map(q=>q.map(f).join(',')).join(' ');
@@ -84,12 +102,12 @@ function drawAngledStructure(p){
     }
     cl=(walls?`<g class="part" data-part="clad-walls" data-cladding="walls">${walls}</g>`:'')+`<g class="part" data-part="clad-roof" data-cladding="roof">${roof}</g>`;
   }
-  const ground=`<polygon class="structure-ground-shadow" points="${points([P(-.6,0,front(0)-.6),P(S+.6,0,front(S)-.6),P(S+.6,0,longest+.6),P(-.6,0,longest+.6)])}" fill="#9da8b5" fill-opacity=".09"/>`;
+  const ground=`<polygon class="structure-ground-shadow" points="${points([P(-.6,-base,front(0)-.6),P(S+.6,-base,front(S)-.6),P(S+.6,-base,longest+.6),P(-.6,-base,longest+.6)])}" fill="#9da8b5" fill-opacity=".09"/>`;
   const dim=(a,b,label,off)=>{
     const x=[a[0]+off[0],a[1]+off[1]],y=[b[0]+off[0],b[1]+off[1]],angle=Math.atan2(y[1]-x[1],y[0]-x[0])*180/Math.PI;
     return `<g class="dim"><path d="M${a.map(f).join(' ')}L${x.map(f).join(' ')}L${y.map(f).join(' ')}L${b.map(f).join(' ') }"/><text transform="translate(${f((x[0]+y[0])/2)} ${f((x[1]+y[1])/2-6)}) rotate(${f(angle)})">${label}</text></g>`;
   };
-  const dims=dim(P(0,0,front(0)),P(0,0,longest),fmt(L1)+' m',[-22,5])+dim(P(S,0,front(S)),P(S,0,longest),fmt(L2)+' m',[24,10])+
-    dim(P(0,0,longest),P(S,0,longest),fmt(S)+' m',[0,-20])+dim(P(0,0,front(0)),P(0,H,front(0)),fmt(p.H)+' m',[-36,0]);
-  return ground+dims+cl+`<g class="part" data-part="girts">${gir}</g><g class="part" data-part="purlins">${pur}</g><g class="part" data-part="brace">${brc}</g><g class="part" data-part="rafters">${raf}</g><g class="part" data-part="cols">${cols}</g><g class="part" data-part="conn">${conn}</g>`;
+  const dims=dim(P(0,-base,front(0)),P(0,-base,longest),fmt(L1)+' m',[-22,5])+dim(P(S,-base,front(S)),P(S,-base,longest),fmt(L2)+' m',[24,10])+
+    dim(P(0,-base,longest),P(S,-base,longest),fmt(S)+' m',[0,-20])+dim(P(0,0,front(0)),P(0,H,front(0)),fmt(p.H)+' m',[-36,0]);
+  return ground+(base?'':dims)+drawStructureMasonry(p,P)+cl+`<g class="part" data-part="girts">${gir}</g><g class="part" data-part="purlins">${pur}</g><g class="part" data-part="brace">${brc}</g><g class="part" data-part="rafters">${raf}</g><g class="part" data-part="cols">${cols}</g><g class="part" data-part="conn">${conn}</g>`+(base?dims:'');
 }
