@@ -7275,7 +7275,7 @@ function renderProjectsPlan(){
         </div>
         <div style="display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;">
           ${p.phases.map(ph => `<div style="flex:1;min-width:30px;text-align:center;">
-            <div style="height:32px;background:${phaseColors[ph.status]};border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:${phaseTextColors[ph.status]};padding:0 2px;">${(ph.name||getPhaseLabel(ph.id)).replace(/^Phase /i,'P')}</div>
+            <div style="height:32px;background:${phaseColors[ph.status]};border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:${phaseTextColors[ph.status]};padding:0 2px;">${escapeHtml(ptName(ph).replace(/^Phase /i,'P'))}</div>
             <div style="display:flex;align-items:center;justify-content:center;gap:2px;margin-top:3px;">
               <span style="width:6px;height:6px;border-radius:50%;background:${phaseColors[ph.status]};display:inline-block;"></span>
               <span style="font-size:9px;color:var(--text-3);">${ptSummary(ph).progress}%</span>

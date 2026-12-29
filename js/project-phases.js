@@ -47,16 +47,19 @@ function ptProgress(phase){
   return phase.progress!=null&&Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value))):getPhaseProgressFromStatus(phase.status);
 }
 function ptChildren(phase){return Array.isArray(phase?.subs)?phase.subs:[];}
+function ptHasOverrides(phase){return ['start','end','progress','status'].some(key=>Object.prototype.hasOwnProperty.call(phase.phaseOverrides||{},key));}
 function ptSummary(phase){
   const subs=ptChildren(phase);
   if(!subs.length)return {progress:ptProgress(phase),status:phase.status||'notStarted',start:phaseDateToIso(phase.start),end:phaseDateToIso(phase.end),auto:false};
   const progress=Math.round(subs.reduce((sum,s)=>sum+ptProgress(s),0)/subs.length);
   const starts=subs.map(s=>phaseDateToIso(s.start)).filter(Boolean).sort();
   const ends=subs.map(s=>phaseDateToIso(s.end)).filter(Boolean).sort();
-  return {progress,status:progress===100?'completed':subs.some(s=>s.status==='delayed')?'delayed':progress>0||subs.some(s=>s.status==='inProgress')?'inProgress':'notStarted',start:starts[0]||'',end:ends.at(-1)||'',auto:true};
+  const summary={progress,status:progress===100?'completed':subs.some(s=>s.status==='delayed')?'delayed':progress>0||subs.some(s=>s.status==='inProgress')?'inProgress':'notStarted',start:starts[0]||'',end:ends.at(-1)||'',auto:true};
+  for(const key of ['start','end','progress','status'])if(Object.prototype.hasOwnProperty.call(phase.phaseOverrides||{},key))summary[key]=phase.phaseOverrides[key];
+  return summary;
 }
 function ptOverall(project){const phases=project.phases||[];return phases.length?Math.round(phases.reduce((sum,p)=>sum+ptSummary(p).progress,0)/phases.length):0;}
-function ptName(phase){return (lang==='en'?phase.name??phase.nameAr:phase.nameAr??phase.name)??getPhaseLabel(phase.id);}
+function ptName(phase){return (lang==='en'?phase.name||phase.nameAr:phase.nameAr||phase.name)||(phase.name!=null||phase.nameAr!=null?'':getPhaseLabel(phase.id));}
 function ptRef(phase,index){return escapeHtml(JSON.stringify(phase.id==null?index:String(phase.id)));}
 function ptContext(element){
   const root=element.closest('.project-phases'),group=element.closest('.pt-group');
@@ -78,16 +81,16 @@ function ptStats(project){
 }
 function ptRow(phase,i,parent,j){
   const sub=!!parent,c=sub?{...phase,progress:ptProgress(phase),auto:false}:ptSummary(phase);
-  const children=ptChildren(phase),locked=c.auto,autoTitle=ptText('محسوب تلقائيًا من المراحل الفرعية','Calculated from subphases');
+  const children=ptChildren(phase),automatic=c.auto,autoTitle=ptText('محسوب من المراحل الفرعية ويمكن تعديله مباشرة','Calculated from subphases; editable directly');
   const field=(key,value,placeholder='')=>`<input class="pt-input" data-field="${key}" value="${escapeHtml(value||'')}" placeholder="${placeholder}" onchange="ptEdit(this)">`;
-  const date=key=>`<input class="pt-input pt-date${key==='end'&&ptLate(phase)?' pt-late':''}" type="date" data-field="${key}" value="${escapeHtml(phaseDateToIso(c[key]))}" ${locked?'disabled title="'+autoTitle+'"':''} aria-label="${key==='start'?ptText('تاريخ البدء','Start date'):ptText('تاريخ الانتهاء','End date')}" onchange="ptEdit(this)">`;
+  const date=key=>`<input class="pt-input pt-date${key==='end'&&ptLate(phase)?' pt-late':''}" type="date" data-field="${key}" value="${escapeHtml(phaseDateToIso(c[key]))}" ${automatic?'title="'+autoTitle+'"':''} aria-label="${key==='start'?ptText('تاريخ البدء','Start date'):ptText('تاريخ الانتهاء','End date')}" onchange="ptEdit(this)">`;
   return `<div class="pt-row ${sub?'pt-sub':'pt-main'}" ${sub?`data-sub="${escapeHtml(String(phase.id??j))}"`:''} data-status="${c.status}">
     <div class="pt-cell pt-order"><button class="phase-drag-handle" type="button" onpointerdown="ptDrag(event)" onkeydown="ptReorderKey(event)" aria-label="${ptText('إعادة ترتيب المرحلة','Reorder phase')}" title="${ptText('اسحب الصف أو استخدم الأسهم لترتيبه','Drag the row or use arrow keys to reorder')}">⠿</button>${sub?'':`<span class="pt-number">${i+1}</span>`}</div>
-    <div class="pt-cell pt-name">${sub?`<span class="pt-subnumber">${i+1}.${j+1}</span>`:`<button class="pt-toggle${children.length?'':' pt-invisible'}" type="button" onclick="ptToggle(this)" aria-expanded="${phase.open!==false}" aria-label="${ptText('إظهار المراحل الفرعية','Show subphases')}">⌄</button>`}${field('name',ptName(phase),ptText('اسم المرحلة','Phase name'))}${locked?`<span class="pt-count">${children.filter(s=>ptProgress(s)===100).length}/${children.length}</span>`:''}</div>
+    <div class="pt-cell pt-name">${sub?`<span class="pt-subnumber">${i+1}.${j+1}</span>`:`<button class="pt-toggle${children.length?'':' pt-invisible'}" type="button" onclick="ptToggle(this)" aria-expanded="${phase.open!==false}" aria-label="${ptText('إظهار المراحل الفرعية','Show subphases')}">⌄</button>`}${field('name',ptName(phase),ptText('اسم المرحلة','Phase name'))}${automatic?`<span class="pt-count">${children.filter(s=>ptProgress(s)===100).length}/${children.length}</span>`:''}</div>
     <div class="pt-cell">${date('start')}</div><div class="pt-cell">${date('end')}</div>
     <div class="pt-cell">${field('resp',phase.resp,ptText('الاسم','Name'))}</div>
-    <div class="pt-cell"><div class="pt-progress"><b>${c.progress}%</b><div class="pt-meter"><i style="width:${c.progress}%"></i>${locked?'':`<input type="range" min="0" max="100" step="1" value="${c.progress}" data-field="progress" aria-label="${ptText('نسبة الإنجاز','Progress')}" oninput="ptEdit(this,false)" onchange="ptEdit(this)">`}</div>${locked?`<span title="${autoTitle}" aria-label="${autoTitle}">▣</span>`:''}</div></div>
-    <div class="pt-cell"><select class="pt-input pt-status" data-field="status" onchange="ptEdit(this)" ${locked?'disabled title="'+autoTitle+'"':''}>${['notStarted','inProgress','completed','delayed'].map(status=>`<option value="${status}"${c.status===status?' selected':''}>${getPhaseStatusLabel(status)}</option>`).join('')}</select></div>
+    <div class="pt-cell"><div class="pt-progress"><b>${c.progress}%</b><div class="pt-meter"><i style="width:${c.progress}%"></i><input type="range" min="0" max="100" step="1" value="${c.progress}" data-field="progress" aria-label="${ptText('نسبة الإنجاز','Progress')}" oninput="ptEdit(this,false)" onchange="ptEdit(this)"></div>${automatic?`<button type="button" class="pt-reset" ${ptHasOverrides(phase)?'':'hidden'} onclick="ptResetAutomatic(this)" title="${ptText('إرجاع التواريخ والإنجاز للحساب من المراحل الفرعية','Recalculate dates and progress from subphases')}" aria-label="${ptText('إرجاع الحساب من المراحل الفرعية','Recalculate from subphases')}">↻</button>`:''}</div></div>
+    <div class="pt-cell"><select class="pt-input pt-status" data-field="status" onchange="ptEdit(this)">${['notStarted','inProgress','completed','delayed'].map(status=>`<option value="${status}"${c.status===status?' selected':''}>${getPhaseStatusLabel(status)}</option>`).join('')}</select></div>
     <div class="pt-cell">${field('notes',lang==='en'?phase.notes:phase.notesAr||phase.notes,ptText('ملاحظات','Notes'))}</div>
     <div class="pt-cell pt-actions">${sub?'':`<button class="pt-icon pt-add" type="button" onclick="ptAdd(this,true)" title="${ptText('إضافة مرحلة فرعية','Add subphase')}" aria-label="${ptText('إضافة مرحلة فرعية','Add subphase')}">+</button>`}<button class="pt-icon pt-delete" type="button" onclick="ptDelete(this)" title="${ptText('حذف المرحلة','Delete phase')}" aria-label="${ptText('حذف المرحلة','Delete phase')}">${ICONS.trash}</button></div>
   </div>`;
@@ -127,6 +130,7 @@ function ptUpdate(root,project){
       const c=i?{...item,progress:ptProgress(item)}:ptSummary(item);
       row.dataset.status=c.status;row.querySelector('.pt-progress b').textContent=c.progress+'%';row.querySelector('.pt-meter i').style.width=c.progress+'%';
       const range=row.querySelector('[data-field="progress"]');if(range)range.value=c.progress;
+      const reset=row.querySelector('.pt-reset');if(reset)reset.hidden=!ptHasOverrides(item);
       row.querySelector('[data-field="status"]').value=c.status;
       for(const key of ['start','end']){const field=row.querySelector(`[data-field="${key}"]`);if(c.auto)field.value=c[key];field.classList.toggle('pt-late',key==='end'&&ptLate(item));}
       const count=row.querySelector('.pt-count');if(count)count.textContent=ptChildren(item).filter(s=>ptProgress(s)===100).length+'/'+ptChildren(item).length;
@@ -135,17 +139,25 @@ function ptUpdate(root,project){
 }
 function ptEdit(input,persist=true){
   const c=ptContext(input),field=input.dataset.field;if(!c.item||!['name','resp','notes','start','end','status','progress'].includes(field))return;
-  if(c.item===c.phase&&ptChildren(c.phase).length&&['start','end','status','progress'].includes(field))return;
+  const parent=c.item===c.phase&&ptChildren(c.phase).length;
   if((field==='start'||field==='end')&&input.value){
-    const other=phaseDateToIso(c.item[field==='start'?'end':'start']);
-    if(!phaseDateToIso(input.value)||(other&&(field==='start'?input.value>other:input.value<other))){showToast(ptText('تاريخ النهاية يجب ألا يسبق تاريخ البدء','End date must not precede start date'));input.value=phaseDateToIso(c.item[field]);return;}
+    const summary=ptSummary(c.item),other=phaseDateToIso(summary[field==='start'?'end':'start']);
+    if(!phaseDateToIso(input.value)||(other&&(field==='start'?input.value>other:input.value<other))){showToast(ptText('تاريخ النهاية يجب ألا يسبق تاريخ البدء','End date must not precede start date'));input.value=phaseDateToIso(summary[field]);return;}
   }
-  c.item[field]=field==='progress'?Math.max(0,Math.min(100,Number(input.value)||0)):input.value;
-  if(field==='name')c.item.nameAr=input.value;
+  if(field==='name')c.item[lang==='en'?'name':'nameAr']=input.value;
+  else c.item[field]=field==='progress'?Math.max(0,Math.min(100,Number(input.value)||0)):input.value;
   if(field==='notes')c.item.notesAr=input.value;
   if(field==='progress')c.item.status=c.item.progress===100?'completed':c.item.progress>0?'inProgress':'notStarted';
   if(field==='status')c.item.progress=getPhaseProgressFromStatus(input.value);
+  if(parent&&['start','end','status','progress'].includes(field)){
+    c.item.phaseOverrides={...c.item.phaseOverrides,[field]:c.item[field]};
+    if(field==='status'||field==='progress')Object.assign(c.item.phaseOverrides,{progress:c.item.progress,status:c.item.status});
+  }
   ptUpdate(c.root,c.project);if(persist)ptPersist(c.idx);
+}
+function ptResetAutomatic(button){
+  const c=ptContext(button);if(!c.phase)return;
+  delete c.phase.phaseOverrides;ptUpdate(c.root,c.project);ptPersist(c.idx);
 }
 function ptUid(){return 'P'+Date.now()+'-'+Math.random().toString(36).slice(2,9);}
 function ptAdd(button,sub,name){
@@ -167,7 +179,14 @@ function ptDelete(button){
   const c=ptContext(button);if(!c.item)return;
   if(!button.classList.contains('pt-armed')){button.classList.add('pt-armed');button.title=ptText('اضغط مجددًا لتأكيد الحذف','Click again to confirm deletion');button.setAttribute('aria-label',button.title);button.textContent='?';setTimeout(()=>{if(button.isConnected){button.classList.remove('pt-armed');button.innerHTML=ICONS.trash;button.title=ptText('حذف المرحلة','Delete phase');button.setAttribute('aria-label',button.title);}},3000);return;}
   if(c.item===c.phase)c.project.phases.splice(c.project.phases.indexOf(c.phase),1);
-  else{c.phase.subs.splice(c.phase.subs.indexOf(c.item),1);if(!c.phase.subs.length&&c.phase.manualPhase){Object.assign(c.phase,c.phase.manualPhase);delete c.phase.manualPhase;}}
+  else{
+    c.phase.subs.splice(c.phase.subs.indexOf(c.item),1);
+    if(!c.phase.subs.length){
+      if(c.phase.manualPhase){Object.assign(c.phase,c.phase.manualPhase);delete c.phase.manualPhase;}
+      for(const key of ['start','end','status','progress'])if(Object.prototype.hasOwnProperty.call(c.phase.phaseOverrides||{},key))c.phase[key]=c.phase.phaseOverrides[key];
+      delete c.phase.phaseOverrides;
+    }
+  }
   ptPersist(c.idx);refreshProjectPhases(String(c.project.id));
 }
 function ptSave(button){const c=ptContext(button);if(!c.project)return;ptPersist(c.idx);showSuccessCheck(ptText('تم حفظ المراحل!','Phases saved!'));}
