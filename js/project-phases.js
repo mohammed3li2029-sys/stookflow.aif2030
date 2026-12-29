@@ -1,4 +1,46 @@
 /* Project phase tree. Existing phases stay in place; children travel with their parent. */
+let ptProjectTemplatesLoaded=false;
+function ptCanMigrateHngTemplates(){return typeof hasRemoteDataConfig==='undefined'||!hasRemoteDataConfig||ptProjectTemplatesLoaded;}
+function ptIsHng(project){return String(project?.type||project?.typeAr||'').trim().toUpperCase()==='HNG';}
+function ptHngPhases(){
+  // Only the phase names/structure come from the reference, never its dates,
+  // people, notes or completion percentages.
+  const definitions=[
+    ['مخطط مبدئي','Preliminary drawing','استلام العميل','Customer receipt'],
+    ['طلب المواد الأساسية','Primary materials request','وصول المواد','Materials arrival'],
+    ['أنكر بولت','Anchor bolts','انتهاء التركيب','Installation completion'],
+    ['اعتماد التصنيع (المخطط)','Manufacturing approval (drawing)','تسليم قسم الإنتاج','Handover to production'],
+    ['طلب التغطية','Cladding request','موعد الوصول','Arrival date'],
+    ['تركيب الهيكل','Structure installation','موعد التغطية','Cladding date'],
+    ['التغطية','Cladding','التسليم النهائي','Final handover']
+  ];
+  const phase=(nameAr,name)=>({id:ptUid(),name,nameAr,start:'',end:'',resp:'',status:'notStarted',progress:0,notes:'',notesAr:''});
+  return definitions.map(([ar,en,subAr,subEn])=>({...phase(ar,en),open:true,subs:[phase(subAr,subEn)]}));
+}
+function ptDefaultProjectPhases(type){
+  if(ptIsHng({type}))return ptHngPhases();
+  return defaultPhases.map(dp=>({id:dp.id,name:dp.name,nameAr:dp.nameAr,status:'notStarted',start:'',end:'',resp:'',notes:'',notesAr:'',progress:0}));
+}
+function ptEnsureHngTemplate(project){
+  if(!ptCanMigrateHngTemplates()||!ptIsHng(project)||project.phaseTemplate==='HNG-v1')return false;
+  if((project.phases||[]).length){
+    const backup={savedAt:new Date().toISOString(),template:project.phaseTemplate||'',progress:project.progress,phases:JSON.parse(JSON.stringify(project.phases))};
+    project.phaseTemplateHistory=[...(Array.isArray(project.phaseTemplateHistory)?project.phaseTemplateHistory:[]),backup];
+  }
+  project.phases=ptHngPhases();project.phaseTemplate='HNG-v1';project.progress=0;
+  return true;
+}
+function ptMigrateHngTemplates(fromServer=false){
+  if(fromServer)ptProjectTemplatesLoaded=true;
+  if(!ptCanMigrateHngTemplates())return;
+  const changed=[];
+  projects.forEach(p=>{if(ptEnsureHngTemplate(p)){p.updatedAt=new Date().toISOString();changed.push(p);}});
+  if(!changed.length)return;
+  saveProjectsToStorage();
+  // One batch containing only migrated rows. Do not queue multiple syncRow
+  // calls: the existing backend shares its row-write timer for this table.
+  if(window.StockFlowBackend?.enabled)window.StockFlowBackend.syncCollection('projects',changed,'id');
+}
 function ptText(ar,en){return lang==='en'?en:ar;}
 function ptProgress(phase){
   const value=Number(phase.progress);
@@ -57,7 +99,20 @@ function renderProjectPhaseTree(project){
     <div class="pt-scroll"><div class="pt-table"><div class="pt-row pt-head">${[ptText('الترتيب','Order'),L.phase,L.startDatePhase,L.endDatePhase,L.responsible,L.progress,L.phaseStatus,ptText('ملاحظات','Notes'),ptText('إجراءات','Actions')].map(label=>`<div class="pt-cell">${label}</div>`).join('')}</div><div class="pt-groups">
     ${phases.map((p,i)=>`<section class="pt-group${p.open===false?'':' pt-open'}" data-phase="${ptRef(p,i)}">${ptRow(p,i)}<div class="pt-subwrap" ${p.open===false?'inert':''}><div class="pt-subinner">${ptChildren(p).map((s,j)=>ptRow(s,i,p,j)).join('')}${ptChildren(p).length?`<div class="pt-quick"><span>+</span><input class="pt-input" placeholder="${ptText('إضافة مرحلة فرعية… اكتب الاسم واضغط Enter','Add a subphase… type a name and press Enter')}" aria-label="${ptText('اسم المرحلة الفرعية الجديدة','New subphase name')}" onkeydown="if(event.key==='Enter'){event.preventDefault();ptAdd(this,true,this.value)}"><button class="pt-link" onclick="ptAdd(this,true,this.previousElementSibling.value)">${ptText('إضافة','Add')}</button></div>`:''}</div></div></section>`).join('')}
     ${phases.length?'':`<div class="pt-empty">${ptText('أضف أول مرحلة لبدء خطة المشروع','Add the first phase to start the project plan')}</div>`}</div></div></div>
-    <div class="pt-footer"><button class="btn-mini" onclick="ptAdd(this,false)">+ ${ptText('إضافة مرحلة رئيسية','Add main phase')}</button><button class="btn-mini" onclick="ptSave(this)">${ptText('حفظ التغييرات','Save changes')}</button></div></section>`;
+    <div class="pt-footer"><button class="btn-mini" onclick="ptAdd(this,false)">+ ${ptText('إضافة مرحلة رئيسية','Add main phase')}</button>${project.phaseTemplateHistory?.length?`<button class="btn-mini" onclick="ptOpenPhaseBackups(this)">${ptText('نسخة المراحل السابقة','Previous phases backup')}</button>`:''}<button class="btn-mini" onclick="ptSave(this)">${ptText('حفظ التغييرات','Save changes')}</button></div></section>`;
+}
+function ptOpenPhaseBackups(button){
+  const {project}=ptContext(button);if(!project)return;
+  document.getElementById('phaseBackupsOverlay')?.remove();
+  const overlay=document.createElement('div');overlay.id='phaseBackupsOverlay';overlay.className='modal-overlay show';overlay.style.zIndex='12000';
+  const ref=escapeHtml(JSON.stringify(String(project.id)));
+  overlay.innerHTML=`<div class="modal" style="max-width:620px"><h3>${ptText('نسخ المراحل السابقة','Previous phase backups')}</h3>${(project.phaseTemplateHistory||[]).map((backup,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)"><div><b>${(backup.phases||[]).length} ${ptText('مراحل رئيسية','main phases')}</b><div style="font-size:11px;color:var(--text-2);margin-top:5px" dir="ltr">${escapeHtml(backup.savedAt||'')}</div></div><button class="btn-mini" onclick="ptDownloadPhaseBackup(${ref},${i})">${ptText('تنزيل النسخة','Download backup')}</button></div>`).join('')}<button class="btn-mini" style="margin-top:16px" onclick="document.getElementById('phaseBackupsOverlay').remove()">${ptText('إغلاق','Close')}</button></div>`;
+  overlay.onclick=e=>{if(e.target===overlay)overlay.remove();};document.body.append(overlay);
+}
+function ptDownloadPhaseBackup(projectRef,index){
+  const project=projects[projectIndexForRef(projectRef)],backup=project?.phaseTemplateHistory?.[index];if(!backup)return;
+  const blob=new Blob([JSON.stringify({projectId:project.id,...backup},null,2)],{type:'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='project-phases-backup-'+String(project.id).replace(/[^a-z0-9_-]/gi,'_')+'-'+(index+1)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function ptToggle(button){const c=ptContext(button);if(!c.phase)return;c.phase.open=c.phase.open===false;ptSetOpen(c.group,c.phase.open);}
 function ptSetOpen(group,open){group.classList.toggle('pt-open',open);const wrap=group.querySelector('.pt-subwrap');if(wrap)wrap.inert=!open;group.querySelector('.pt-toggle')?.setAttribute('aria-expanded',String(open));}

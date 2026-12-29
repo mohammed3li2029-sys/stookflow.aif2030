@@ -191,6 +191,7 @@ async function loadAllStockFlowData(skipRender){
       silentReplace(projects, merged);
       saveProjectsToStorage();
       healDeletedWorks(projs);
+      ptMigrateHngTemplates(true);
     }
 
     /* Standalone (no-project) work sheets: every read of the table goes through
@@ -352,6 +353,7 @@ async function setupRealtimeSync(){
           silentReplace(projects, merged);
           saveProjectsToStorage();
           healDeletedWorks(items);
+          ptMigrateHngTemplates(true);
         }
         else silentReplace(arr, items);
         if(typeof navigate === 'function' && typeof currentPage !== 'undefined'){
@@ -7105,6 +7107,7 @@ function setProjectDashboardFilter(filter,value){
   navigate('projects',{quiet:true});
 }
 function renderProjects(){
+  ptMigrateHngTemplates();
   const L = STR[lang].projects;
   const page = currentProjectTab === 'dashboard' ? renderProjectsDashboard() : currentProjectTab === 'plan' ? renderProjectsPlan() : renderProjectsList();
   return `<div data-page="proj">${liquidSortHTMLDefs()}<div class="project-page-header${currentProjectTab==='dashboard'?' has-dashboard-filters':''}"><div class="project-page-tabs" id="projectPageTabs" role="tablist">${[
@@ -7542,6 +7545,7 @@ function renderProjectsList(){
 /* ── Project Detail ── */
 function openProjectDetail(idx,initialTab='info'){
   const p = projects[idx]; if(!p) return;
+  if(ptEnsureHngTemplate(p))syncCurrentProject(idx);
   currentProjectIdx = idx;
   const projectId = String(p.id);
   document.getElementById('projDetailOverlay')?.remove();
@@ -9768,11 +9772,13 @@ function saveProject(idx){
       progress:0, status:get('pmStatus')||'active', priority:'medium',
       createdAt: stampNow, createdBy:currentActorStamp(stampWho, stampNow), edits:[],
       notes:get('pmNotes'), notesAr:get('pmNotesAr'), payments:get('pmPayments'), paymentPlan,
-      phases: defaultPhases.map(dp => ({id:dp.id, name:dp.name, nameAr:dp.nameAr, status:'notStarted', start:'', end:'', resp:'', notes:'', notesAr:'', progress:0})),
+      phases: ptDefaultProjectPhases(selectedType),
+      ...(ptIsHng({type:selectedType})?{phaseTemplate:'HNG-v1'}:{}),
       materials:[], team:[], docs:[], works:[], images:[], notesLog:[{text:'Project created',textAr:'تم إنشاء المشروع',user:'admin',date:new Date().toISOString().split('T')[0]}], risks:[], issueOrders:[], poRefs:[],
     });
   }
   const savedProject = idx !== null ? projects[idx] : projects[projects.length-1];
+  if(savedProject)ptEnsureHngTemplate(savedProject);
   if(quoteMatch && savedProject){
     savedProject.quoteId = quoteMatch.quote.id;
     quotations[quoteMatch.index] = {
