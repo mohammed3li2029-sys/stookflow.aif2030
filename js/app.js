@@ -7225,41 +7225,18 @@ function projectMatchesPeriod(project,period){
   }
   return true;
 }
-function renderProjectsPlan(){
-  const L = STR[lang].projects;
-  const phaseColors = {notStarted:'var(--surface-2)',inProgress:'var(--blue)',completed:'var(--green)',delayed:'var(--red)'};
-  const phaseTextColors = {notStarted:'var(--text-2)',inProgress:'#fff',completed:'#fff',delayed:'#fff'};
-  /* Filtered, but each card keeps its real index in `projects` so
-     openProjectDetail(idx) and toggleProjectStatus(idx) still target the
-     right project regardless of the active filter. */
-  const cards = projects
-    .map((p, idx) => ({p, idx}))
-    .filter(o => (projPlanStatus === 'all' || o.p.status === projPlanStatus)
-      && (projPlanType === 'all' || String(o.p.type || o.p.typeAr || '') === projPlanType)
-      && projectMatchesPlanPeriod(o.p));
-  /* Drag-reorder only makes sense unfiltered: the drop handler splices by
-     position in `projects`, and a filtered subset has no one-to-one mapping. */
-  const draggable = projPlanStatus === 'all' && projPlanPeriod === 'all' && projPlanType === 'all' ? 'true' : 'false';
-  return `<div id="projectPlanView"><div class="plan-toolbar">
-      <div class="plan-filters-bar">
-        ${planToggleGroupHTML('projPlanStatusToggle',lang==='en'?'Project status':'حالة المشروع',projPlanStatus,planStatusOptions())}
-        <span class="plan-filter-separator" aria-hidden="true"></span>
-        ${planToggleGroupHTML('projPlanPeriodToggle',lang==='en'?'Period':'الفترة',projPlanPeriod,planPeriodOptions())}
-        <span class="plan-filter-separator" aria-hidden="true"></span>
-        ${planToggleGroupHTML('projPlanTypeToggle',lang==='en'?'Type':'النوع',projPlanType,planTypeOptions())}
-      </div>
-      <span class="plan-count">${cards.length} / ${projects.length}</span>
-    </div>
-    ${cards.length ? '' : `<div class="empty-state">${ICONS.box}<div>${L.noData}</div></div>`}
-    <div id="planGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;">
-    ${cards.map(({p, idx}) => {
+function renderProjectsPlan(){return ProjectPlan.render();}
+function renderProjectPlanCard(p,idx,draggable=false){
+  const L=STR[lang].projects;
+  const phaseColors={notStarted:'var(--surface-2)',inProgress:'var(--blue)',completed:'var(--green)',delayed:'var(--red)'};
+  const phaseTextColors={notStarted:'var(--text-2)',inProgress:'#fff',completed:'#fff',delayed:'#fff'};
       const end = calcEndDate(p.startDate, p.duration);
       const remain = calcDaysRemaining(end);
-      return `<div class="card" draggable="${draggable}" style="padding:16px;${draggable==='true'?'cursor:grab;':''}" onclick="openProjectDetail(${idx})"
+      return `<div class="card pp-project-card" data-project-index="${idx}" tabindex="0" draggable="${draggable?'true':'false'}" style="padding:16px;${draggable?'cursor:grab;':''}" onclick="openProjectDetail(${idx})"
         ondragstart="event.stopPropagation();event.dataTransfer.setData('text/plain',${idx});this.style.opacity='.4'"
         ondragend="this.style.opacity='1'" ondragover="event.preventDefault()">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <div><b style="font-size:13px;color:var(--text-2);">${p.id}</b><div style="font-size:15px;font-weight:800;margin-top:2px;">${lang==='en'?p.name:p.nameAr}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;font-size:10px;"><span style="padding:2px 7px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-weight:800;">${escapeHtml(p.type||p.typeAr||'—')}</span><span style="color:var(--text-3);">${lang==='en'?'Contract: ':'رقم العقد: '}</span><b dir="ltr" style="color:var(--text-2);">${escapeHtml(p.contractNo||'—')}</b></div></div>
+          <div><b style="font-size:13px;color:var(--text-2);">${p.id}</b>${ProjectPlan.cardPin(p)}<div style="font-size:15px;font-weight:800;margin-top:2px;">${lang==='en'?p.name:p.nameAr}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;font-size:10px;"><span style="padding:2px 7px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-weight:800;">${escapeHtml(p.type||p.typeAr||'—')}</span><span style="color:var(--text-3);">${lang==='en'?'Contract: ':'رقم العقد: '}</span><b dir="ltr" style="color:var(--text-2);">${escapeHtml(p.contractNo||'—')}</b></div></div>
           <div style="text-align:right;"><span class="pill ${getProjStatusClass(p.status)}" onclick="event.stopPropagation();toggleProjectStatus(${idx})" style="cursor:pointer;">${getProjStatusLabel(p.status)}</span><div style="font-size:11px;color:var(--text-2);margin-top:3px;">${p.progress}% · ${remain !== null ? (remain < 0 ? Math.abs(remain)+(lang==='en'?'d overdue':'تأخير') : remain+(lang==='en'?'d left':'متبقي')) : '—'}</div></div>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;">
@@ -7281,17 +7258,9 @@ function renderProjectsPlan(){
           <span style="font-size:10px;font-weight:600;">${p.progress}%</span>
         </div>
       </div>`;
-    }).join('')}
-  </div></div>`;
 }
+function refreshProjectPlanView(){ProjectPlan.refresh();}
 
-function refreshProjectPlanView(){
-  const view=document.getElementById('projectPlanView');
-  if(!view || currentProjectTab!=='plan') return navigate('projects');
-  view.outerHTML=renderProjectsPlan();
-  bindPlanToggleGroups();
-  bindProjectPlanGrid();
-}
 function refreshProjectListView(){
   const results=document.getElementById('projectListResults');
   if(!results || currentProjectTab!=='list') return navigate('projects');
@@ -7299,20 +7268,7 @@ function refreshProjectListView(){
   const fresh=draft.querySelector('#projectListResults');
   if(fresh) results.innerHTML=fresh.innerHTML;
 }
-function bindProjectPlanGrid(){
-  const planGrid=document.getElementById('planGrid');
-  if(!planGrid || projPlanStatus!=='all' || projPlanPeriod!=='all' || projPlanType!=='all') return;
-  planGrid.ondrop=function(e){
-    e.preventDefault();
-    const from=parseInt(e.dataTransfer.getData('text/plain')),target=e.target.closest('.card');
-    if(!target||isNaN(from)) return;
-    const cards=[...this.querySelectorAll('.card')],to=cards.indexOf(target);
-    if(from===to) return;
-    const item=projects.splice(from,1)[0]; projects.splice(to,0,item);
-    syncProjects(); refreshProjectPlanView();
-  };
-  planGrid.ondragover=e=>e.preventDefault();
-}
+function bindProjectPlanGrid(){ProjectPlan.bind();}
 
 let dashboardPhaseProjectId='';
 let dashboardPhaseZoom='month';
