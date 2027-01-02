@@ -3097,6 +3097,7 @@ function renderSales(){
 
 let quoteLines = [];
 let editingQuoteIdx = null;
+let editingQuoteId = null;
 let editingQuoteVersion = null;
 
 function quoteVersionLabel(version){ return String(parseInt(version, 10) || 1).padStart(3, '0'); }
@@ -3392,6 +3393,13 @@ function wireQuoteRichEditor(fieldId){
 }
 
 function openQuoteModal(idx=null, version=null){
+  idx = idx===null ? null : Number(idx);
+  if(idx!==null && (!Number.isInteger(idx)||idx<0||!quotations[idx])){
+    showToast(lang==='en'?'The quotation is no longer available. Reopen it from the list.':'عرض السعر غير متاح الآن. أعد فتحه من القائمة.');
+    return;
+  }
+  // A realtime reload can reorder the array while this editor stays open.
+  editingQuoteId = idx===null ? null : quotations[idx].id;
   editingQuoteIdx = idx;
   editingQuoteVersion = version;
   const isEdit = idx !== null;
@@ -4437,8 +4445,17 @@ function saveQuotation(){
   }
 
   const candidateId = 'AIF-F' + suffix;
+  const originalId = typeof editingQuoteId==='string' ? editingQuoteId : null;
+  const parentIndex = originalId!==null
+    ? quotations.findIndex(quote=>quote.id===originalId)
+    : editingQuoteIdx===null ? -1 : Number(editingQuoteIdx);
+  const parent = Number.isInteger(parentIndex)&&parentIndex>=0 ? quotations[parentIndex] : null;
+  if((originalId!==null||editingQuoteIdx!==null)&&!parent){
+    showToast(lang==='en'?'The quotation was removed or changed. Reopen it from the list before saving.':'تم حذف عرض السعر أو تغيير رقمه. أعد فتحه من القائمة قبل الحفظ.');
+    return;
+  }
   const duplicate = quotations.findIndex((evalQ, qi) =>
-    qi !== editingQuoteIdx && evalQ.id === candidateId
+    qi !== parentIndex && evalQ.id === candidateId
   );
   if(duplicate !== -1){
     const sufEl = document.getElementById('qIdSuffix');
@@ -4458,7 +4475,6 @@ function saveQuotation(){
   const {subtotal,discount,vat,discountAfterTax,total}=quotationTotals(quoteLines,document.getElementById('qDiscount')?.value,document.getElementById('qDiscountAfterTax')?.value);
   
   const now = new Date().toISOString();
-  const parent = editingQuoteIdx !== null && quotations[editingQuoteIdx] ? quotations[editingQuoteIdx] : null;
   const prev = parent ? quoteVersionOf(parent, editingQuoteVersion) : null;
   const status = quoteIsContracted(parent) ? 'contracted' : quoteDisplayStatus(prev);
   const saveAsNewVersion = !!(parent && document.querySelector('input[name="qSaveMode"]:checked')?.value === 'new');
@@ -4519,7 +4535,7 @@ function saveQuotation(){
       const at = versions.findIndex(v=>quoteVersionLabel(v.version)===version);
       if(at === -1) versions.push(q); else versions[at] = q;
     }
-    quotations[editingQuoteIdx] = {
+    quotations[parentIndex] = {
       ...q,
       versions,
       contractProjectId: parent.contractProjectId || '',
