@@ -565,7 +565,7 @@ en:{
   table:{item:'Item',sku:'SKU / ID',category:'Category',stock:'Stock',location:'Location',status:'Status',actions:'Actions',inStock:'In Stock',lowStock:'Low Stock',critical:'Critical'},
   wh:{occupancy:'Occupancy',items:'Items',sections:'Sections',transfer:'Transfer Stock',addWarehouse:'Add Warehouse',editWarehouse:'Edit Warehouse',whNameEn:'Warehouse Name (EN)',whNameAr:'Warehouse Name (AR)',capacity:'Capacity (items)',current:'Current Items',whSaved:'Warehouse saved successfully',deleteWh:'Delete Warehouse',deleteWhTitle:'Delete this warehouse?',deleteWhBody:'This will permanently remove "{name}" from the system.',transferTitle:'Transfer Stock Between Warehouses',transferFrom:'From Warehouse',transferTo:'To Warehouse',transferItem:'Item',transferQty:'Quantity',transferNote:'Notes (optional)',transferSubmit:'Execute Transfer',transferDone:'Stock transfer completed successfully',transferErr:'Please fill all required fields'},
   modal:{addItem:'Add New Item',editItem:'Edit Item',viewItem:'Item Details',itemName:'Item Name',sku:'SKU',category:'Category',unit:'Unit',qty:'Stock Qty',minLevel:'Min Stock Level',location:'Warehouse / Location',cancel:'Cancel',save:'Save Item',saveChanges:'Save Changes',close:'Close',delete:'Delete',deleteTitle:'Delete this item?',deleteBody:'This will permanently remove "{name}" from inventory. This can\'t be undone.',deletedToast:'Item deleted',uploadImage:'Upload Image',removeImage:'Remove Image',image:'Item Image',unitPrice:'Unit Price (SAR)'},
-  purchasing:{newPO:'New Purchase Order',suppliers:'Active Suppliers',openPOs:'Open Purchase Orders',avgDelivery:'Avg. Delivery Time',supplierPerf:'Supplier Performance',poList:'Recent Purchase Orders',supplier:'Supplier',deliveryDate:'Expected Delivery Date',item:'Item',qty:'Quantity',unitPrice:'Unit Price (SAR)',notes:'Notes',total:'Total Amount',submitOrder:'Submit Order',orderAdded:'Purchase order submitted successfully'},
+  purchasing:{newPO:'New Purchase Request',suppliers:'Active Suppliers',openPOs:'Open Purchase Requests',avgDelivery:'Avg. Delivery Time',supplierPerf:'Supplier Performance',poList:'Recent Purchase Requests',supplier:'Supplier',deliveryDate:'Expected Delivery Date',item:'Item',qty:'Quantity',unitPrice:'Unit Price (SAR)',notes:'Notes',total:'Total Amount',submitOrder:'Submit Order',orderAdded:'Purchase request submitted successfully'},
   issues:{newRequest:'New Material Request',pending:'Pending Approval',approvedToday:'Approved Today',departments:'Departments Served',list:'Recent Issue Requests',department:'Department',priority:'Priority',priorityNormal:'Normal',priorityUrgent:'Urgent',priorityCritical:'Critical',requiredQty:'Required Quantity',requiredDate:'Required Date',reason:'Reason / Purpose',submitRequest:'Submit Request',requestAdded:'Material request submitted successfully'},
   movements:{title:'Movement Log',inbound:'Inbound',outbound:'Outbound',transfer:'Transfer'},
   reports:{slow:'Slow-Moving Items',fast:'Fast-Moving Items',purchases:'Purchases Report',disbursement:'Disbursement by Project',suppliers:'Suppliers Report',inventory:'Inventory Report',stock:'Current Stock Report',valuation:'Inventory Valuation',utilization:'Warehouse Utilization',exportExcel:'Export to Excel',exportPdf:'Export PDF',print:'Print',applyFilter:'Apply',resetFilter:'Reset',fromDate:'From Date',toDate:'To Date',colItem:'Item',colSku:'SKU',colStock:'Stock',colMin:'Min Level',colLocation:'Location',colStatus:'Status',colMovement:'Last Movement',colMovements:'Movements',colSupplier:'Supplier',colOrders:'Orders',colTotal:'Total (SAR)',colDate:'Date',colDepartment:'Department',colQty:'Qty',colPriority:'Priority',colDelivery:'Delivery (days)',colQuality:'Quality (%)',colSpend:'Total Spend (SAR)',colValue:'Est. Value (SAR)',noData:'No data matches the selected period'},
@@ -575,7 +575,7 @@ en:{
   settings:{
     appearance:'Appearance',darkMode:'Dark Mode',darkModeSub:'Switch between light and dark interface',language:'Language & Region',langSub:'Interface language and text direction',notifGroup:'Notifications',lowStockAlerts:'Low Stock Alerts',lowStockSub:'Notify when items fall below minimum level',expiryAlerts:'Expiry Alerts',expirySub:'Notify before items reach expiry date',approvalNotif:'Approval Requests',approvalSub:'Notify on pending approval workflow items',system:'System',backup:'Backup & Restore',backupSub:'Automatic daily backup of local database',offline:'Offline Mode',offlineSub:'Continue working without an internet connection',light:'Light',dark:'Dark',auto:'Auto',dataCard:'Data & Backup',exportAll:'Export All Data',importAll:'Import All Data',exportNote:'Full JSON backup of every module (inventory, warehouses, projects, quotations, POs, tasks, users, calendar, profile & settings)',importConfirm:'This will replace ALL current data with the backup contents. Continue?',importError:'Invalid or corrupt backup file.',imported:'All data restored successfully.'
   },
-  projects:{list:'Projects List',dashboard:'Projects Dashboard',plan:'Automation Plan',newProject:'New Project',editProject:'Edit Project',deleteProject:'Delete Project',deleteConfirm:'Are you sure you want to delete this project?',projectName:'Project Name',projectNumber:'Project #',client:'Client',type:'Type',location:'Location',manager:'Project Manager',contractValue:'Contract Value',contractDate:'Contract Date',startDate:'Start Date',duration:'Duration (days)',endDate:'Expected End Date',progress:'Progress',status:'Status',priority:'Priority',contractNo:'Contract No.',contractFile:'Contract (PDF)',coordinates:'Coordinates',engineer:'Responsible Engineer',notes:'Notes',phases:'Phases',materials:'Materials',purchases:'Purchases',team:'Team',documents:'Documents',gallery:'Gallery',activityLog:'Activity Log',risks:'Risks',alerts:'Alerts',addMaterial:'Add Material',editMaterial:'Edit Material',importExcel:'Import from Excel',importBOM:'Import BOM',materialName:'Material Name',qtyRequired:'Qty Required',qtyIssued:'Qty Issued',qtyRemaining:'Qty Remaining',qtyAvailable:'Available in Stock',materialStatus:'Status',statusProvided:'Provided',statusOrdered:'On Order',statusNotAvailable:'Not Available',issueDate:'Issue Date',issueRef:'Issue Ref',receivedBy:'Received By',issuedBy:'Issued By',poNumber:'PO #',supplier:'Supplier',orderValue:'Order Value',orderDate:'Order Date',deliveryDate:'Delivery Date',orderStatus:'Order Status',teamMember:'Team Member',role:'Role',addMember:'Add Member',documentName:'Document Name',docType:'Document Type',uploadDate:'Upload Date',addDocument:'Add Document',imageCategory:'Image Category',beforeExec:'Before Execution',duringExec:'During Execution',afterExec:'After Execution',addImage:'Add Image',logEntry:'Log Entry',addNote:'Add Note',riskName:'Risk',riskLevel:'Risk Level',addRisk:'Add Risk',activeProjects:'Active Projects',completedProjects:'Completed Projects',overdueProjects:'Overdue Projects',totalProjectsValue:'Total Projects Value',upcomingDeadlines:'Upcoming Deadlines',overdueList:'Overdue Projects',mostUsedMaterials:'Most Used Materials',topProgress:'Top Progress',daysRemaining:'days remaining',phase:'Phase',startDatePhase:'Start Date',endDatePhase:'End Date',responsible:'Responsible',phaseStatus:'Phase Status',phaseNotStarted:'Not Started',phaseInProgress:'In Progress',phaseCompleted:'Completed',phaseDelayed:'Delayed',alertNearDeadline:'Project deadline approaching',alertOverdue:'Project is overdue',alertMaterialShortage:'Material shortage',alertContractEnding:'Contract ending soon',alertMaterialArrived:'Materials arrived',alertSupplierDelay:'Supplier delay',searchProjects:'Search by name, client or number...',allStatus:'All Statuses',allPriority:'All Priorities',filter:'Filter',export:'Export',exportExcel:'Export to Excel',overall:'Overall Completion',totalMaterials:'Total Materials',provided:'Provided',onOrder:'Under Order',notAvailable:'Not Available',materialSummary:'Material Summary',issueOrders:'Issue Orders',purchaseOrders:'Purchase Orders',teamMembers:'Team Members',documentsList:'Documents',imageGallery:'Image Gallery',activityHistory:'Activity History',riskRegistry:'Risk Registry',alertsList:'Alerts',noData:'No projects found',noMaterials:'No materials added',noPhases:'No phases defined',noTeam:'No team members',noDocs:'No documents uploaded',noImages:'No images uploaded',noNotes:'No activity recorded',noRisks:'No risks registered',noAlerts:'No alerts',unknown:'Unknown','Phase 1':'Contract Signing','Phase 2':'Plan Approval','Phase 3':'Material Preparation','Phase 4':'Manufacturing','Phase 5':'Painting','Phase 6':'Transport','Phase 7':'Installation','Phase 8':'Preliminary Handover','Phase 9':'Final Handover'},
+  projects:{list:'Projects List',dashboard:'Projects Dashboard',plan:'Automation Plan',newProject:'New Project',editProject:'Edit Project',deleteProject:'Delete Project',deleteConfirm:'Are you sure you want to delete this project?',projectName:'Project Name',projectNumber:'Project #',client:'Client',type:'Type',location:'Location',manager:'Project Manager',contractValue:'Contract Value',contractDate:'Contract Date',startDate:'Start Date',duration:'Duration (days)',endDate:'Expected End Date',progress:'Progress',status:'Status',priority:'Priority',contractNo:'Contract No.',contractFile:'Contract (PDF)',coordinates:'Coordinates',engineer:'Responsible Engineer',notes:'Notes',phases:'Phases',materials:'Materials',purchases:'Purchases',team:'Team',documents:'Documents',gallery:'Gallery',activityLog:'Activity Log',risks:'Risks',alerts:'Alerts',addMaterial:'Add Material',editMaterial:'Edit Material',importExcel:'Import from Excel',importBOM:'Import BOM',materialName:'Material Name',qtyRequired:'Qty Required',qtyIssued:'Qty Issued',qtyRemaining:'Qty Remaining',qtyAvailable:'Available in Stock',materialStatus:'Status',statusProvided:'Provided',statusOrdered:'On Order',statusNotAvailable:'Not Available',issueDate:'Issue Date',issueRef:'Issue Ref',receivedBy:'Received By',issuedBy:'Issued By',poNumber:'PR #',supplier:'Supplier',orderValue:'Order Value',orderDate:'Order Date',deliveryDate:'Delivery Date',orderStatus:'Order Status',teamMember:'Team Member',role:'Role',addMember:'Add Member',documentName:'Document Name',docType:'Document Type',uploadDate:'Upload Date',addDocument:'Add Document',imageCategory:'Image Category',beforeExec:'Before Execution',duringExec:'During Execution',afterExec:'After Execution',addImage:'Add Image',logEntry:'Log Entry',addNote:'Add Note',riskName:'Risk',riskLevel:'Risk Level',addRisk:'Add Risk',activeProjects:'Active Projects',completedProjects:'Completed Projects',overdueProjects:'Overdue Projects',totalProjectsValue:'Total Projects Value',upcomingDeadlines:'Upcoming Deadlines',overdueList:'Overdue Projects',mostUsedMaterials:'Most Used Materials',topProgress:'Top Progress',daysRemaining:'days remaining',phase:'Phase',startDatePhase:'Start Date',endDatePhase:'End Date',responsible:'Responsible',phaseStatus:'Phase Status',phaseNotStarted:'Not Started',phaseInProgress:'In Progress',phaseCompleted:'Completed',phaseDelayed:'Delayed',alertNearDeadline:'Project deadline approaching',alertOverdue:'Project is overdue',alertMaterialShortage:'Material shortage',alertContractEnding:'Contract ending soon',alertMaterialArrived:'Materials arrived',alertSupplierDelay:'Supplier delay',searchProjects:'Search by name, client or number...',allStatus:'All Statuses',allPriority:'All Priorities',filter:'Filter',export:'Export',exportExcel:'Export to Excel',overall:'Overall Completion',totalMaterials:'Total Materials',provided:'Provided',onOrder:'Under Order',notAvailable:'Not Available',materialSummary:'Material Summary',issueOrders:'Issue Orders',purchaseOrders:'Purchase Requests',teamMembers:'Team Members',documentsList:'Documents',imageGallery:'Image Gallery',activityHistory:'Activity History',riskRegistry:'Risk Registry',alertsList:'Alerts',noData:'No projects found',noMaterials:'No materials added',noPhases:'No phases defined',noTeam:'No team members',noDocs:'No documents uploaded',noImages:'No images uploaded',noNotes:'No activity recorded',noRisks:'No risks registered',noAlerts:'No alerts',unknown:'Unknown','Phase 1':'Contract Signing','Phase 2':'Plan Approval','Phase 3':'Material Preparation','Phase 4':'Manufacturing','Phase 5':'Painting','Phase 6':'Transport','Phase 7':'Installation','Phase 8':'Preliminary Handover','Phase 9':'Final Handover'},
   units:{days:'days'},
   profile:{title:'Edit Profile',name:'Full Name',role:'Role',email:'Email',changePhoto:'Change Photo',removePhoto:'Remove Photo',saved:'Profile updated successfully'},
   scrollTop:'Scroll to top',
@@ -1181,7 +1181,7 @@ function syncCurrentProject(idx){
 
 const activity = [
   {type:'received', name:'Sarah Chen', sub:'SKU-880012 · Hydraulic Pump', time:5},
-  {type:'shipped', name:'Ahmed Al-Faraj', sub:'PO-2291 · 3 pallets', time:42},
+  {type:'shipped', name:'Ahmed Al-Faraj', sub:'PR-2291 · 3 pallets', time:42},
   {type:'moved', name:'Khalid Nasser', sub:'WH-A → WH-C', time:75},
   {type:'received', name:'Layla Mansour', sub:'SKU-R1102 · Raw Polymer', time:130},
 ];
@@ -2144,7 +2144,7 @@ function pgWindow(key, list, sig){
   if(pgState[key] > pages) pgState[key] = pages;
   const start = (pgState[key] - 1) * PG_SIZE;
   renderPager(key, list.length);
-  /* Documents, projects, purchase orders, requests, project works and the
+  /* Documents, projects, purchase requests, requests, project works and the
      report tables are built as one HTML string, so their footer is inserted
      after this call. Repaint it on the next frame, once the markup is in. */
   if(typeof requestAnimationFrame === 'function') requestAnimationFrame(()=>renderPager(key, list.length));
@@ -4655,7 +4655,7 @@ function dwConfirm(btn){
         purchaseOrders.splice(idx, 1);
         if(typeof saveAllData==='function') saveAllData();
         navigate('purchasing', {quiet:true});
-        showToast(lang==='en'?'Purchase order deleted.':'تم حذف طلب الشراء.');
+        showToast(lang==='en'?'Purchase request deleted.':'تم حذف طلب الشراء.');
       }
     } else if(wpage==='req'){
       if(reqsData[idx]){
@@ -5623,7 +5623,7 @@ function renderWarehouses(){
 /* ===================================================================
    PAGE RENDER: PURCHASING
 =================================================================== */
-/* Purchase Orders Store */
+/* Purchase Requests Store */
 const purchaseOrders = withFirestoreSync([
   { id:'PO-2291', supplier:'Al-Bina Steel Co.', date:'2026-06-12', deliveryDate:'2026-06-28',
     items:[{name:'Steel Coil — Grade A',sku:'SKU-S4109',qty:200,unit:'kg',price:92.10,total:18420}],
@@ -5636,6 +5636,8 @@ const purchaseOrders = withFirestoreSync([
     notes:'Include installation manual', status:'approved', subtotal:24900, vat:3735, grandTotal:28635 },
 ], 'purchase_orders', 'id');
 let poCounter = 2294;
+// Display legacy PO references as PR without changing stored keys or links.
+function purchaseRequestNumber(id){return String(id??'').replace(/^PO(?=-)/i,'PR');}
 function nextPOId(){
   // Derive the next id from the highest existing PO number currently in
   // memory (which, once Supabase is connected, includes restored data —
@@ -5643,11 +5645,12 @@ function nextPOId(){
   // after a reload when purchaseOrders has been repopulated from the
   // database with numbers higher than the original hardcoded counter.
   const maxExisting = purchaseOrders.reduce((max, po) => {
-    const n = parseInt(String(po.id||'').replace('PO-',''), 10);
+    const match=String(po.id||'').match(/^(?:PO|PR)-(\d+)$/i);
+    const n=match?Number(match[1]):NaN;
     return Number.isFinite(n) && n > max ? n : max;
   }, poCounter - 1);
   poCounter = maxExisting + 2;
-  return 'PO-'+(maxExisting+1);
+  return 'PR-'+(maxExisting+1);
 }
 
 function poStatusCfg(status){
@@ -5692,10 +5695,10 @@ function showPurchaseOrderActionConfirm(po, action, options={}){
     const prepared = po.preparedBy || {name:lang==='en'?'Prepared by':'أعده مستخدم'};
     const approved = po.approvedBy || null;
     const actors = isReceive ? [prepared, approved, current].filter(Boolean) : [prepared, current];
-    const title = options.title || (isReceive ? (lang==='en'?'Receive purchase order':'استلام طلب الشراء') : (lang==='en'?'Approve purchase order':'اعتماد طلب الشراء'));
+    const title = options.title || (isReceive ? (lang==='en'?'Receive purchase request':'استلام طلب الشراء') : (lang==='en'?'Approve purchase request':'اعتماد طلب الشراء'));
     const subtitle = options.subtitle || (isReceive
-      ? (lang==='en'?`Add ${po.id} quantities to inventory`:`إضافة كميات ${po.id} إلى المخزون`)
-      : (lang==='en'?`Approve ${po.id}`:`اعتماد ${po.id}`));
+      ? (lang==='en'?`Add ${purchaseRequestNumber(po.id)} quantities to inventory`:`إضافة كميات ${purchaseRequestNumber(po.id)} إلى المخزون`)
+      : (lang==='en'?`Approve ${purchaseRequestNumber(po.id)}`:`اعتماد ${purchaseRequestNumber(po.id)}`));
     const actionLabel = isReceive ? (lang==='en'?'Receive':'استلام') : (lang==='en'?'Approve':'اعتماد');
     const doneLabel = isReceive ? (lang==='en'?'Received':'تم الاستلام') : (lang==='en'?'Approved':'تم الاعتماد');
     const overlay=document.createElement('div');
@@ -5721,11 +5724,11 @@ async function approvePurchaseOrder(idx){
   const po = purchaseOrders[idx];
   if(!po) return;
   if(!canApprovePurchaseOrders()){
-    showToast(lang==='en'?'You are not authorized to approve purchase orders.':'ليست لديك صلاحية اعتماد طلبات الشراء.');
+    showToast(lang==='en'?'You are not authorized to approve purchase requests.':'ليست لديك صلاحية اعتماد طلبات الشراء.');
     return;
   }
   if(po.approvedBy || po.status==='approved' || po.status==='received'){
-    showToast(lang==='en'?'This purchase order is already approved.':'طلب الشراء معتمد بالفعل.');
+    showToast(lang==='en'?'This purchase request is already approved.':'طلب الشراء معتمد بالفعل.');
     return;
   }
   const ok = await showPurchaseOrderActionConfirm(po, 'approve');
@@ -5737,14 +5740,14 @@ async function approvePurchaseOrder(idx){
     window.StockFlowBackend.syncRow('purchase_orders', po, 'id');
   }
   if(typeof saveAllData==='function') saveAllData();
-  showSuccessCheck(lang==='en'?'Purchase order approved.':'تم اعتماد طلب الشراء.', ()=>navigate('purchasing', {quiet:true}));
+  showSuccessCheck(lang==='en'?'Purchase request approved.':'تم اعتماد طلب الشراء.', ()=>navigate('purchasing', {quiet:true}));
 }
 
 async function receivePurchaseOrder(idx){
   const po = purchaseOrders[idx];
   if(!po) return;
   if(po.status !== 'approved' || po.receivedBy){
-    showToast(lang==='en'?'This purchase order cannot be received again.':'لا يمكن استلام طلب الشراء مرة أخرى.');
+    showToast(lang==='en'?'This purchase request cannot be received again.':'لا يمكن استلام طلب الشراء مرة أخرى.');
     return;
   }
   const ok = await showPurchaseOrderActionConfirm(po, 'receive');
@@ -5767,7 +5770,7 @@ async function receivePurchaseOrder(idx){
       item = {name:line.name||'Purchased item', nameAr:line.name||'مادة مشتراة', sku:line.sku||`${po.id}-${lineIndex+1}`, cat:'Purchased Items', catAr:'مشتريات', unit:line.unit||'pcs', stock:qty, min:0, loc:warehouse, price:Number(line.price)||0, image:null};
       inventoryData.unshift(item);
     }
-    addStockMovement({type:'inbound', item, qty, warehouse:item.loc||warehouse, before, after:before+qty, ref:po.id, note:lang==='en'?`Received from purchase order ${po.id}`:`تم الاستلام من طلب الشراء ${po.id}`});
+    addStockMovement({type:'inbound', item, qty, warehouse:item.loc||warehouse, before, after:before+qty, ref:po.id, note:lang==='en'?`Received from purchase request ${purchaseRequestNumber(po.id)}`:`تم الاستلام من طلب الشراء ${purchaseRequestNumber(po.id)}`});
   });
   po.status = 'received';
   po.receivedBy = poCurrentUserSnapshot();
@@ -5775,7 +5778,7 @@ async function receivePurchaseOrder(idx){
   if(window.StockFlowBackend && window.StockFlowBackend.enabled){
     window.StockFlowBackend.syncRow('purchase_orders', po, 'id');
   }
-  showSuccessCheck(lang==='en'?'Purchase order received and inventory updated.':'تم استلام طلب الشراء وتحديث المخزون.', ()=>navigate('purchasing', {quiet:true}));
+  showSuccessCheck(lang==='en'?'Purchase request received and inventory updated.':'تم استلام طلب الشراء وتحديث المخزون.', ()=>navigate('purchasing', {quiet:true}));
 }
 
 function renderPurchasing(){
@@ -5807,7 +5810,7 @@ function renderPurchasing(){
       <table>
         <thead><tr>
           <th class="sel-check-col" style="width:40px;display:none;"><input type="checkbox" class="row-check" id="poCheckAll" onchange="toggleAllSel('po')"></th>
-          <th>PO #</th>
+          <th>PR #</th>
           <th>${lang==='en'?'Item':'الصنف'}</th>
           <th>${lang==='en'?'Date':'التاريخ'}</th>
           <th>${lang==='en'?'Delivery':'التسليم'}</th>
@@ -5817,10 +5820,10 @@ function renderPurchasing(){
         </tr></thead>
         <tbody id="poTableBody">
           ${purchaseOrders.length===0
-            ? `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-2);">${lang==='en'?'No purchase orders yet':'لا توجد طلبات شراء بعد'}</td></tr>`
+            ? `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-2);">${lang==='en'?'No purchase requests yet':'لا توجد طلبات شراء بعد'}</td></tr>`
             : (()=>{
                 const poIdx = purchaseOrders.map((_,i)=>i).filter(i=>quoteMatchesDateRange({date:purchaseOrders[i].date||purchaseOrders[i].createdAt}));
-                if(!poIdx.length) return `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-2);">${lang==='en'?'No purchase orders match this date range':'لا توجد طلبات شراء ضمن نطاق التاريخ'}</td></tr>`;
+                if(!poIdx.length) return `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-2);">${lang==='en'?'No purchase requests match this date range':'لا توجد طلبات شراء ضمن نطاق التاريخ'}</td></tr>`;
                 const sv = sortState.po;
                 if(sv && sv!=='default'){
                   poIdx.sort((a,b)=>{
@@ -5837,7 +5840,7 @@ function renderPurchasing(){
                   const st = poStatusCfg(po.status);
                   return `<tr class="${selState.po.has(idx)?'selected-row':''}" data-page-idx="${idx}">
                     <td class="sel-check-col" style="display:${selMode.po?'':'none'}"><input type="checkbox" class="row-check" data-idx="${idx}" ${selState.po.has(idx)?'checked':''} onchange="toggleSel('po',${idx},this)"></td>
-                    <td><b style="color:var(--blue);">${escapeHtml(po.id)}</b>${purchaseProjectCaption(po)}</td>
+                    <td><b style="color:var(--blue);">${escapeHtml(purchaseRequestNumber(po.id))}</b>${purchaseProjectCaption(po)}</td>
                     <td>${(po.items||[]).map(item=>escapeHtml(item.name||'—')).join('<br>') || '—'}</td>
                     <td>${po.date||'—'}</td>
                     <td>${po.deliveryDate||'—'}</td>
@@ -5845,8 +5848,8 @@ function renderPurchasing(){
                     <td><span class="pill ${st.cls}">${lang==='en'?st.en:st.ar}</span></td>
                     <td>
                       <div class="po-row-actions">
-                        ${canApprovePurchaseOrders() && po.status==='pending' && !po.approvedBy ? `<button class="po-approve-btn" title="${lang==='en'?'Approve purchase order':'اعتماد طلب الشراء'}" data-action="approvepo" data-idx="${idx}" style="color:var(--green);">${ICONS.checkSquare}</button>` : ''}
-                        ${po.status==='approved' && !po.receivedBy ? `<button class="po-approve-btn" title="${lang==='en'?'Receive purchase order':'تم الاستلام'}" data-action="receivepo" data-idx="${idx}" style="color:var(--blue);">${ICONS.truckIn}</button>` : ''}
+                        ${canApprovePurchaseOrders() && po.status==='pending' && !po.approvedBy ? `<button class="po-approve-btn" title="${lang==='en'?'Approve purchase request':'اعتماد طلب الشراء'}" data-action="approvepo" data-idx="${idx}" style="color:var(--green);">${ICONS.checkSquare}</button>` : ''}
+                        ${po.status==='approved' && !po.receivedBy ? `<button class="po-approve-btn" title="${lang==='en'?'Receive purchase request':'تم الاستلام'}" data-action="receivepo" data-idx="${idx}" style="color:var(--blue);">${ICONS.truckIn}</button>` : ''}
                         <div class="row-actions dw-actions dw-3 po-actions-core">
                         <button title="${lang==='en'?'View':'عرض'}" data-action="viewpo" data-idx="${idx}">${ICONS.eye}</button>
                         <button title="${lang==='en'?'Edit':'تعديل'}" data-action="editpo" data-idx="${idx}">${ICONS.edit}</button>
@@ -6104,7 +6107,7 @@ function renderMovRows(typeF=''){
   tbody.innerHTML = pageRows.map(m => {
     const lbl = L.movements[m.type];
     return `<tr>
-      <td><b>${m.ref}</b></td>
+      <td><b>${escapeHtml(purchaseRequestNumber(m.ref))}</b></td>
       <td><span class="pill ${cfg[m.type].c}">${lbl}</span></td>
       <td>${lang==='en'?m.item:m.itemAr}</td>
       <td>${m.qty}</td>
@@ -6229,7 +6232,7 @@ function getFastMovingData(from='', to=''){
 /* ── 3. Purchases Report ── */
 function getPurchasesData(from='', to=''){
   let data = purchaseOrders.map(po => ({
-    id: po.id,
+    id: purchaseRequestNumber(po.id),
     supplier: po.supplier,
     date: po.date,
     deliveryDate: po.deliveryDate,
@@ -6358,7 +6361,7 @@ function getReportRows(type){
     }
     case 'purchases': {
       const d = getPurchasesData(from,to);
-      headers = ['PO#', L.colSupplier, L.colDate, lang==='en'?'Items':'البنود', L.colTotal, L.colStatus];
+      headers = ['PR#', L.colSupplier, L.colDate, lang==='en'?'Items':'البنود', L.colTotal, L.colStatus];
       rows = d.map(x => [x.id, x.supplier, x.date, x.items, 'SAR '+(x.total||0).toLocaleString('en',{minimumFractionDigits:2}), x.status]);
       break;
     }
@@ -6433,7 +6436,7 @@ function renderReports(){
         <div class="report-kpi"><span class="report-kpi-label">${lang==='en'?'Total Spend':'إجمالي المشتريات'}</span><span class="report-kpi-value" style="color:var(--blue);">SAR ${totalAmt.toLocaleString('en',{minimumFractionDigits:2})}</span></div>
       </div>`;
       table = renderReportTable(
-        [L.colItem.replace('Item','PO #'), L.colSupplier, L.colDate, lang==='en'?'Items':'البنود', L.colTotal, L.colStatus],
+        [L.colItem.replace('Item','PR #'), L.colSupplier, L.colDate, lang==='en'?'Items':'البنود', L.colTotal, L.colStatus],
         data.map(d => [d.id, d.supplier, d.date, d.items, `SAR ${d.total.toLocaleString('en',{minimumFractionDigits:2})}`, `<span class="pill ${d.status==='approved'?'pill-ok':'pill-low'}">${d.status}</span>`])
       );
       break;
@@ -6648,11 +6651,11 @@ function openUserModal(idx){
   document.getElementById('userLblRole').textContent = lang==='en'?'Role':'الدور';
   document.getElementById('userLblDept').textContent = lang==='en'?'Department':'القسم';
   document.getElementById('userLblPerms').textContent = lang==='en'?'Section Access':'أقسام مسموح رؤيتها';
-  document.getElementById('userLblSignature').textContent = lang==='en'?'Signature for purchase orders':'توقيع طلبات الشراء';
+  document.getElementById('userLblSignature').textContent = lang==='en'?'Signature for purchase requests':'توقيع طلبات الشراء';
   document.getElementById('userSignatureUploadBtn').textContent = lang==='en'?'Upload signature':'رفع التوقيع';
   document.getElementById('userSignatureRemoveBtn').textContent = lang==='en'?'Remove':'إزالة';
   document.getElementById('userSignatureHelp').textContent = lang==='en'?'Prefer a PNG image with a transparent background.':'يفضل صورة PNG بخلفية شفافة.';
-  document.getElementById('userLblPurchaseApproval').textContent = lang==='en'?'Can approve purchase orders':'يمكنه اعتماد طلبات الشراء';
+  document.getElementById('userLblPurchaseApproval').textContent = lang==='en'?'Can approve purchase requests':'يمكنه اعتماد طلبات الشراء';
   document.getElementById('userLblDeletePermission').textContent = lang==='en'?'Can delete records':'يمكنه حذف السجلات';
   document.getElementById('userCancel').textContent = L.modal.cancel;
   userPermDirty = false;
@@ -7897,9 +7900,9 @@ function renderProjPurchasesTab(p, idx, L){
   const projectRef=escapeHtml(JSON.stringify(String(p.id)));
   const rows=pos.map(({po,pi,linked})=>{
     const status=poStatusCfg(po.status||'pending'),poRef=escapeHtml(JSON.stringify(String(po.id)));
-    return `<tr><td>${escapeHtml(po.id)}</td><td>${escapeHtml(po.supplier||'—')}</td><td>SAR ${Number(linked?po.grandTotal||0:po.value||0).toLocaleString('en',{minimumFractionDigits:2})}</td><td>${escapeHtml(po.date||'—')}</td><td>${escapeHtml((linked?po.deliveryDate:po.delivery)||'—')}</td><td><span class="pill ${status.cls}">${lang==='en'?status.en:status.ar}</span></td><td><div class="row-actions">${linked?`<button title="${lang==='en'?'View / print':'عرض / طباعة'}" onclick="openProjectPurchaseOrder(${poRef},'view')">${ICONS.eye}</button><button title="${lang==='en'?'Edit':'تعديل'}" onclick="openProjectPurchaseOrder(${poRef},'edit')">${ICONS.edit}</button>`:`<button title="${lang==='en'?'Delete':'حذف'}" onclick="deleteProjectPO(${projectRef},${pi})">${ICONS.trash}</button>`}</div></td></tr>`;
+    return `<tr><td>${escapeHtml(purchaseRequestNumber(po.id))}</td><td>${escapeHtml(po.supplier||'—')}</td><td>SAR ${Number(linked?po.grandTotal||0:po.value||0).toLocaleString('en',{minimumFractionDigits:2})}</td><td>${escapeHtml(po.date||'—')}</td><td>${escapeHtml((linked?po.deliveryDate:po.delivery)||'—')}</td><td><span class="pill ${status.cls}">${lang==='en'?status.en:status.ar}</span></td><td><div class="row-actions">${linked?`<button title="${lang==='en'?'View / print':'عرض / طباعة'}" onclick="openProjectPurchaseOrder(${poRef},'view')">${ICONS.eye}</button><button title="${lang==='en'?'Edit':'تعديل'}" onclick="openProjectPurchaseOrder(${poRef},'edit')">${ICONS.edit}</button>`:`<button title="${lang==='en'?'Delete':'حذف'}" onclick="deleteProjectPO(${projectRef},${pi})">${ICONS.trash}</button>`}</div></td></tr>`;
   }).join('');
-  return `<div style="margin-bottom:12px;"><button class="btn-mini" onclick="showAddPOModal(${projectRef})">+ ${lang==='en'?'Add PO':'إضافة أمر شراء'}</button></div><div class="table-card"><table><thead><tr><th>${L.poNumber}</th><th>${L.supplier}</th><th>${L.orderValue}</th><th>${L.orderDate}</th><th>${L.deliveryDate}</th><th>${L.orderStatus}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${rows||`<tr><td colspan="7"><div class="empty-state">${ICONS.purchase}<div>${lang==='en'?'No purchase orders linked':'لا توجد أوامر شراء'}</div></div></td></tr>`}</tbody></table></div>`;
+  return `<div style="margin-bottom:12px;"><button class="btn-mini" onclick="showAddPOModal(${projectRef})">+ ${lang==='en'?'Add PR':'إضافة أمر شراء'}</button></div><div class="table-card"><table><thead><tr><th>${L.poNumber}</th><th>${L.supplier}</th><th>${L.orderValue}</th><th>${L.orderDate}</th><th>${L.deliveryDate}</th><th>${L.orderStatus}</th><th>${lang==='en'?'Actions':'إجراءات'}</th></tr></thead><tbody>${rows||`<tr><td colspan="7"><div class="empty-state">${ICONS.purchase}<div>${lang==='en'?'No purchase requests linked':'لا توجد أوامر شراء'}</div></div></td></tr>`}</tbody></table></div>`;
 }
 
 function renderProjTeamTab(p, idx, L){
@@ -11676,7 +11679,7 @@ function exportCSV(data, name){
     rows=data.map(i=>[lang==='en'?i.name:i.nameAr, i.sku, lang==='en'?i.cat:i.catAr, i.unit||'', i.stock, i.min, i.loc, statusFor(i).label]);
   } else {
     headers=['Ref','Type','Item','Qty','Warehouse','Time'];
-    rows=data.map(m=>[m.ref, m.type, lang==='en'?m.item:m.itemAr, m.qty, m.wh, m.time]);
+    rows=data.map(m=>[purchaseRequestNumber(m.ref), m.type, lang==='en'?m.item:m.itemAr, m.qty, m.wh, m.time]);
   }
   const csv=[headers,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
   const a=document.createElement('a');
@@ -11705,7 +11708,7 @@ function exportReportCSV2(type){
     }
     case 'purchases': {
       const data = getPurchasesData(from, to);
-      headers = ['PO#', L.colSupplier, L.colDate, lang==='en'?'Items':'البنود', L.colTotal, L.colStatus];
+      headers = ['PR#', L.colSupplier, L.colDate, lang==='en'?'Items':'البنود', L.colTotal, L.colStatus];
       rows = data.map(d => [d.id, d.supplier, d.date, d.items, d.total.toFixed(2), d.status]);
       break;
     }
@@ -11808,8 +11811,8 @@ function openPOModal(editIdx=null, projectId=null){
   editingPoId=isEdit?String(purchaseOrders[editIdx].id):null;
   poOriginProjectId=projectId==null?null:String(projectId);
   poProjectId=isEdit?(purchaseOrders[editIdx].projectId||null):poOriginProjectId;
-  document.getElementById('poModalTitle').textContent = isEdit?(lang==='en'?'Edit Purchase Order':'تعديل طلب الشراء'):(lang==='en'?'New Purchase Order':'طلب شراء جديد');
-  document.getElementById('poModalBadge').textContent = isEdit?purchaseOrders[editIdx].id:'';
+  document.getElementById('poModalTitle').textContent = isEdit?(lang==='en'?'Edit Purchase Request':'تعديل طلب الشراء'):(lang==='en'?'New Purchase Request':'طلب شراء جديد');
+  document.getElementById('poModalBadge').textContent = isEdit?purchaseRequestNumber(purchaseOrders[editIdx].id):'';
   document.getElementById('poProjectContext').innerHTML=poProjectId?purchaseProjectCaption(isEdit?purchaseOrders[editIdx]:{projectId:poProjectId}):'';
   // Labels
   document.getElementById('poLblSupplier').textContent = lang==='en'?'Supplier':'المورد';
@@ -11865,7 +11868,7 @@ document.getElementById('poSave').addEventListener('click', ()=>{
   if(!canAccessPage('purchasing')){showToast(lang==='en'?'You do not have access to purchasing.':'ليست لديك صلاحية الوصول إلى المشتريات.');return;}
   const L = STR[lang];
   const liveEditIndex=editingPoId===null?-1:purchaseOrders.findIndex(po=>String(po.id)===editingPoId);
-  if(editingPoId!==null && liveEditIndex<0){showToast(lang==='en'?'This purchase order no longer exists.':'طلب الشراء لم يعد موجودًا.');return;}
+  if(editingPoId!==null && liveEditIndex<0){showToast(lang==='en'?'This purchase request no longer exists.':'طلب الشراء لم يعد موجودًا.');return;}
   const existingPo=liveEditIndex>=0?purchaseOrders[liveEditIndex]:null;
   const project=poProjectId===null?null:projects.find(p=>String(p.id)===String(poProjectId));
   if(poProjectId!==null && !project && !existingPo){showToast(lang==='en'?'This project no longer exists.':'المشروع لم يعد موجودًا.');return;}
@@ -11896,12 +11899,12 @@ document.getElementById('poSave').addEventListener('click', ()=>{
   closePOModal();
   if(typeof saveAllData==='function') saveAllData();
   if(returnProjectId)refreshProjectPurchases(returnProjectId);
-  showSuccessCheck(lang==='en'?'Purchase order saved!':'تم حفظ طلب الشراء!', ()=>{ if(returnProjectId)refreshProjectPurchases(returnProjectId);else navigate('purchasing', {quiet:true}); });
+  showSuccessCheck(lang==='en'?'Purchase request saved!':'تم حفظ طلب الشراء!', ()=>{ if(returnProjectId)refreshProjectPurchases(returnProjectId);else navigate('purchasing', {quiet:true}); });
 });
 
 /* ── View PO Document ── */
 function buildPODocHTML(po){
-  // Use the factory identity in the purchase order itself.  An absolute URL
+  // Use the factory identity in the purchase request itself.  An absolute URL
   // keeps the logo available as well when this document is opened for print.
   const factoryLogoSrc = new URL('assets/abu-duhair-iron-factory-logo.png', window.location.href).href;
   const isAr = lang==='ar';
@@ -11953,8 +11956,8 @@ function buildPODocHTML(po){
       <img src="${factoryLogoSrc}" alt="Abu Dhahir Iron Factory" style="width:152px;height:94px;object-fit:contain;background:#fff;padding:2px;">
     </div>
     <div style="text-align:end;position:relative;z-index:1;">
-      <div style="font-size:11px;opacity:.7;margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em;">${isAr?'طلب شراء':'Purchase Order'}</div>
-      <div style="font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1;">${po.id}</div>
+      <div style="font-size:11px;opacity:.7;margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em;">${isAr?'طلب شراء':'Purchase Request'}</div>
+      <div style="font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1;">${purchaseRequestNumber(po.id)}</div>
       <div style="display:inline-block;margin-top:8px;padding:4px 14px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);">
         ${isAr?stCfg.ar:stCfg.en}
       </div>
@@ -12011,7 +12014,7 @@ function buildPODocHTML(po){
   <div style="text-align:center;padding:14px;background:#F4F6F9;border-radius:10px;font-size:11px;color:#94A3B8;">
     StockFlow — Smart Warehouse & Inventory Management &nbsp;·&nbsp; 
     ${isAr?'تم الإنشاء':'Generated'}: ${new Date().toLocaleDateString(isAr?'ar-SA':'en-GB')}
-    &nbsp;·&nbsp; ${po.id}
+    &nbsp;·&nbsp; ${purchaseRequestNumber(po.id)}
   </div>
 
   </div>`;
@@ -12044,8 +12047,8 @@ let deletingPoIndex = null;
 function openPODelete(idx){
   deletingPoIndex = idx;
   const po = purchaseOrders[idx];
-  document.getElementById('poDeleteTitle').textContent = lang==='en'?'Delete Purchase Order?':'حذف طلب الشراء؟';
-  document.getElementById('poDeleteBody').textContent  = (lang==='en'?`This will permanently delete ${po.id} (${po.supplier}).`:`سيتم حذف ${po.id} (${po.supplier}) نهائياً.`);
+  document.getElementById('poDeleteTitle').textContent = lang==='en'?'Delete Purchase Request?':'حذف طلب الشراء؟';
+  document.getElementById('poDeleteBody').textContent  = (lang==='en'?`This will permanently delete ${purchaseRequestNumber(po.id)} (${po.supplier}).`:`سيتم حذف ${purchaseRequestNumber(po.id)} (${po.supplier}) نهائياً.`);
   document.getElementById('poDeleteCancel').textContent  = lang==='en'?'Cancel':'إلغاء';
   document.getElementById('poDeleteConfirm').textContent = lang==='en'?'Delete':'حذف';
   document.getElementById('poDeleteModalOverlay').classList.add('show');
@@ -12057,7 +12060,7 @@ document.getElementById('poDeleteConfirm').addEventListener('click', ()=>{
   if(deletingPoIndex===null) return;
   purchaseOrders.splice(deletingPoIndex,1);
   closePODelete();
-  showToast(lang==='en'?'Purchase order deleted.':'تم حذف طلب الشراء.');
+  showToast(lang==='en'?'Purchase request deleted.':'تم حذف طلب الشراء.');
   if(typeof saveAllData==='function') saveAllData();
   navigate('purchasing', {quiet:true});
 });
@@ -13566,7 +13569,7 @@ document.getElementById('whDeleteConfirm').addEventListener('click', ()=>{
 function orderNow(sku){
   const item = inventoryData.find(i=>i.sku===sku);
   if(item){
-    showToast((lang==='ar'?'جارٍ فتح أمر الشراء لـ ':'Opening PO for ') + (lang==='ar'?item.nameAr:item.name));
+    showToast((lang==='ar'?'جارٍ فتح أمر الشراء لـ ':'Opening PR for ') + (lang==='ar'?item.nameAr:item.name));
   }
   navigate('purchases');
 }

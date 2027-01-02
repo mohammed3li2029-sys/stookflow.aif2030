@@ -411,12 +411,12 @@
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
-<!-- Purchase Order Modal -->
+<!-- Purchase Request Modal -->
 <!-- ── Enhanced PO Modal ── -->
 <div class="modal-overlay" id="poModalOverlay">
   <div class="modal modal-xl">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
-      <h3 style="margin:0;" id="poModalTitle">New Purchase Order</h3>
+      <h3 style="margin:0;" id="poModalTitle">New Purchase Request</h3>
       <span id="poModalBadge" style="font-size:12px;font-weight:700;color:var(--blue);background:var(--blue-soft);padding:4px 12px;border-radius:999px;"></span>
     </div>
     <div id="poProjectContext" aria-live="polite"></div>
@@ -473,7 +473,7 @@
 <!-- ── Delete PO Modal ── -->
 <div class="modal-overlay" id="poDeleteModalOverlay">
   <div class="modal" style="max-width:380px;width:90%;">
-    <h3 id="poDeleteTitle">Delete Purchase Order?</h3>
+    <h3 id="poDeleteTitle">Delete Purchase Request?</h3>
     <p id="poDeleteBody" style="font-size:13px;color:var(--text-2);margin:0 0 6px;"></p>
     <div class="modal-actions">
       <button class="btn" id="poDeleteCancel">Cancel</button>
@@ -596,7 +596,7 @@
       </div>
     </div>
     <div class="field">
-      <label id="userLblSignature">Signature for purchase orders</label>
+      <label id="userLblSignature">Signature for purchase requests</label>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div id="userSignaturePreview" style="width:150px;height:58px;border:1px dashed var(--border);border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--text-3);font-size:11px;">No signature</div>
         <input type="file" id="userSignatureFile" accept="image/png,image/*" style="display:none;">
@@ -608,7 +608,7 @@
     <div class="field" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);">
       <label style="display:flex;align-items:center;gap:9px;cursor:pointer;margin:0;">
         <input type="checkbox" id="userPurchaseApproval" style="width:16px;height:16px;accent-color:var(--green);">
-        <span id="userLblPurchaseApproval">Can approve purchase orders</span>
+        <span id="userLblPurchaseApproval">Can approve purchase requests</span>
       </label>
     </div>
     <div class="field" style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);">
@@ -749,7 +749,7 @@
 <script src="js/quote-pdf-viewer.js?v=2"></script>
 <script src="js/project-phases.js?v=4"></script>
 <script src="js/project-plan.js?v=5"></script>
-<script src="js/app.js?v=177"></script>
+<script src="js/app.js?v=178"></script>
 <script src="js/.env.js?v=29"></script>
 <script src="js/ai-config.js?v=30"></script>
 <script src="js/steel-pricing-ai.js?v=2"></script>
